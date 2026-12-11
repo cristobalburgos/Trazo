@@ -21,6 +21,10 @@ Abrir la dirección local que indique Vite. Para servir una compilación ya crea
 4. Los cambios se guardan localmente. Exportar crea un JSON que puedes importar en otro equipo. Importar genera una copia. El historial de deshacer dura la sesión del proyecto. Mantén copias antes de borrar los datos del navegador.
 5. En un teléfono, usa el icono de panel superior derecho para abrir propiedades. Construir y Objetos se encuentran abajo. En el patio, Fotos y Costos contienen los datos de referencia originales.
 
+## Muros del patio
+
+En la vista 2D o 3D pulsa directamente sobre la pared. También puedes elegirla en Inspector → Muros del patio. Ajusta la altura, el espesor, la longitud o el acabado. Las ventanas y la puerta se desplazan con su pared. Las ventanas altas aparecen en 3D y en el selector. Los patios anteriores se convierten al abrirlos en el mismo navegador o importar su JSON. Si dibujaste un muro cercano y paralelo, revisa los tramos identificados como conservados. Comprueba las medidas en obra.
+
 ## Interiores
 
 Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa.
@@ -39,7 +43,7 @@ npm run build
 python3 -m http.server 4213 --bind 127.0.0.1 --directory dist
 ```
 
-En otra terminal, ejecutar `node docs/verify-studio.mjs` y `node docs/verify-interiors.mjs`. El script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
+En otra terminal, ejecutar `node docs/verify-studio.mjs`, `node docs/verify-interiors.mjs` y `node docs/verify-walls.mjs`. El script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
 
 ## Alcance
 

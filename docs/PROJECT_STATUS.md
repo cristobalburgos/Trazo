@@ -2,17 +2,21 @@
 
 11 de diciembre de 2026. Fase 1 conservada en git c6e33c3. El patio sigue siendo el primer ejemplo y conserva su levantamiento, fotos, presupuesto y acabados. No se activaron alternativas de piso. La plantilla Sala y comedor crea un proyecto independiente en el mismo editor.
 
+## Corrección de la fase 2 · muros del patio
+
+La envolvente y los vanos originales se convierten al abrir un patio anterior. La plantilla sin cambios aporta ocho muros y cinco vanos. Los tramos de distinto alto se editan por separado. El selector Muros del patio permite llegar a los elementos que tapa la cámara, incluidas las dos ventanas altas. Cuando un muro anterior dibujado por el usuario cubre un tramo, se conserva y se señala en el selector. Las dimensiones de referencia siguen siendo provisionales. La prueba de navegador usa un documento de ejemplo local con un lateral dibujado en sentido inverso.
+
 ## Entregado
 
 - Catálogo con 43 GLB de Kenney, 6 objetos procedurales de la etapa anterior y sección de modelos propios. Búsqueda por etiquetas y filtro por estancia. Miniaturas de perspectiva y planta obtenidas de los modelos. Los GLB se solicitan solo cuando se usan. La procedencia está en THIRD_PARTY_NOTICES.md y docs/ASSET_CREDITS.md.
 - Plantilla amueblada de 6 × 4 m con 12 objetos, revestimientos, ventana y puerta. Vista Interior que oculta muros cercanos según cámara. Órbita conserva los muros. Esto solo cambia la visualización.
 - Selección y arrastre sobre plano o escena. En el plano hay asas para giro y escala. En el inspector se editan medidas, elevación y posición. Selección múltiple con Mayús y clic sobre muebles, agrupación, duplicación, bloqueo, ocultación, alineación y distribución. Avisos de posibles cruces por huellas y altura. Las piezas ocultas se recuperan desde Elementos.
-- 25 acabados, incluidos mapas CC0. Material independiente a cada lado de muros nuevos, superficie superior, piso del recinto o partes de un mueble según los materiales de origen. Escala métrica, repetición, giro, color, metalizado y rugosidad. Texturas propias y paleta guardada por proyecto.
+- 25 acabados, incluidos mapas CC0. Material independiente a cada lado de los muros, superficie superior, piso del recinto o partes de un mueble según los materiales de origen. Escala métrica, repetición, giro, color, metalizado y rugosidad. Texturas propias y paleta guardada por proyecto.
 - Formato v3 con migración de v1 y v2. Los archivos personales se guardan por SHA-256 en IndexedDB, fuera del historial de acciones. El JSON exportado incorpora los archivos propios y referencia por id los objetos incluidos en la aplicación. Los datos permanecen en el navegador y se importan como copia.
 
 ## Límites conocidos
 
-- Una planta y hasta 500 piezas. Historial de sesión de 80 pasos. Las cotas de habitaciones se miden a ejes. La envolvente del patio sigue como referencia y sus vanos no son muros BIM. Las caras individuales se editan en los elementos del núcleo nuevo. El recorrido histórico sigue en código, no se monta un segundo motor.
+- Una planta y hasta 500 piezas. Historial de sesión de 80 pasos. Las cotas de habitaciones se miden a ejes. El techo, los equipos, las instalaciones y el suelo de referencia conservan su ubicación original. Desplazar muros no rediseña esos elementos. La planta representa los vanos inferiores y permite seleccionar los superiores desde el inspector. El recorrido histórico sigue en código, no se monta un segundo motor.
 - GLB o GLTF estático 2.0 con recursos integrados o archivos locales seleccionados juntos. Sin animación, esqueletos, enlaces externos ni decodificadores Draco, Meshopt o KTX2. Modelo de hasta 16 MiB una vez integrado y máximo de 12 m por dimensión. Texturas raster de entrada hasta 8 MiB, optimizadas a 1536 px por lado mayor. Máximo 32 MiB de recursos por proyecto, JSON de importación hasta 64 MiB. No hay aún eliminación de recursos huérfanos. Conservar copias JSON antes de limpiar el navegador.
 - Catálogo estilizado de referencia y dimensiones de diseño editables. La planta muestra la huella y un color orientativo de los muebles. La vista 3D refleja los materiales por componente. Las proyecciones automáticas pueden tener costuras en superficies curvas. Las colisiones son orientativas y la ocultación funciona mejor en plantas simples. No se certifican productos comerciales ni render fotorrealista.
 - No se habilitaron IA, MCP, terreno, render avanzado, plantas múltiples ni exportaciones CAD. No hay sincronización en nube. Se mantiene el aviso de tamaño de Vite para el módulo 3D de carga diferida, unos 168 kB gzip.

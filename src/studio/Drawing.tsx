@@ -30,7 +30,9 @@ function Symbol({
   n,
   selected,
   files,
+  pw = 0.22,
 }: {
+  pw?: number
   o: Piece
   n: number
   selected: boolean
@@ -100,6 +102,9 @@ function Symbol({
           filter={['table', 'column', 'asset'].includes(k) ? 'url(#shade)' : undefined}
         />
       )}
+      {o.patioWall?.posts.map((f, i) => (
+        <rect key={i} x={x + f * w - pw / 2} y={y - 0.04} width={pw} height={d + 0.08} fill="#272f36" />
+      ))}
       {k === 'table' && (
         <>
           <rect
@@ -114,7 +119,7 @@ function Symbol({
           <path d={'M-.11 ' + y + 'v' + d + 'h.22v-' + d} fill="#d3c1a2" />
         </>
       )}
-      {k === 'door' && (
+      {k === 'door' && !o.glazing && (
         <path
           d={'M' + x + ' 0v' + w + ' A' + w + ' ' + w + ' 0 0 0 ' + w / 2 + ' 0'}
           stroke="#4c6376"
@@ -122,7 +127,7 @@ function Symbol({
           strokeWidth=".018"
         />
       )}
-      {k === 'window' && (
+      {(k === 'window' || o.glazing) && (
         <rect x={x} y={y * 0.6} width={w} height={d * 0.6} fill={o.color} stroke="#415161" strokeWidth=".012" />
       )}
       {selected && (
@@ -399,50 +404,13 @@ export function Drawing({
               }
               fill="url(#gravel)"
             />
-            <path
-              d={'M-.08 -' + g.leftPassageLength + 'V5.79H7.98V-' + g.rightPassageLength}
-              fill="none"
-              stroke="#46505c"
-              strokeWidth={g.wallThickness}
-            />
             <rect
               x={g.leftPassageWidth}
               y={-Math.max(g.leftPassageLength, g.rightPassageLength)}
               width={7.9 - g.leftPassageWidth - g.rightPassageWidth}
               height={Math.max(g.leftPassageLength, g.rightPassageLength)}
               fill="#e9eaf0"
-              stroke="#515c67"
-              strokeWidth={g.wallThickness}
             />
-            {[0.11, g.backPillarLeftX, g.backPillarRightX, 7.79].map((x) => (
-              <rect key={x} x={x - g.pillarWidth / 2} y="5.63" width={g.pillarWidth} height=".27" fill="#272f36" />
-            ))}
-            {[0.7, 3.025].flatMap((z) =>
-              [-0.04, 7.94].map((x) => (
-                <rect key={x + ':' + z} x={x - 0.135} y={z - 0.11} width=".27" height=".22" fill="#272f36" />
-              )),
-            )}
-            {[
-              [g.doorX, g.doorWidth],
-              [g.lowerWindowX, g.lowerWindowWidth],
-            ].map(([x, l]) => (
-              <g key={x}>
-                <rect
-                  x={x - l / 2}
-                  y="-.089"
-                  width={l}
-                  height=".178"
-                  stroke="#444f58"
-                  strokeWidth=".022"
-                  fill="#f7fdff"
-                />
-                <path
-                  d={'M' + (x - l / 2) + ' 0h' + l + 'm-' + l / 2 + ' -.08v.16'}
-                  stroke="#556678"
-                  strokeWidth=".023"
-                />
-              </g>
-            ))}
             {!mini && (
               <>
                 {label(3.98, -0.46, 'Fachada de la vivienda', font * 0.93, '#7c8694')}
@@ -450,8 +418,8 @@ export function Drawing({
                 {label(7.9 - g.rightPassageWidth / 2, -0.43, '↓', font * 1.45)}
                 {dims && (
                   <>
-                    {dim(0, 6.28, patio.width)}
-                    {dim(-0.59, 0, patio.depth, 90)}
+                    {!chosen?.patioWall && dim(0, 6.28, patio.width)}
+                    {!chosen?.patioWall && dim(-0.59, 0, patio.depth, 90)}
                   </>
                 )}
               </>
@@ -494,7 +462,7 @@ export function Drawing({
           </g>
         ))}
         {p.pieces
-          .filter((o) => !o.hidden)
+          .filter((o) => !o.hidden && (o.id === id || !['bars', 'upper'].includes(o.glazing || '')))
           .sort((a, b) => order(a) - order(b))
           .map((item, n) => {
             const o =
@@ -509,8 +477,8 @@ export function Drawing({
                   : item
             return (
               <g key={o.id}>
-                <Symbol o={o} n={n} selected={selected.includes(o.id)} files={p.resources} />
-                {!mini && dims && (o.kind === 'wall' || o.kind === 'floor' || o.id === id) && (
+                <Symbol pw={g?.pillarWidth} o={o} n={n} selected={selected.includes(o.id)} files={p.resources} />
+                {!mini && dims && ((o.kind === 'wall' && !o.patioWall) || o.kind === 'floor' || o.id === id) && (
                   <g transform={'translate(' + o.x + ' ' + o.z + ') rotate(' + angle(o) + ')'}>
                     {dim(
                       -o.width / 2,

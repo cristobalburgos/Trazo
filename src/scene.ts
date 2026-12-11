@@ -5,6 +5,7 @@ import { getAccessZones, patioConfig, type Geometry, type Item } from './model'
 
 export type SceneOptions = {
   compact?:boolean
+  editableWalls?:boolean
   geometry: Geometry
   items: Item[]
   originalFloor: boolean
@@ -264,36 +265,38 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   box(left, 0.12, leftPassageLength, left / 2, -0.06, -leftPassageLength / 2, edgeGravel, world, false)
   box(rightPassageWidth, 0.12, rightPassageLength, (right + width) / 2, -0.06, -rightPassageLength / 2, edgeGravel, world, false)
 
-  box(width, backWallHeight, wallThickness, width / 2, backWallHeight / 2, depth + wallThickness / 2, stucco)
-  box(width, 0.065, wallThickness * 1.12, width / 2, backWallHeight + 0.032, depth + wallThickness / 2, coping)
-  box(width, 0.13, 0.045, width / 2, 0.067, depth - 0.018, lowerWall, world, false)
-  for (const x of [pillarWidth / 2, geometry.backPillarLeftX, geometry.backPillarRightX, width - pillarWidth / 2]) {
-    box(pillarWidth, backWallHeight + 0.035, wallThickness * 1.5, x, (backWallHeight + 0.035) / 2, depth + wallThickness * 0.11, paintedPillar)
-  }
+  if (!options.editableWalls) {
+    box(width, backWallHeight, wallThickness, width / 2, backWallHeight / 2, depth + wallThickness / 2, stucco)
+    box(width, 0.065, wallThickness * 1.12, width / 2, backWallHeight + 0.032, depth + wallThickness / 2, coping)
+    box(width, 0.13, 0.045, width / 2, 0.067, depth - 0.018, lowerWall, world, false)
+    for (const x of [pillarWidth / 2, geometry.backPillarLeftX, geometry.backPillarRightX, width - pillarWidth / 2]) {
+      box(pillarWidth, backWallHeight + 0.035, wallThickness * 1.5, x, (backWallHeight + 0.035) / 2, depth + wallThickness * 0.11, paintedPillar)
+    }
 
-  const sideWall = (x: number, height: number, passage: number, extended: boolean) => {
-    const span = depth + passage
-    const center = (depth - passage) / 2
-    const inner = x === 0 ? 1 : -1
-    const baseHeight = extended ? Math.min(backWallHeight * 0.89, height * 0.76) : height
-    const grayEnd = THREE.MathUtils.clamp(geometry.leftGrayWallEndZ, -passage + 0.05, depth - 0.05)
-    box(wallThickness, baseHeight, span, x - inner * wallThickness / 2, baseHeight / 2, center, stucco)
-    if (extended) {
-      const rise = height - baseHeight
-      box(wallThickness, rise, grayEnd + passage, x - inner * wallThickness / 2, baseHeight + rise / 2, (grayEnd - passage) / 2, before ? gray : stucco)
-      box(wallThickness * 1.08, 0.055, grayEnd + passage, x - inner * wallThickness / 2, height + 0.027, (grayEnd - passage) / 2, before ? gray : coping)
-      box(wallThickness * 1.12, 0.056, depth - grayEnd, x - inner * wallThickness / 2, baseHeight + 0.028, (depth + grayEnd) / 2, coping)
-    } else {
-      box(wallThickness * 1.12, 0.056, span, x - inner * wallThickness / 2, height + 0.028, center, coping)
+    const sideWall = (x: number, height: number, passage: number, extended: boolean) => {
+      const span = depth + passage
+      const center = (depth - passage) / 2
+      const inner = x === 0 ? 1 : -1
+      const baseHeight = extended ? Math.min(backWallHeight * 0.89, height * 0.76) : height
+      const grayEnd = THREE.MathUtils.clamp(geometry.leftGrayWallEndZ, -passage + 0.05, depth - 0.05)
+      box(wallThickness, baseHeight, span, x - inner * wallThickness / 2, baseHeight / 2, center, stucco)
+      if (extended) {
+        const rise = height - baseHeight
+        box(wallThickness, rise, grayEnd + passage, x - inner * wallThickness / 2, baseHeight + rise / 2, (grayEnd - passage) / 2, before ? gray : stucco)
+        box(wallThickness * 1.08, 0.055, grayEnd + passage, x - inner * wallThickness / 2, height + 0.027, (grayEnd - passage) / 2, before ? gray : coping)
+        box(wallThickness * 1.12, 0.056, depth - grayEnd, x - inner * wallThickness / 2, baseHeight + 0.028, (depth + grayEnd) / 2, coping)
+      } else {
+        box(wallThickness * 1.12, 0.056, span, x - inner * wallThickness / 2, height + 0.028, center, coping)
+      }
+      box(0.05, 0.13, span, x + inner * 0.023, 0.065, center, lowerWall, world, false)
+      for (const z of [0.7, depth * 0.53, -passage * 0.52]) {
+        const top = extended && z <= grayEnd ? baseHeight : height
+        box(wallThickness * 1.5, top, pillarWidth, x - inner * wallThickness * 0.13, top / 2, z, paintedPillar)
+      }
     }
-    box(0.05, 0.13, span, x + inner * 0.023, 0.065, center, lowerWall, world, false)
-    for (const z of [0.7, depth * 0.53, -passage * 0.52]) {
-      const top = extended && z <= grayEnd ? baseHeight : height
-      box(wallThickness * 1.5, top, pillarWidth, x - inner * wallThickness * 0.13, top / 2, z, paintedPillar)
-    }
+    sideWall(0, leftWallHeight, leftPassageLength, true)
+    sideWall(width, rightWallHeight, rightPassageLength, false)
   }
-  sideWall(0, leftWallHeight, leftPassageLength, true)
-  sideWall(width, rightWallHeight, rightPassageLength, false)
 
   const glazing = (group: THREE.Group, center: number, base: number, w: number, h: number, style: 'slider' | 'window' | 'bars') => {
     const rail = style === 'slider' ? 0.064 : 0.052
@@ -315,14 +318,16 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
       box(0.023, 0.21, 0.033, center + rail * 0.75, base + h * 0.48, 0.107, sill, group, false)
     }
   }
-  box(houseWidth, houseHeight, houseDepth, houseX, houseHeight / 2, -houseDepth / 2, house)
-  const facade = new THREE.Group()
-  world.add(facade)
-  glazing(facade, doorX, 0.08, doorWidth, doorHeight, 'slider')
-  glazing(facade, geometry.lowerWindowX, geometry.lowerWindowSill, geometry.lowerWindowWidth, geometry.lowerWindowHeight, 'window')
-  glazing(facade, geometry.upperWindowLeftX, geometry.upperWindowSill, geometry.upperWindowWidth, geometry.upperWindowHeight, 'window')
-  glazing(facade, geometry.upperWindowRightX, geometry.upperWindowSill, geometry.upperWindowWidth, geometry.upperWindowHeight, 'bars')
-  box(doorWidth + 0.19, 0.048, 0.24, doorX, 0.024, 0.095, sill)
+  if (!options.editableWalls) {
+    box(houseWidth, houseHeight, houseDepth, houseX, houseHeight / 2, -houseDepth / 2, house)
+    const facade = new THREE.Group()
+    world.add(facade)
+    glazing(facade, doorX, 0.08, doorWidth, doorHeight, 'slider')
+    glazing(facade, geometry.lowerWindowX, geometry.lowerWindowSill, geometry.lowerWindowWidth, geometry.lowerWindowHeight, 'window')
+    glazing(facade, geometry.upperWindowLeftX, geometry.upperWindowSill, geometry.upperWindowWidth, geometry.upperWindowHeight, 'window')
+    glazing(facade, geometry.upperWindowRightX, geometry.upperWindowSill, geometry.upperWindowWidth, geometry.upperWindowHeight, 'bars')
+    box(doorWidth + 0.19, 0.048, 0.24, doorX, 0.024, 0.095, sill)
+  }
 
   const sheet = (w: number, d: number, x: number, y: number, z: number, slope: number) => {
     const meshGeometry = new THREE.PlaneGeometry(w, d, Math.ceil(w / 0.043), 1)
@@ -358,11 +363,14 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   cable(left, houseHeight - 0.68, 0.031, right, houseHeight - 0.99, 0.031, 0.009, metal)
   if (night) lampLight(world, lampX, lampY - 0.1, 0.46, 50)
 
-  const sideDoor = new THREE.Group()
-  sideDoor.position.set(left, 0, -Math.min(leftPassageLength * 0.51, 2.1))
-  sideDoor.rotation.y = -Math.PI / 2
-  world.add(sideDoor)
-  glazing(sideDoor, 0, 0.11, 0.78, 2.01, 'window')
+  if (!options.editableWalls) {
+    const sideDoor = new THREE.Group()
+    sideDoor.position.set(left, 0, -Math.min(leftPassageLength * 0.51, 2.1))
+    sideDoor.rotation.y = -Math.PI / 2
+    world.add(sideDoor)
+    glazing(sideDoor, 0, 0.11, 0.78, 2.01, 'window')
+  }
+
   const acZ = -0.37
   const acY = houseHeight * 0.69
   box(0.34, 0.43, width * 0.089, left - 0.14, acY, acZ, fixture)

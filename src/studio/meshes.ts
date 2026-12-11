@@ -203,7 +203,7 @@ export function paint(group: T.Object3D, finishes: Piece['finishes'], ctx: Refre
   if (!finishes) return
   let part = 0
   group.traverse((o) => {
-    if (!(o instanceof T.Mesh)) return
+    if (!(o instanceof T.Mesh) || o.userData.trim) return
     const arr = mats(o.material)
     const box = o.geometry.type === 'BoxGeometry' && !slots
     const order = box ? ['side', 'side', 'top', 'bottom', 'front', 'back'] : []

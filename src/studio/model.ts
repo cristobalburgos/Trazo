@@ -1,3 +1,4 @@
+import { editablePatio } from './patioWalls'
 import { media, finish, fileId, defaultAsset, base, type Media, type Finish } from './finishes'
 import { z } from 'zod'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
@@ -52,6 +53,15 @@ const shape = z.object({
   height: size,
   rotation: num,
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  patioWall: z
+    .object({
+      role: z.enum(['fondo', 'izquierdo', 'escalon', 'derecho', 'fachada', 'lateral', 'cierre']),
+      adopted: z.boolean(),
+      side: z.number().min(-1).max(1),
+      posts: z.array(z.number().min(0).max(1)).max(32),
+    })
+    .optional(),
+  glazing: z.enum(['slider', 'window', 'upper', 'bars']).optional(),
   host: id.optional(),
   offset: num.optional(),
   sill: num.optional(),
@@ -69,7 +79,15 @@ const shape = z.object({
   asset: z.unknown().transform(readAsset).optional(),
 })
 export type Piece = z.infer<typeof shape>
-type Patio = { geometry: Geometry; budget: BudgetState; finish: string; cloth: string; paintedPots: boolean }
+type Patio = {
+  wallVersion?: 1
+  skippedOpenings?: number
+  geometry: Geometry
+  budget: BudgetState
+  finish: string
+  cloth: string
+  paintedPots: boolean
+}
 export type Project = {
   schemaVersion: 3
   resources: Record<string, Media>
@@ -159,7 +177,8 @@ export function rectangle(a: V, b: V, h = 2.7, d = 0.15) {
 }
 export function aperture(w: Piece, kind: 'door' | 'window' | 'opening', pt: V): Piece {
   const win = kind === 'window',
-    width = win ? 1.2 : 0.9
+    width = win ? 1.2 : 0.9,
+    sill = win ? Math.min(0.9, w.height * 0.45) : 0
   return attached(
     {
       ...piece(
@@ -169,11 +188,11 @@ export function aperture(w: Piece, kind: 'door' | 'window' | 'opening', pt: V): 
         0,
         width,
         w.depth,
-        win ? 1.1 : 2.1,
+        Math.min(win ? 1.1 : 2.1, w.height - sill),
         win ? '#93b8c9' : '#ac845e',
       ),
       host: w.id,
-      sill: win ? 0.9 : 0,
+      sill,
       offset: closestOnSegment(pt, at(w, 0), at(w, w.width)).t * w.width,
     },
     w,
@@ -186,9 +205,21 @@ export function attached(p: Piece, w: Piece, clamp = false): Piece {
   const [x, z] = at(w, s)
   return { ...p, x, z, offset: s, rotation: w.rotation, depth: w.depth }
 }
+export function clash(a: Piece, b: Piece) {
+  const y = a.sill ?? 0,
+    v = b.sill ?? 0
+  return (
+    Math.abs(a.offset! - b.offset!) < (a.width + b.width) / 2 - 0.00001 &&
+    Math.min(y + a.height, v + b.height) > Math.max(y, v) + 0.00001
+  )
+}
 export function normalized(p: Project): Project {
   const byId = new Map(p.pieces.map((a) => [a.id, a]))
-  if (byId.size !== p.pieces.length || p.pieces.length > 500)
+  if (
+    byId.size !== p.pieces.length ||
+    p.pieces.filter((o) => !(p.patio && (o.glazing || (o.patioWall && !o.patioWall.adopted)))).length > 500 ||
+    p.pieces.length > 1024
+  )
     throw Error('Identificadores repetidos o más de 500 piezas.')
   const walls = p.pieces.filter((a) => a.kind === 'wall')
   for (const [i, a] of walls.entries()) {
@@ -254,11 +285,7 @@ export function normalized(p: Project): Project {
       (a.sill ?? 0) + a.height > w.height + 0.00001
     )
       throw Error('El hueco debe caber en el muro. Revisa ancho, altura y posición.')
-    if (
-      p.pieces.some(
-        (b) => b !== a && a.host === b.host && Math.abs(s - b.offset!) < (a.width + b.width) / 2 - 0.00001,
-      )
-    )
+    if (p.pieces.some((b) => b !== a && a.host === b.host && clash(a, b)))
       throw Error('Hay otro hueco en ese tramo.')
     return attached(a, w)
   })
@@ -348,12 +375,12 @@ export function patioProject(data?: unknown): Project {
         color: i.kind === 'turf' ? '#72954e' : '#e6e1d5',
       }
     })
-  return {
+  return editablePatio({
     ...blank('Patio residencial'),
     pieces,
     night: s.night,
     patio: { geometry: g, budget: s.budget, paintedPots: true, finish: 'Grafito', cloth: 'Lino crudo' },
-  }
+  })
 }
 export const patio = patioConfig.patio
 const schema = z.object({
@@ -365,10 +392,12 @@ const schema = z.object({
   name: z.string().min(1).max(100),
   updated: z.number(),
   night: z.boolean(),
-  pieces: z.array(shape).max(500),
+  pieces: z.array(shape).max(1024),
   names: z.record(z.string(), z.string().max(100)),
   patio: z
     .object({
+      wallVersion: z.literal(1).optional(),
+      skippedOpenings: z.number().optional(),
       geometry: z.unknown(),
       budget: z.unknown(),
       finish: z.string(),
@@ -389,10 +418,12 @@ export function decode(value: unknown): Project {
   const result = schema.safeParse(migrateV2(value))
   if (!result.success) throw Error('Archivo incompatible. Abre un JSON de Trazo o Patio en estudio.')
   const { patio, ...rest } = result.data
-  return normalized({
-    ...rest,
-    patio: patio && { ...patio, geometry: readSettings(patio).geometry, budget: parseBudgetState(patio.budget) },
-  })
+  return editablePatio(
+    normalized({
+      ...rest,
+      patio: patio && { ...patio, geometry: readSettings(patio).geometry, budget: parseBudgetState(patio.budget) },
+    }),
+  )
 }
 
 export function migrateV2(value: unknown) {

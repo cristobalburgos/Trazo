@@ -49,6 +49,7 @@ export function Field({
   )
 }
 export type Props = {
+  select: (id: string) => void
   paint: () => void
   p: Project
   save: (p: Project) => void
@@ -60,13 +61,34 @@ export type Props = {
   put: (t: Tool, a: V, b: V, h?: number, d?: number) => void
   unit: string
 }
-export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit, paint }: Props) {
+export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit, paint, select }: Props) {
   const a = p.pieces.find((i) => i.id === id),
     all = rooms(p),
     room = all.find((r) => r.id === id),
     b = bounds(p)
   const [cfg, set] = useState({ x: 0, z: 0, w: 4, d: 3, h: 2.7, t: 0.15 })
   const u = { unit, factor: unit === 'cm' ? 100 : unit === 'mm' ? 1000 : 1 }
+  const picker = p.patio && (
+    <div>
+      <h4>Muros del patio</h4>
+      <select
+        aria-label="Muros del patio"
+        className="nameinput"
+        value={id}
+        onChange={(e) => select(e.target.value)}
+      >
+        <option value="">Selecciona un muro o vano</option>
+        {p.pieces
+          .filter((o) => o.kind === 'wall' || o.host)
+          .map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+              {o.patioWall?.adopted ? ' · conservado' : ''} · {fmt(o.height)} m
+            </option>
+          ))}
+      </select>
+    </div>
+  )
   const rename = (name: string, fn: (s: string) => void) => (
     <input
       aria-label="Nombre"
@@ -162,6 +184,10 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
     return (
       <div className="props">
         <h3>Propiedades</h3>
+        {(wall || a.host) && picker}
+        {a.patioWall?.adopted && (
+          <p className="note">Se conservó tu muro en el tramo coincidente, con sus medidas y acabados.</p>
+        )}
         {a.model && (
           <div className="origin">
             {catalog[a.model] ? catalog[a.model].source + ' · CC0' : 'Archivo personal'}
@@ -186,7 +212,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             {field('width', wall ? 'Longitud' : 'Ancho')}
             {!a.host && field('depth', wall ? 'Espesor' : 'Fondo')}
             {!['pot', 'table'].includes(a.kind) && field('height', a.kind === 'bed' ? 'Espesor' : 'Altura')}
-            {(a.kind === 'window' || a.kind === 'beam' || a.kind === 'asset') && field('sill', 'Elevación')}
+            {(a.host || a.kind === 'beam' || a.kind === 'asset') && field('sill', 'Elevación')}
           </div>
         )}
         <h4>Posición</h4>
@@ -208,6 +234,33 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </>
           )}
         </div>
+        {!!a.patioWall?.posts.length && (
+          <details>
+            <summary>
+              Pilares del muro <ChevronDown />
+            </summary>
+            <p className="note">Distancia desde el inicio del muro hasta el centro de cada pilar.</p>
+            <div className="fields">
+              {a.patioWall.posts.map((f, i) => (
+                <Field
+                  {...u}
+                  key={i}
+                  label={'Pilar ' + (i + 1)}
+                  n={f * a.width}
+                  on={(v) => {
+                    const info = a.patioWall!
+                    patch({
+                      patioWall: {
+                        ...info,
+                        posts: info.posts.map((n, j) => (i === j ? Math.min(1, Math.max(0, v / a.width)) : n)),
+                      },
+                    })
+                  }}
+                />
+              ))}
+            </div>
+          </details>
+        )}
         {['wall', 'door', 'window', 'floor', 'column', 'beam'].includes(a.kind) && (
           <label className="row">
             Color
@@ -294,6 +347,13 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
       </div>
       {p.patio && (
         <>
+          {picker}
+          {!!p.patio.skippedOpenings && (
+            <p className="note">
+              Al convertir el patio se omitieron {p.patio.skippedOpenings} vanos de referencia por falta de espacio
+              o por coincidir con otro vano. Revisa la fachada.
+            </p>
+          )}
           <h4>Materiales del patio</h4>
           {[
             ['Piedra chispa', 'Gris azulado', 'url(/materiales/piedra-color.webp)'],
@@ -315,25 +375,28 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
               <ChevronDown />
             </summary>
             <p className="note">
-              Alturas, vanos y pasillos son aproximaciones del modelo anterior. Verifica en obra.
+              Las medidas del levantamiento son provisionales. Selecciona cada muro o vano para ajustarlo y
+              comprueba las cotas en obra.
             </p>
-            {geometryFields.map((f) => (
-              <Field
-                {...u}
-                key={f.key}
-                label={f.label}
-                n={p.patio!.geometry[f.key]}
-                on={(v) =>
-                  save({
-                    ...p,
-                    patio: {
-                      ...p.patio!,
-                      geometry: { ...p.patio!.geometry, [f.key]: Math.min(f.max, Math.max(f.min, v)) },
-                    },
-                  })
-                }
-              />
-            ))}
+            {geometryFields
+              .filter((f) => ['laundryLength', 'drainZ', 'pillarWidth'].includes(f.key))
+              .map((f) => (
+                <Field
+                  {...u}
+                  key={f.key}
+                  label={f.label}
+                  n={p.patio!.geometry[f.key]}
+                  on={(v) =>
+                    save({
+                      ...p,
+                      patio: {
+                        ...p.patio!,
+                        geometry: { ...p.patio!.geometry, [f.key]: Math.min(f.max, Math.max(f.min, v)) },
+                      },
+                    })
+                  }
+                />
+              ))}
           </details>
         </>
       )}

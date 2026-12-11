@@ -19,7 +19,9 @@ it('migración 1 a 2 conserva cotas, desplazamientos, inventario y pasillos', ()
   )
   expect(p.pieces.some((a) => a.kind === 'paver')).toBe(false)
   expect(decode(JSON.parse(JSON.stringify(p))).pieces).toEqual(p.pieces)
-  expect(decode(JSON.parse(JSON.stringify(patioProject()))).pieces.length).toBe(13)
+  expect(
+    decode(JSON.parse(JSON.stringify(patioProject()))).pieces.filter((a) => !a.patioWall && !a.host).length,
+  ).toBe(13)
 })
 it('detecta dos recintos a ejes y el suelo sigue la pared', () => {
   const p = insert(sample(), 'wall', [2, 0], [2, 4])
@@ -69,4 +71,51 @@ it('el historial restaura el documento completo e invalida ramas abandonadas', (
   h.undo(q)
   h.record(h.snapshot(p), sample())
   expect(h.canRedo).toBe(false)
+})
+it('convierte vanos de las dos plantas, los vincula y recorta su muro en 3D', () => {
+  const p = patioProject()
+  const wall = p.pieces.find((o) => o.id === 'patio-fachada')!
+  expect(p.pieces.filter((o) => o.kind === 'wall')).toHaveLength(8)
+  expect(p.pieces.filter((o) => o.host === wall.id)).toHaveLength(4)
+  const scene = architecture(p)
+  scene.updateMatrixWorld(true)
+  const solid = scene.getObjectByName('piece/' + wall.id)!
+  const hits = (y: number) =>
+    new Raycaster(new Vector3(5.5, y, -1), new Vector3(0, 0, 1)).intersectObject(solid, true)
+  expect(hits(1)).toHaveLength(0)
+  expect(hits(2.85).length).toBeGreaterThan(0)
+  expect(hits(4)).toHaveLength(0)
+  const moved = change(p, { ...wall, x: wall.x + 0.55, depth: 0.22 })
+  const door = moved.pieces.find((o) => o.glazing === 'slider')!
+  expect(door.x).toBeCloseTo(6.05)
+  expect(door.depth).toBe(0.22)
+  expect(() => change(moved, { ...moved.pieces.find((o) => o.glazing === 'bars')!, sill: 1 })).toThrow(
+    /otro hueco/,
+  )
+})
+it('respeta el muro invertido del usuario y completa solamente el tramo faltante en v2 y v3', () => {
+  const p = patioProject()
+  const legacy = {
+    ...p,
+    patio: { ...p.patio!, wallVersion: undefined },
+    pieces: p.pieces.filter((o) => !o.patioWall && !o.glazing),
+  }
+  const added = insert(legacy, 'wall', [0, 5.71], [0, 0], 2.61, 0.15)
+  const doc = insert(added, 'window', [0, 2.25], [0, 2.25])
+  const wall = added.pieces.at(-1)!
+  for (const version of [2, 3]) {
+    const restored = decode({ ...doc, schemaVersion: version })
+    expect(restored.pieces.find((o) => o.id === wall.id)).toMatchObject({ ...wall, patioWall: { adopted: true } })
+    expect(restored.pieces.find((o) => o.host === wall.id)).toEqual(doc.pieces.at(-1))
+    expect(restored.pieces.find((o) => o.id === 'patio-izquierdo')?.width).toBe(5.25)
+    expect(restored.pieces.find((o) => o.id === 'patio-escalon')).toBeUndefined()
+    const edited = change(restored, { ...restored.pieces.find((o) => o.id === wall.id)!, height: 2.9 })
+    const deleted = { ...edited, pieces: edited.pieces.filter((o) => o.id !== 'patio-fondo') }
+    expect(decode(JSON.parse(JSON.stringify(deleted)))).toEqual(deleted)
+  }
+})
+it('inserta una ventana en el muro bajo y conserva los cambios al importar', () => {
+  const p = insert(patioProject(), 'window', [4, 5.79], [4, 5.79])
+  expect(p.pieces.at(-1)?.host).toBe('patio-fondo')
+  expect(decode(JSON.parse(JSON.stringify(p)))).toEqual(p)
 })

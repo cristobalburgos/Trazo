@@ -52,6 +52,7 @@ export function architecture(p: Project) {
     m.castShadow = !glass
     m.receiveShadow = true
     g.add(m)
+    return m
   }
   for (const r of rooms(p)) {
     const path = (ring: V[]) => ring.map(([x, z]) => new T.Vector2(x, z))
@@ -88,17 +89,37 @@ export function architecture(p: Project) {
         }
       }
       const holes = p.pieces.filter((b) => b.host === a.id).sort((a, b) => a.offset! - b.offset!)
-      let x = -w / 2
-      for (const o of holes) {
-        const start = o.offset! - w / 2 - o.width / 2,
-          b = o.sill ?? 0,
-          top = b + o.height
-        box(g, (x + start) / 2, h / 2, 0, start - x, h, d, c)
-        box(g, start + o.width / 2, b / 2, 0, o.width, b, d, c)
-        box(g, start + o.width / 2, (h + top) / 2, 0, o.width, h - top, d, c)
-        x = start + o.width
+      // Split at every jamb, then fill the solid vertical spans on each strip.
+      const cuts = Array.from(
+        new Set([0, w, ...holes.flatMap((o) => [o.offset! - o.width / 2, o.offset! + o.width / 2])]),
+      ).sort((a, b) => a - b)
+      holes.sort((a, b) => (a.sill ?? 0) - (b.sill ?? 0))
+      for (let i = 1; i < cuts.length; i++) {
+        const mid = (cuts[i - 1] + cuts[i]) / 2,
+          width = cuts[i] - cuts[i - 1]
+        let y = 0
+        const fill = (top: number) => box(g, mid - w / 2, (top + y) / 2, 0, width, top - y, d, c)
+        for (const o of holes) {
+          if (Math.abs(mid - o.offset!) >= o.width / 2) continue
+          const sill = o.sill ?? 0
+          fill(sill)
+          y = sill + o.height
+        }
+        fill(h)
       }
-      box(g, (x + w / 2) / 2, h / 2, 0, w / 2 - x, h, d, c)
+      if (a.patioWall && p.patio) {
+        const { posts, side, role } = a.patioWall
+        const pw = p.patio.geometry.pillarWidth
+        if (['fondo', 'izquierdo', 'escalon', 'derecho'].includes(role)) {
+          const cap = box(g, 0, h + 0.028, 0, w, 0.056, d * 1.1, c)
+          if (cap) cap.userData.trim = true
+          for (const f of posts) {
+            if (holes.some((o) => Math.abs(o.offset! - f * w) < (o.width + pw) / 2)) continue
+            const post = box(g, (f - 0.5) * w, h / 2, side * d * 0.38, Math.min(pw, w), h, d * 1.5, '#515654')
+            if (post) post.userData.trim = true
+          }
+        }
+      }
     } else if (a.host) {
       const b = a.sill ?? 0,
         win = a.kind === 'window'
@@ -107,6 +128,19 @@ export function architecture(p: Project) {
       for (const s of [-1, 1]) {
         box(g, (s * (w - t)) / 2, b + h / 2, 0, t, h, d + 0.02, '#42454a')
         if (win || s > 0) box(g, 0, b + h / 2 + (s * (h - t)) / 2, 0, w, t, d + 0.02, '#42454a')
+      }
+      if (a.glazing) {
+        box(g, 0, b + h / 2, 0, t, h, d + 0.02, '#303739')
+        const pane = box(g, 0, b + h / 2, 0, w - t, h - t, 0.043, c)
+        if (pane) {
+          pane.material.roughness = 0.24
+          pane.material.metalness = 0.38
+        }
+        box(g, 0, b - 0.032, 0, w + 0.13, 0.064, d + 0.14, '#dad7ce')
+        if (a.glazing === 'slider') box(g, 0.046, b + h * 0.49, -d / 2 - 0.025, 0.023, 0.21, 0.03, '#dfdedb')
+        if (a.glazing === 'bars')
+          for (let i = 1; i < 9; i++) box(g, 0, b + (i * h) / 9, -d / 2 - 0.02, w, 0.018, 0.022, '#383d40')
+        continue
       }
       if (win) box(g, 0, b + h / 2, 0, t, h, d, '#42454a')
       box(g, 0, b + h / 2, 0, w - 2 * t, h - 2 * t, 0.033, c, win)
@@ -270,6 +304,14 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         scene,
         {
           ...p.patio,
+          editableWalls: true,
+          geometry: {
+            ...p.patio.geometry,
+            backWallHeight:
+              p.pieces.find((o) => o.patioWall?.role === 'fondo')?.height ?? p.patio.geometry.backWallHeight,
+            houseHeight:
+              p.pieces.find((o) => o.patioWall?.role === 'fachada')?.height ?? p.patio.geometry.houseHeight,
+          },
           compact: read().mini,
           items: p.pieces.filter(legacy) as Item[],
           originalFloor: false,
@@ -367,7 +409,11 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   }
   function peers(dx: number, dz: number) {
     for (const m of read().p.pieces) {
-      if (m.id === drag?.a.id || !read().selected.includes(m.id) || m.kind !== 'asset') continue
+      if (
+        m.id === drag?.a.id ||
+        (m.host !== drag?.a.id && (!read().selected.includes(m.id) || m.kind !== 'asset'))
+      )
+        continue
       const peer = scene.getObjectByName('piece/' + m.id)
       if (peer) peer.position.set(m.x + dx, peer.position.y, -m.z - dz)
     }

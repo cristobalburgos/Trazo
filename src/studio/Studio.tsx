@@ -292,6 +292,7 @@ export function Studio() {
     }
     const copy = {
       ...item,
+      patioWall: undefined,
       x: item.x + (item.kind === 'wall' ? Math.sin(item.rotation) * (item.depth + 0.8) : 0.45),
       z: item.z + (item.kind === 'wall' ? Math.cos(item.rotation) * (item.depth + 0.8) : 0.45),
       id: uid(),
@@ -812,15 +813,15 @@ export function Studio() {
               <>
                 <p>
                   Elige una herramienta de Construcción y marca dos puntos en el plano. Para una puerta o ventana,
-                  pulsa sobre un muro que hayas dibujado. Los recintos cerrados generan su piso automáticamente.
+                  pulsa sobre un muro. Los recintos cerrados generan su piso automáticamente.
                 </p>
                 <p>
                   Selecciona una pieza en 2D o 3D para cambiar sus medidas. Las flechas mueven 1 cm y Mayús +
                   flecha, 10 cm. Usa V para seleccionar, M para muro y Esc para cancelar.
                 </p>
                 <p>
-                  En el patio, la fachada y el perímetro son referencias del levantamiento. Revisa sus medidas
-                  provisionales en el inspector.
+                  Selecciona los muros del patio en 2D, 3D o en el inspector. Las ventanas altas se editan en 3D o
+                  desde Muros del patio. Verifica las medidas en obra.
                 </p>
                 <p className="note">Fase 2 · Pendientes terrenos, render avanzado, CAD/BIM e IA.</p>
               </>
