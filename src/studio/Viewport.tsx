@@ -1,0 +1,382 @@
+import { useEffect, useRef, useState } from 'react'
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { createWorld } from '../scene'
+import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
+import { type Item } from '../model'
+import { type Piece, type Project, type V, rooms, move, ends } from './model'
+import { bounds, type EditorProps, snapPoint } from './actions'
+
+type Props = EditorProps & { mini: boolean; camera: string; zoom: number; grid: boolean }
+const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].includes(a.kind)
+export function architecture(p: Project) {
+  const root = new T.Group()
+  function group(o: Piece) {
+    const g = new T.Group()
+    g.name = 'piece/' + o.id
+    g.position.set(o.x, 0, -o.z)
+    g.rotation.y = -o.rotation
+    root.add(g)
+    return g
+  }
+  function box(
+    g: T.Group,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: string,
+    glass = false,
+  ) {
+    if (Math.min(w, h, d) < 0.00001) return
+    const m = new T.Mesh(
+      new T.BoxGeometry(w, h, d),
+      new T.MeshStandardMaterial({
+        color,
+        roughness: glass ? 0.2 : 0.8,
+        transparent: glass,
+        opacity: glass ? 0.4 : 1,
+      }),
+    )
+    m.position.set(x, y, z)
+    m.castShadow = !glass
+    m.receiveShadow = true
+    g.add(m)
+  }
+  for (const r of rooms(p)) {
+    const path = (ring: V[]) => ring.map(([x, z]) => new T.Vector2(x, z))
+    const s = new T.Shape(path(r.ring))
+    s.holes = r.holes.map((h) => new T.Path(path(h)))
+    const floor = new T.Mesh(
+      new T.ExtrudeGeometry(s, { depth: 0.075, bevelEnabled: false }),
+      new T.MeshStandardMaterial({ color: '#dfc8a8' }),
+    )
+    floor.rotation.x = -Math.PI / 2
+    floor.position.y = -0.074
+    floor.receiveShadow = true
+    floor.name = 'piece/' + r.id
+    root.add(floor)
+  }
+  for (const a of p.pieces) {
+    if (legacy(a)) continue
+    const g = group(a),
+      { depth: d, height: h, width: w, color: c } = a
+    if (a.kind === 'wall') {
+      for (const sign of [-1, 1]) {
+        const end = ends(a)[sign === 1 ? 1 : 0]
+        if (
+          p.pieces.some(
+            (other) =>
+              other.kind === 'wall' &&
+              other.id !== a.id &&
+              ends(other).some((pt) => Math.hypot(pt[0] - end[0], pt[1] - end[1]) < 0.001) &&
+              Math.abs(Math.cos(a.rotation - other.rotation)) < 0.0001,
+          )
+        ) {
+          box(g, sign * (w / 2 + d / 4), h / 2 - 0.00015, 0, d / 2, h - 0.0003, d - 0.0002, c)
+        }
+      }
+      const holes = p.pieces.filter((b) => b.host === a.id).sort((a, b) => a.offset! - b.offset!)
+      let x = -w / 2
+      for (const o of holes) {
+        const start = o.offset! - w / 2 - o.width / 2,
+          b = o.sill ?? 0,
+          top = b + o.height
+        box(g, (x + start) / 2, h / 2, 0, start - x, h, d, c)
+        box(g, start + o.width / 2, b / 2, 0, o.width, b, d, c)
+        box(g, start + o.width / 2, (h + top) / 2, 0, o.width, h - top, d, c)
+        x = start + o.width
+      }
+      box(g, (x + w / 2) / 2, h / 2, 0, w / 2 - x, h, d, c)
+    } else if (a.host) {
+      const b = a.sill ?? 0,
+        win = a.kind === 'window'
+      if (a.kind === 'opening') continue
+      const t = Math.min(0.045, w / 5, h / 5)
+      for (const s of [-1, 1]) {
+        box(g, (s * (w - t)) / 2, b + h / 2, 0, t, h, d + 0.02, '#42454a')
+        if (win || s > 0) box(g, 0, b + h / 2 + (s * (h - t)) / 2, 0, w, t, d + 0.02, '#42454a')
+      }
+      if (win) box(g, 0, b + h / 2, 0, t, h, d, '#42454a')
+      box(g, 0, b + h / 2, 0, w - 2 * t, h - 2 * t, 0.033, c, win)
+      if (!win) box(g, w * 0.34, b + h * 0.47, 0, w * 0.13, 0.025, 0.135, '#303136')
+    } else if (a.asset) {
+      for (const { shape, at, size, color } of a.asset.parts) {
+        const [x, y, z] = at.map((v, i) => v * [w, h, -d][i]),
+          [u, v, f] = size.map((v, i) => v * [w, h, d][i])
+        if (shape === 'box') box(g, x, y, z, u, v, f, color)
+        else {
+          const m = new T.Mesh(
+            shape === 'sphere' ? new T.SphereGeometry(0.5) : new T.CylinderGeometry(0.5, 0.5, 1, 24),
+            new T.MeshStandardMaterial({ color }),
+          )
+          m.scale.set(u, v, f)
+          m.position.set(x, y, z)
+          m.castShadow = true
+          g.add(m)
+        }
+      }
+    } else box(g, 0, a.kind === 'floor' ? 0.009 - h / 2 : (a.sill ?? 0) + h / 2, 0, w, h, d, c)
+  }
+  return root
+}
+function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
+  const canvas = renderer.domElement
+  host.append(canvas)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(49, 1, 0.025, 3000)
+  const controls = new OrbitControls(camera, canvas)
+  controls.maxPolarAngle = Math.PI * 0.495
+  controls.minDistance = 0.3
+  let frame = 0,
+    disposed = false,
+    photos: PhotoMaterials | null = null,
+    cleanup: () => void = () => {},
+    outline: T.BoxHelper | undefined
+  const render = () => {
+    if (!frame && !disposed)
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        try {
+          renderer.render(scene, camera)
+        } catch {
+          fail()
+        }
+      })
+  }
+  controls.addEventListener('change', render)
+  const resize = () => {
+    const w = host.clientWidth,
+      h = host.clientHeight
+    if (!w || !h) return
+    renderer.setPixelRatio(Math.min(1.55, devicePixelRatio))
+    renderer.setSize(w, h)
+    camera.aspect = w / h
+    camera.zoom = (read().mini ? 1 : read().zoom) * Math.min(1, camera.aspect * 1.03)
+    camera.updateProjectionMatrix()
+    render()
+  }
+  const obs = new ResizeObserver(resize)
+  obs.observe(host)
+  function focus() {
+    const { p, camera: key, mini } = read(),
+      b = bounds(p),
+      r = Math.max(b.w, b.d) * 0.91
+    const at = (x: number, y: number, z: number) => controls.target.set(x, y, z)
+    at(b.x, 0.5, -b.z)
+    camera.fov = 48
+    if (p.patio && (key === 'door' || mini)) {
+      camera.fov = mini ? 64 : 69
+      camera.position.set(4, mini ? 2.6 : 1.6, -0.15)
+      at(3.95, mini ? 0.2 : 1, -4.3)
+    } else if (key === 'above') camera.position.set(b.x, r * 1.65, -b.z + 0.01)
+    else if (p.patio) {
+      camera.position.set(1.8, 9.1, -11.3)
+      at(3.95, 0.65, -2.75)
+    } else camera.position.set(b.x + r * 0.8, r * 1.18 + 1, -b.z + r * 1.12)
+    camera.updateProjectionMatrix()
+    controls.update()
+    render()
+  }
+  function mark() {
+    if (outline) {
+      outline.removeFromParent()
+      outline.geometry.dispose()
+      outline.material.dispose()
+      outline = undefined
+    }
+    const obj = scene.getObjectByName('piece/' + read().id)
+    if (obj && !(obj instanceof T.Group && !obj.children.length)) {
+      outline = new T.BoxHelper(obj, 0x2173ff)
+      outline.material.depthTest = false
+      outline.renderOrder = 20
+      scene.add(outline)
+    }
+    render()
+  }
+  function build() {
+    cleanup()
+    const { p, grid } = read()
+    const root = architecture(p)
+    scene.add(root)
+    let clear = () => {}
+    if (p.patio) {
+      clear = createWorld(
+        scene,
+        {
+          ...p.patio,
+          compact: read().mini,
+          items: p.pieces.filter(legacy) as Item[],
+          originalFloor: false,
+          before: false,
+          night: p.night,
+          lampType: 'Solar bidireccional',
+          lights: true,
+          pebbles: true,
+          warmWalls: false,
+          whitePillars: false,
+        },
+        read().mini ? null : photos,
+      )
+    } else {
+      scene.background = new T.Color(p.night ? '#263345' : '#e7ecf1')
+      const sun = new T.DirectionalLight(0xffedd8, p.night ? 0.7 : 2.15),
+        b = bounds(p)
+      sun.position.set(b.x + 6, 12, -b.z + 5)
+      sun.target.position.set(b.x, 0, -b.z)
+      sun.castShadow = true
+      sun.shadow.mapSize.set(1024, 1024)
+      sun.shadow.normalBias = 0.018
+      Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 })
+      sun.shadow.camera.updateProjectionMatrix()
+      root.add(sun, sun.target, new T.HemisphereLight(0xf4f8ff, 0xeae5db, p.night ? 0.6 : 1.95))
+      if (grid) {
+        const helper = new T.GridHelper(100, 100, 0x9aa3ae, 0xc6cdd6)
+        helper.position.y = -0.09
+        root.add(helper)
+      }
+    }
+    cleanup = () => {
+      clear()
+      scene.remove(root)
+      root.traverse((o) => {
+        if (o instanceof T.Mesh || o instanceof T.GridHelper) {
+          o.geometry.dispose()
+          o.material.dispose()
+        }
+        if (o instanceof T.DirectionalLight) o.shadow.dispose()
+      })
+    }
+    mark()
+  }
+  let drag: { a: Piece; obj: T.Object3D; start: V; old: T.Vector3; x: number; y: number; next?: Piece } | undefined
+  const ray = new T.Raycaster(),
+    ground = new T.Plane(new T.Vector3(0, 1, 0), 0)
+  function hit(e: PointerEvent): V {
+    const r = canvas.getBoundingClientRect()
+    ray.setFromCamera(
+      new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
+      camera,
+    )
+    const v = ray.ray.intersectPlane(ground, new T.Vector3())
+    return v ? [v.x, -v.z] : [0, 0]
+  }
+  function down(e: PointerEvent) {
+    if (read().mini || e.button !== 0) return
+    const start = hit(e)
+    let o: T.Object3D | null =
+      ray.intersectObjects(scene.children, true).find((i) => i.object instanceof T.Mesh)?.object ?? null
+    while (o && !o.name.startsWith('piece/')) o = o.parent
+    const id = o?.name.slice(6) || ''
+    read().select(id)
+    const a = read().p.pieces.find((item) => item.id === id)
+    if (!a || !o) return
+    canvas.setPointerCapture(e.pointerId)
+    controls.enabled = false
+    drag = { a, obj: o, old: o.position.clone(), start, x: e.clientX, y: e.clientY }
+  }
+  function motion(e: PointerEvent) {
+    if (!drag || Math.hypot(drag.x - e.clientX, drag.y - e.clientY) < 4) return
+    const { obj, a, start } = drag,
+      [x, z] = hit(e)
+    const next = move(read().p, a, snapPoint(read().p, [a.x + x - start[0], a.z + z - start[1]], read().step))
+    drag.next = next
+    obj.position.set(next.x, 0, legacy(a) ? next.z : -next.z)
+    outline?.update()
+    render()
+  }
+  function up(e: PointerEvent) {
+    if (!drag) return
+    controls.enabled = true
+    drag.obj.position.copy(drag.old)
+    outline?.update()
+    render()
+    if (drag.next && e.type === 'pointerup') read().edit(drag.next)
+    drag = undefined
+  }
+  canvas.addEventListener('pointerdown', down, true)
+  canvas.addEventListener('pointermove', motion)
+  canvas.addEventListener('pointerup', up)
+  canvas.addEventListener('pointercancel', up)
+  canvas.addEventListener('webglcontextlost', fail)
+  let loading = false
+  function load() {
+    if (loading || !read().p.patio || read().mini) return
+    loading = true
+    loadPhotoMaterials()
+      .then((v) => {
+        if (disposed) v.dispose()
+        else {
+          photos = v
+          build()
+        }
+      })
+      .catch(fail)
+  }
+  resize()
+  return {
+    build,
+    focus,
+    mark,
+    load,
+    zoom: () => {
+      resize()
+    },
+    dispose() {
+      disposed = true
+      obs.disconnect()
+      cancelAnimationFrame(frame)
+      controls.dispose()
+      cleanup()
+      outline?.geometry.dispose()
+      outline?.material.dispose()
+      photos?.dispose()
+      renderer.dispose()
+      canvas.remove()
+    },
+  }
+}
+export default function Viewport(props: Props) {
+  const host = useRef<HTMLDivElement>(null),
+    latest = useRef(props),
+    api = useRef<ReturnType<typeof mount> | null>(null)
+  latest.current = props
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    try {
+      api.current = mount(
+        host.current!,
+        () => latest.current,
+        () => setError(true),
+      )
+    } catch {
+      setError(true)
+    }
+    return () => {
+      api.current?.dispose()
+      api.current = null
+    }
+  }, [props.p.id])
+  useEffect(() => {
+    try {
+      api.current?.load()
+      api.current?.build()
+    } catch {
+      setError(true)
+    }
+  }, [props.p, props.grid, props.mini])
+  useEffect(() => api.current?.mark(), [props.id])
+  useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini])
+  useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
+  return (
+    <div className="viewport" ref={host}>
+      {error && <p>3D no disponible. Activa WebGL 2 o continúa en el plano 2D.</p>}
+    </div>
+  )
+}

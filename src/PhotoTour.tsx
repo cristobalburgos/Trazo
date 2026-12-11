@@ -56,7 +56,7 @@ export function PhotoTour({ onModel, onBudget }: { onModel: () => void; onBudget
         <ol><li>Revisar y reparar las paredes. Respetar el curado del material.</li><li>Preparar la superficie, sellar y pintar muros y pilares. Probar el acabado de los maceteros.</li><li>Distribuir el césped y las plantas. Comparar los apliques solares negros de luz cálida hacia arriba y abajo.</li></ol>
         <button className="btn" onClick={onBudget}><Calculator size={16}/>Ver presupuesto</button>
       </section>
-      <button className="btn tour-model" onClick={onModel}><Box size={17}/>Caminar por el modelo 3D</button>
+      <button className="btn tour-model" onClick={onModel}><Box size={17}/>Ver el modelo 3D</button>
     </aside>
   </div>
 }

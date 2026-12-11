@@ -1,0 +1,350 @@
+import { z } from 'zod'
+import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
+import { readSettings } from '../legacy'
+import { parseBudgetState, type BudgetState } from '../budget-data'
+import { readAsset } from '../catalog'
+import { readGarden } from '../garden'
+import {
+  type Vec2 as V,
+  add,
+  sub,
+  scale,
+  centroid,
+  polygonArea,
+  pointInPolygon,
+  closestOnSegment,
+  dist,
+} from './vendor/geometry'
+import { faces } from './vendor/roomDetection'
+import { measurementDistance, measurementPerimeter } from './vendor/measurement-geometry'
+
+export type { V }
+export const uid = () => crypto.randomUUID()
+export const fmt = (v: number, n = 2) => v.toFixed(n).replace('.', ',')
+export const round = (v: number) => Math.round(v * 1e6) / 1e6
+const num = z.number().min(-1000).max(1000),
+  size = z.number().min(0.001).max(200),
+  id = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/)
+const shape = z.object({
+  id,
+  kind: z.enum([
+    'wall',
+    'floor',
+    'window',
+    'door',
+    'opening',
+    'column',
+    'beam',
+    'asset',
+    'pot',
+    'table',
+    'bed',
+    'lamp',
+    'turf',
+    'paver',
+  ]),
+  label: z.string().max(100),
+  x: num,
+  z: num,
+  width: size,
+  depth: size,
+  height: size,
+  rotation: num,
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  host: id.optional(),
+  offset: num.optional(),
+  sill: num.optional(),
+  scale: z.number().min(0.1).max(5).optional(),
+  border: z.enum(['Concreto bajo', 'Bloques bajos', 'Sin borde']).optional(),
+  garden: z.unknown().transform(readGarden).optional(),
+  asset: z.unknown().transform(readAsset).optional(),
+})
+export type Piece = z.infer<typeof shape>
+type Patio = { geometry: Geometry; budget: BudgetState; finish: string; cloth: string; paintedPots: boolean }
+export type Project = {
+  schemaVersion: 2
+  id: string
+  name: string
+  pieces: Piece[]
+  names: Record<string, string>
+  night: boolean
+  patio?: Patio
+  updated: number
+}
+export type Tool =
+  | 'select'
+  | 'hand'
+  | 'measure'
+  | 'room'
+  | 'floor'
+  | 'wall'
+  | 'door'
+  | 'window'
+  | 'opening'
+  | 'column'
+  | 'beam'
+  | `new:${string}`
+export const angle = (p: Piece) => (-p.rotation * 180) / Math.PI
+export const center = (p: Piece): V => [p.x, p.z]
+export const at = (p: Piece, s: number): V =>
+  add(center(p), [Math.cos(p.rotation) * (s - p.width / 2), -Math.sin(p.rotation) * (s - p.width / 2)])
+export const ends = (p: Piece) => [at(p, 0), at(p, p.width)]
+export const length = (a: V, b: V) => measurementDistance([a[0], 0, a[1]], [b[0], 0, b[1]])
+export const corners = (p: Piece) => [
+  ...ends(p).map((c) => add(c, scale([Math.sin(p.rotation), Math.cos(p.rotation)], p.depth / 2))),
+  ...ends(p)
+    .reverse()
+    .map((c) => sub(c, scale([Math.sin(p.rotation), Math.cos(p.rotation)], p.depth / 2))),
+]
+export function rooms(p: Project) {
+  const pt = ([x, y]: V) => ({ x, y })
+  const raw = faces(
+    p.pieces
+      .filter((a) => a.kind === 'wall')
+      .map((a) => ({ id: a.id, start: pt(at(a, 0)), end: pt(at(a, a.width)) })),
+  )
+  const all = raw.map((f) => {
+    const ring = f.polygon.map(({ x, y }): V => [x, y])
+    const key = 'r-' + f.room.walls.sort().join('-')
+    return {
+      id: key,
+      ring,
+      area: polygonArea(ring),
+      label: p.names[key] || 'Habitación',
+      c: centroid(ring),
+      perimeter: measurementPerimeter(ring.map(([x, y]) => [x, 0, y])),
+    }
+  })
+  return all.map((r) => {
+    const inside = all.filter((s) => s.area < r.area && s.ring.every((pt) => pointInPolygon(pt, r.ring)))
+    const holes = inside.filter((s) => !inside.some((t) => t.area > s.area && pointInPolygon(s.ring[0], t.ring)))
+    return { ...r, holes: holes.map((h) => h.ring), area: r.area - holes.reduce((a, h) => a + h.area, 0) }
+  })
+}
+export function piece(
+  kind: Piece['kind'],
+  label: string,
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+  height: number,
+  color = '#e0ded9',
+): Piece {
+  return { kind, label, id: uid(), x, z, width, depth, height, color, rotation: 0 }
+}
+export function line(a: V, b: V, h = 2.7, d = 0.15): Piece {
+  const [x, z] = scale(add(a, b), 0.5)
+  return {
+    ...piece('wall', 'Muro', x, z, round(length(a, b)), d, h),
+    rotation: -Math.atan2(b[1] - a[1], b[0] - a[0]),
+  }
+}
+export function rectangle(a: V, b: V, h = 2.7, d = 0.15) {
+  const pts: V[] = [a, [b[0], a[1]], b, [a[0], b[1]]]
+  return pts.map((pt, i) => line(pt, pts[(i + 1) % 4], h, d))
+}
+export function aperture(w: Piece, kind: 'door' | 'window' | 'opening', pt: V): Piece {
+  const win = kind === 'window',
+    width = win ? 1.2 : 0.9
+  return attached(
+    {
+      ...piece(
+        kind,
+        win ? 'Ventana' : kind === 'door' ? 'Puerta' : 'Abertura',
+        0,
+        0,
+        width,
+        w.depth,
+        win ? 1.1 : 2.1,
+        win ? '#93b8c9' : '#ac845e',
+      ),
+      host: w.id,
+      sill: win ? 0.9 : 0,
+      offset: closestOnSegment(pt, at(w, 0), at(w, w.width)).t * w.width,
+    },
+    w,
+    true,
+  )
+}
+export function attached(p: Piece, w: Piece, clamp = false): Piece {
+  let s = p.offset ?? 0
+  if (clamp) s = Math.max(p.width / 2, Math.min(w.width - p.width / 2, s))
+  const [x, z] = at(w, s)
+  return { ...p, x, z, offset: s, rotation: w.rotation, depth: w.depth }
+}
+export function normalized(p: Project): Project {
+  const byId = new Map(p.pieces.map((a) => [a.id, a]))
+  if (byId.size !== p.pieces.length || p.pieces.length > 500)
+    throw Error('Identificadores repetidos o más de 500 piezas.')
+  const walls = p.pieces.filter((a) => a.kind === 'wall')
+  for (const [i, a] of walls.entries()) {
+    if (a.width < 0.05 || a.depth < 0.02 || a.height < 0.05) throw Error('Revisa las dimensiones del muro.')
+    for (const b of walls.slice(i + 1)) {
+      if (Math.abs(Math.sin(b.rotation - a.rotation)) > 0.00001) continue
+      const [dx, dz] = sub(center(b), center(a))
+      if (
+        Math.abs(dx * Math.sin(a.rotation) + dz * Math.cos(a.rotation)) < (a.depth + b.depth) / 2 - 0.0001 &&
+        Math.abs(dx * Math.cos(a.rotation) - dz * Math.sin(a.rotation)) < (a.width + b.width) / 2 - 0.0001
+      )
+        throw Error('Ya hay un muro en ese tramo.')
+    }
+  }
+  const pieces = p.pieces.map((a) => {
+    if (
+      ![a.x, a.z, a.height, a.width, a.depth, a.rotation].every(Number.isFinite) ||
+      Math.min(a.width, a.depth, a.height) < 0.001 ||
+      Math.max(a.width, a.depth, a.height) > 200 ||
+      Math.max(Math.abs(a.x), Math.abs(a.z)) > 1000
+    )
+      throw Error('Revisa las medidas. El máximo por pieza es de 200 m.')
+    if (a.kind === 'asset' && !a.asset) throw Error('Modelo inválido.')
+    if (
+      a.kind === 'bed' &&
+      (!a.garden || a.width < 0.15 || a.depth < 0.08 || a.width > 10 || a.depth > 10 || a.height > 1)
+    )
+      throw Error('La franja requiere de 15 cm a 10 m de largo, de 8 cm a 10 m de fondo y hasta 1 m de espesor.')
+    if (a.kind === 'asset' && Math.max(a.width, a.height, a.depth) > 12)
+      throw Error('El máximo para este objeto es de 12 m.')
+    if (a.kind === 'beam' && (a.sill ?? 0) < 0) throw Error('La elevación no puede ser negativa.')
+    if (!['door', 'window', 'opening'].includes(a.kind)) {
+      if (a.host) throw Error('Asociación inválida.')
+      return a
+    }
+    const w = byId.get(a.host || ''),
+      s = a.offset ?? -1
+    if (
+      !w ||
+      w.kind !== 'wall' ||
+      s < a.width / 2 - 0.00001 ||
+      s + a.width / 2 > w.width + 0.00001 ||
+      (a.sill ?? 0) < 0 ||
+      (a.sill ?? 0) + a.height > w.height + 0.00001
+    )
+      throw Error('El hueco debe caber en el muro. Revisa ancho, altura y posición.')
+    if (
+      p.pieces.some(
+        (b) => b !== a && a.host === b.host && Math.abs(s - b.offset!) < (a.width + b.width) / 2 - 0.00001,
+      )
+    )
+      throw Error('Hay otro hueco en ese tramo.')
+    return attached(a, w)
+  })
+  return { ...p, pieces }
+}
+export function change(p: Project, target: Piece) {
+  const old = p.pieces.find((a) => a.id === target.id)!
+  const pieces = p.pieces.map((a) => {
+    if (a === old) return target
+    if (old.kind !== 'wall' || a.kind !== 'wall') return a
+    const next = ends(a).map((pt) => {
+      const i = ends(old).findIndex((e) => dist(e, pt) < 0.001)
+      return i < 0 ? pt : ends(target)[i]
+    })
+    return { ...a, ...line(next[0], next[1], a.height, a.depth), id: a.id, color: a.color, label: a.label }
+  })
+  return normalized({ ...p, pieces })
+}
+export function move(p: Project, a: Piece, point: V) {
+  if (a.host) {
+    const w = p.pieces.find((b) => b.id === a.host)!
+    return attached({ ...a, offset: closestOnSegment(point, at(w, 0), at(w, w.width)).t * w.width }, w, true)
+  }
+  return { ...a, x: point[0], z: a.kind === 'lamp' && p.patio ? 5.55 : point[1] }
+}
+export function blank(name = 'Proyecto sin título'): Project {
+  return { schemaVersion: 2, id: uid(), updated: Date.now(), name, pieces: [], names: {}, night: false }
+}
+export function sample() {
+  const pieces = rectangle([0, 0], [6, 4])
+  pieces.push(aperture(pieces[0], 'door', [1, 0]), aperture(pieces[2], 'window', [3, 4]))
+  return { ...blank('Estudio'), pieces }
+}
+export function patioProject(data?: unknown): Project {
+  const s = readSettings(data),
+    g = s.geometry,
+    k = data ? s.mainProposal : 'A'
+  const items: Item[] = mainLandscape(getLayout(k, g, 0, 0), k, g.doorX)
+  items.push({
+    kind: 'bed',
+    label: 'Chispa pintada de blanco',
+    id: 'strip',
+    x: 3.95,
+    z: 5.36,
+    width: 7.5,
+    depth: 0.468,
+    border: s.border,
+    garden: { width: 7.5, depth: 0.468, thickness: 0.033, stone: 'painted' },
+  })
+  if (s.solar)
+    for (const n of [1, 2])
+      items.push({
+        kind: 'lamp',
+        label: 'Aplique solar ' + n,
+        id: 'solar-' + n,
+        x: n === 1 ? 1.48 : 6.42,
+        z: 5.55,
+        width: 0.17,
+        depth: 0.11,
+      })
+  const pieces = items
+    .filter((i) => s.table || i.kind !== 'table')
+    .map((i) => {
+      const m = s.moves['principal-' + k + '/' + i.id]
+      const scale = i.kind === 'turf' || i.kind === 'bed' ? 1 : (m?.scale ?? 1)
+      const a = { ...i, ...m, scale }
+      return {
+        ...a,
+        label: i.label || i.kind,
+        rotation: a.rotation || 0,
+        width: (a.garden?.width ?? i.width) * scale,
+        depth: (a.garden?.depth ?? i.depth) * scale,
+        height:
+          a.garden?.thickness ??
+          (i.kind === 'table' ? 0.75 : i.kind === 'pot' ? 1 : i.kind === 'lamp' ? 0.23 : 0.023),
+        color: i.kind === 'turf' ? '#72954e' : '#e6e1d5',
+      }
+    })
+  return {
+    ...blank('Patio residencial'),
+    pieces,
+    night: s.night,
+    patio: { geometry: g, budget: s.budget, paintedPots: true, finish: 'Grafito', cloth: 'Lino crudo' },
+  }
+}
+export const patio = patioConfig.patio
+const schema = z.object({
+  schemaVersion: z.literal(2),
+  id,
+  name: z.string().min(1).max(100),
+  updated: z.number(),
+  night: z.boolean(),
+  pieces: z.array(shape).max(500),
+  names: z.record(z.string(), z.string().max(100)),
+  patio: z
+    .object({
+      geometry: z.unknown(),
+      budget: z.unknown(),
+      finish: z.string(),
+      cloth: z.string(),
+      paintedPots: z.boolean(),
+    })
+    .optional(),
+})
+export function decode(value: unknown): Project {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'schemaVersion' in value &&
+    value.schemaVersion === 1 &&
+    'geometry' in value
+  )
+    return patioProject(value)
+  const result = schema.safeParse(value)
+  if (!result.success) throw Error('Archivo incompatible. Abre un JSON de Trazo o Patio en estudio.')
+  const { patio, ...rest } = result.data
+  return normalized({
+    ...rest,
+    patio: patio && { ...patio, geometry: readSettings(patio).geometry, budget: parseBudgetState(patio.budget) },
+  })
+}

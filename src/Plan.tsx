@@ -5,8 +5,8 @@ import { getAccessZones, patioConfig } from './model'
 import type { Geometry, Item } from './model'
 
 const { width, depth } = patioConfig.patio
-const fills = { bed:'#e6dec9', lamp:'#d99827', turf: '#6f8956', paver: '#bcbab1', pot: '#526453', table: '#436b60' }
-const labels = { bed:'Jardinera', lamp:'Luz', turf: 'Césped', paver: 'Loseta', pot: 'Maceta', table: 'Mesa' }
+const fills = {asset:"#b28e65", bed:'#e6dec9', lamp:'#d99827', turf: '#6f8956', paver: '#bcbab1', pot: '#526453', table: '#436b60' }
+const labels = {asset:"Artículo", bed:'Jardinera', lamp:'Luz', turf: 'Césped', paver: 'Loseta', pot: 'Maceta', table: 'Mesa' }
 
 type Props = {
   selected:string

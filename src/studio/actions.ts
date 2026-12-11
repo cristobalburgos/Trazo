@@ -1,0 +1,78 @@
+import {
+  type V,
+  type Piece,
+  type Project,
+  type Tool,
+  rectangle,
+  line,
+  at,
+  aperture,
+  piece,
+  normalized,
+  corners,
+  ends,
+} from './model'
+import { dist, distToSegment } from './vendor/geometry'
+import { presets } from '../catalog'
+export function bounds(p: Project) {
+  const pts: V[] = p.pieces.flatMap(corners)
+  if (p.patio) pts.push([-0.2, -0.84], [8.1, 5.95])
+  if (!pts.length) pts.push([0, 0], [8, 6])
+  const [x, z] = [0, 1].map((i) => Math.min(...pts.map((pt) => pt[i])))
+  const [right, back] = [0, 1].map((i) => Math.max(...pts.map((pt) => pt[i])))
+  return { x: (x + right) / 2, z: (z + back) / 2, w: Math.max(3, right - x), d: Math.max(3, back - z) }
+}
+export function snapPoint(p: Project, pt: V, step: number, vertices = false): V {
+  if (!step) return pt
+  if (vertices) {
+    for (const w of p.pieces) if (w.kind === 'wall') for (const a of ends(w)) if (dist(pt, a) < 0.12) return a
+  }
+  return pt.map((v) => Math.round(v / step) * step) as V
+}
+export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
+  let next: Piece[] = []
+  if (t === 'wall' || t === 'beam') {
+    const w = line(a, b, h, d)
+    next = [t === 'wall' ? w : { ...w, kind: 'beam', label: 'Viga', height: 0.25, sill: Math.max(0, h - 0.25) }]
+  } else if (t === 'room') next = rectangle(a, b, h, d)
+  else if (t === 'floor')
+    next = [
+      piece(
+        'floor',
+        'Piso',
+        (a[0] + b[0]) / 2,
+        (a[1] + b[1]) / 2,
+        Math.abs(a[0] - b[0]),
+        Math.abs(a[1] - b[1]),
+        0.08,
+        '#d9c5ab',
+      ),
+    ]
+  else if (t === 'column') next = [piece('column', 'Columna', ...a, 0.25, 0.25, h, '#989da4')]
+  else if (t === 'door' || t === 'window' || t === 'opening') {
+    const near = (w: Piece) => distToSegment(a, at(w, 0), at(w, w.width))
+    const wall = p.pieces.filter((w) => w.kind === 'wall').sort((x, y) => near(x) - near(y))[0]
+    if (!wall || near(wall) > 0.38) throw Error('Coloca el hueco sobre un muro dibujado.')
+    next = [aperture(wall, t, a)]
+  } else if (t.startsWith('new:')) {
+    const asset = presets[t.slice(4)]
+    next = [{ ...piece('asset', asset.name, ...a, asset.width, asset.depth, asset.height), asset }]
+  }
+  if (!next.length) throw Error('Selecciona una herramienta.')
+  const unique = next.filter(
+    (w) =>
+      w.kind !== 'wall' ||
+      !p.pieces.some((o) => o.kind === 'wall' && ends(w).every((pt) => ends(o).some((e) => dist(pt, e) < 0.001))),
+  )
+  if (!unique.length) throw Error('Ese tramo ya existe.')
+  return normalized({ ...p, pieces: [...p.pieces, ...unique] })
+}
+export type EditorProps = {
+  p: Project
+  id: string
+  select: (s: string) => void
+  step: number
+  edit: (o: Piece) => void
+  warn: (message: string) => void
+  reset: number
+}

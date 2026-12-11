@@ -1,3 +1,4 @@
+import type {Asset} from './catalog'
 import type {Garden} from './garden'
 import patioConfig from '../config/patio.json'
 
@@ -7,7 +8,8 @@ export type LayoutKey = 'actual' | 'A' | 'B' | 'C'
 
 export type Item = {
   id: string
-  kind: 'turf' | 'paver' | 'pot' | 'table' | 'bed' | 'lamp'
+  asset?: Asset
+  kind: 'asset' | 'turf' | 'paver' | 'pot' | 'table' | 'bed' | 'lamp'
   x: number
   z: number
   width: number

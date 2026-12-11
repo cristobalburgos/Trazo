@@ -1,0 +1,472 @@
+import { useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
+import { type EditorProps, snapPoint, bounds } from './actions'
+import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle, patio } from './model'
+import { add, sub, dist } from './vendor/geometry'
+
+function Shrub({ n }: { n: number }) {
+  return (
+    <g transform={'rotate(' + n * 71 + ')'}>
+      <circle r=".44" fill="#395629" stroke="#273426" strokeWidth=".06" />
+      {Array.from({ length: 29 }, (_, i) => (
+        <ellipse
+          key={i}
+          transform={'rotate(' + i * 137.5 + ')'}
+          cx={0.15 + (i % 6) * 0.042}
+          cy={0.014}
+          rx={0.26 - (i % 3) * 0.041}
+          ry=".093"
+          fill={['#577638', '#88a555', '#47692b', '#698f3e', '#abc477', '#759d46'][i % 6]}
+          stroke="#355326"
+          strokeWidth=".01"
+        />
+      ))}
+      <circle r=".06" fill="#bcd88d" />
+    </g>
+  )
+}
+function Symbol({ o, n, selected }: { o: Piece; n: number; selected: boolean }) {
+  const { width: w, depth: d, kind: k } = o,
+    x = -w / 2,
+    y = -d / 2
+  const cut = !!o.host
+  const fill =
+    k === 'wall'
+      ? '#505966'
+      : k === 'turf'
+        ? 'url(#grass)'
+        : k === 'bed'
+          ? 'url(#sand)'
+          : k === 'table'
+            ? '#faf6e9'
+            : k === 'lamp'
+              ? '#252e38'
+              : cut
+                ? '#fff'
+                : o.asset?.parts[0].color || o.color
+  return (
+    <g
+      data-pick={o.id}
+      transform={'translate(' + o.x + ' ' + o.z + ') rotate(' + angle(o) + ')'}
+      style={{ cursor: 'grab' }}
+    >
+      <title>{o.label}</title>
+      {k === 'pot' ? (
+        <g transform={'scale(' + w + ')'} filter="url(#shade)">
+          <Shrub n={n} />
+        </g>
+      ) : (
+        <rect
+          x={x}
+          y={y}
+          width={w}
+          height={d}
+          rx={k === 'table' ? 0.045 : 0.003}
+          fill={fill}
+          stroke={cut ? '#535f69' : k === 'turf' ? '#507535' : '#384354'}
+          strokeWidth={k === 'wall' ? 0.018 : 0.009}
+          filter={['table', 'column', 'asset'].includes(k) ? 'url(#shade)' : undefined}
+        />
+      )}
+      {k === 'table' && (
+        <>
+          <rect
+            x={x + 0.055}
+            y={y + 0.055}
+            width={w - 0.11}
+            height={d - 0.11}
+            fill="none"
+            stroke="#c3b79e"
+            strokeWidth=".012"
+          />
+          <path d={'M-.11 ' + y + 'v' + d + 'h.22v-' + d} fill="#d3c1a2" />
+        </>
+      )}
+      {k === 'door' && (
+        <path
+          d={'M' + x + ' 0v' + w + ' A' + w + ' ' + w + ' 0 0 0 ' + w / 2 + ' 0'}
+          stroke="#4c6376"
+          fill="transparent"
+          strokeWidth=".018"
+        />
+      )}
+      {k === 'window' && (
+        <rect x={x} y={y * 0.6} width={w} height={d * 0.6} fill={o.color} stroke="#415161" strokeWidth=".012" />
+      )}
+      {selected && (
+        <rect
+          x={x - 0.02}
+          y={y - 0.02}
+          width={w + 0.04}
+          height={d + 0.04}
+          fill="#246eff22"
+          stroke="#1364ff"
+          strokeWidth=".033"
+        />
+      )}
+    </g>
+  )
+}
+export function Drawing({
+  p,
+  id,
+  select,
+  step,
+  edit,
+  warn,
+  tool,
+  put,
+  zoom,
+  setZoom,
+  grid,
+  dims,
+  reset,
+  mini = false,
+}: EditorProps & {
+  tool: Tool
+  put: (t: Tool, a: V, b: V) => void
+  zoom: number
+  setZoom: (n: number) => void
+  grid: boolean
+  dims: boolean
+  mini?: boolean
+}) {
+  const ref = useRef<SVGSVGElement>(null)
+  const [size, resize] = useState([800, 660]),
+    [pan, setPan] = useState<V>([0, 0])
+  const [start, begin] = useState<V>(),
+    [cursor, hover] = useState<V>(),
+    [ghost, preview] = useState<Piece>()
+  const drag = useRef<{ pt: V; item?: Piece; pan?: V; screen: V } | undefined>(undefined)
+  const framing = useMemo(() => bounds(p), [p.id, reset])
+  const detected = useMemo(() => rooms(p), [p])
+  useLayoutEffect(() => {
+    begin(undefined)
+    hover(undefined)
+    preview(undefined)
+    drag.current = undefined
+  }, [tool, p, reset])
+  useLayoutEffect(() => {
+    setPan([0, 0])
+  }, [p.id, reset])
+  useLayoutEffect(() => {
+    const obs = new ResizeObserver(([e]) => resize([e.contentRect.width, e.contentRect.height]))
+    obs.observe(ref.current!)
+    return () => obs.disconnect()
+  }, [])
+  const [sw, sh] = size
+  const scale = Math.max(
+    0.001,
+    Math.min(sw / (framing.w + (mini ? 0.65 : 1.92)), sh / (framing.d + (mini ? 0.55 : 2.48))) * zoom,
+  )
+  const w = sw / scale,
+    d = sh / scale
+  const left = framing.x - w / 2 - pan[0],
+    top = -framing.z - d / 2 - pan[1]
+  function coords(e: { clientX: number; clientY: number }): V {
+    const r = ref.current!.getBoundingClientRect()
+    return [left + (e.clientX - r.left) / scale, -top - (e.clientY - r.top) / scale]
+  }
+  function down(e: PointerEvent<SVGSVGElement>) {
+    if (mini) return
+    const raw = coords(e),
+      pt = snapPoint(p, raw, step, true)
+    const key = (e.target as Element).closest('[data-pick]')?.getAttribute('data-pick') || ''
+    const item = p.pieces.find((a) => a.id === key)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    if (tool === 'hand' || e.button === 1) {
+      drag.current = { pt: raw, pan, screen: [e.clientX, e.clientY] }
+      return
+    }
+    if (tool === 'select') {
+      select(key)
+      drag.current = { pt: raw, item, screen: [e.clientX, e.clientY], pan: key ? undefined : pan }
+    } else if (['room', 'wall', 'floor', 'measure', 'beam'].includes(tool)) {
+      if (!start) {
+        begin(pt)
+        hover(pt)
+        drag.current = { pt, screen: [e.clientX, e.clientY] }
+      } else {
+        put(tool, start, pt)
+        begin(undefined)
+      }
+    } else put(tool, pt, pt)
+  }
+  function motion(e: PointerEvent<SVGSVGElement>) {
+    if (mini) return
+    const r = drag.current,
+      pt = coords(e)
+    if (r?.pan) {
+      setPan(add(r.pan, [(e.clientX - r.screen[0]) / scale, (e.clientY - r.screen[1]) / scale]))
+      return
+    }
+    if (r?.item && dist([e.clientX, e.clientY], r.screen) > 3) {
+      const o = r.item
+      preview(move(p, o, snapPoint(p, add([o.x, o.z], sub(pt, r.pt)), step)))
+    } else if (start) hover(snapPoint(p, pt, step, true))
+  }
+  function up(e: PointerEvent<SVGSVGElement>) {
+    if (ghost) edit(ghost)
+    else if (start && drag.current && !drag.current.pan && dist([e.clientX, e.clientY], drag.current.screen) > 5) {
+      put(tool, start, snapPoint(p, coords(e), step, true))
+      begin(undefined)
+    }
+    drag.current = undefined
+    preview(undefined)
+  }
+  const font = Math.min(0.42, Math.max(0.075, 13 / scale))
+  function label(x: number, z: number, text: string, s = font, color = '#414e5c', rot = 0) {
+    return (
+      <text
+        transform={'translate(' + x + ' ' + z + ') scale(1,-1) rotate(' + rot + ')'}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={s}
+        fontWeight="600"
+        fill={color}
+        stroke="#f8fafc"
+        strokeWidth={s * 0.32}
+        paintOrder="stroke"
+        pointerEvents="none"
+      >
+        {text}
+      </text>
+    )
+  }
+  function dim(x: number, z: number, l: number, deg = 0, flip = false) {
+    return (
+      <g transform={'translate(' + x + ' ' + z + ') rotate(' + deg + ')'} pointerEvents="none">
+        <path
+          d={'M0 -.12V.12M0 0H' + l + 'm0 -.12v.24M-.05 -.05l.1 .1M' + (l - 0.05) + ' -.05l.1 .1'}
+          stroke="#667381"
+          strokeWidth={1 / scale}
+        />
+        {label(l / 2, 0, ' ' + fmt(l) + ' m ', font, '#414e5c', flip ? 180 : 0)}
+      </g>
+    )
+  }
+  const g = p.patio?.geometry
+  const order = (a: Piece) =>
+    a.kind === 'floor' ? 0 : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed' ? 1 : a.host ? 3 : 2
+  return (
+    <svg
+      className="drawing"
+      role="application"
+      aria-label="Plano editable"
+      ref={ref}
+      viewBox={[left, top, w || 1, d || 1].join(' ')}
+      style={{ cursor: tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : 'crosshair' }}
+      onPointerDown={down}
+      onPointerMove={motion}
+      onPointerUp={up}
+      onPointerCancel={() => {
+        preview(undefined)
+        drag.current = undefined
+        begin(undefined)
+      }}
+      onWheel={(e) => !mini && setZoom(zoom * (e.deltaY > 0 ? 0.9 : 1.1))}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault()
+        const t = e.dataTransfer.getData('trazo') as Tool
+        if (t && !mini) {
+          const a = snapPoint(p, coords(e), step)
+          put(t, a, add(a, t === 'wall' || t === 'beam' ? [2, 0] : [3, 2]))
+        }
+      }}
+    >
+      <defs>
+        <filter id="shade" x="-50%" y="-50%" width="210%" height="220%">
+          <feDropShadow dx=".045" dy="-.075" stdDeviation=".045" floodOpacity=".35" />
+        </filter>
+        <pattern id="mesh" width="1" height="1" patternUnits="userSpaceOnUse">
+          <path d="M0 0H1V1H0Z" stroke="#dce1e7" fill="none" strokeWidth={1.3 / scale} />
+          {!mini &&
+            [0.2, 0.4, 0.6, 0.8].map((n) => (
+              <path key={n} d={'M0 ' + n + 'H1M' + n + ' 0V1'} stroke="#e7eaee" strokeWidth={0.7 / scale} />
+            ))}
+        </pattern>
+        {['gravel', 'grass', 'sand'].map((s, i) => (
+          <pattern key={s} id={s} width="1.2" height="1.2" patternUnits="userSpaceOnUse">
+            <rect width="1.21" height="1.21" fill={['#d2d6d9', '#88ae58', '#fffdf7'][i]} />
+            <image
+              href="/materiales/piedra-color.webp"
+              transform="scale(.0047)"
+              width="256"
+              height="256"
+              opacity={[0.38, 0.32, 0.24][i]}
+              style={{ mixBlendMode: 'multiply' }}
+            />
+          </pattern>
+        ))}
+      </defs>
+      {grid && <rect x={left} y={top} width={w} height={d} fill="url(#mesh)" />}
+      <g transform="scale(1,-1)">
+        {g && (
+          <>
+            <path
+              d={
+                'M0 -' +
+                g.leftPassageLength +
+                'V5.71H7.9V-' +
+                g.rightPassageLength +
+                'h-' +
+                g.rightPassageWidth +
+                'V0H' +
+                g.leftPassageWidth +
+                'V-' +
+                g.leftPassageLength +
+                'Z'
+              }
+              fill="url(#gravel)"
+            />
+            <path
+              d={'M-.08 -' + g.leftPassageLength + 'V5.79H7.98V-' + g.rightPassageLength}
+              fill="none"
+              stroke="#46505c"
+              strokeWidth={g.wallThickness}
+            />
+            <rect
+              x={g.leftPassageWidth}
+              y={-Math.max(g.leftPassageLength, g.rightPassageLength)}
+              width={7.9 - g.leftPassageWidth - g.rightPassageWidth}
+              height={Math.max(g.leftPassageLength, g.rightPassageLength)}
+              fill="#e9eaf0"
+              stroke="#515c67"
+              strokeWidth={g.wallThickness}
+            />
+            {[0.11, g.backPillarLeftX, g.backPillarRightX, 7.79].map((x) => (
+              <rect key={x} x={x - g.pillarWidth / 2} y="5.63" width={g.pillarWidth} height=".27" fill="#272f36" />
+            ))}
+            {[0.7, 3.025].flatMap((z) =>
+              [-0.04, 7.94].map((x) => (
+                <rect key={x + ':' + z} x={x - 0.135} y={z - 0.11} width=".27" height=".22" fill="#272f36" />
+              )),
+            )}
+            {[
+              [g.doorX, g.doorWidth],
+              [g.lowerWindowX, g.lowerWindowWidth],
+            ].map(([x, l]) => (
+              <g key={x}>
+                <rect
+                  x={x - l / 2}
+                  y="-.089"
+                  width={l}
+                  height=".178"
+                  stroke="#444f58"
+                  strokeWidth=".022"
+                  fill="#f7fdff"
+                />
+                <path
+                  d={'M' + (x - l / 2) + ' 0h' + l + 'm-' + l / 2 + ' -.08v.16'}
+                  stroke="#556678"
+                  strokeWidth=".023"
+                />
+              </g>
+            ))}
+            {!mini && (
+              <>
+                {label(3.98, -0.46, 'Fachada de la vivienda', font * 0.93, '#7c8694')}
+                {label(g.leftPassageWidth / 2, -0.43, '↓', font * 1.45)}
+                {label(7.9 - g.rightPassageWidth / 2, -0.43, '↓', font * 1.45)}
+                {dims && (
+                  <>
+                    {dim(0, 6.28, patio.width)}
+                    {dim(-0.59, 0, patio.depth, 90)}
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+        {p.pieces
+          .filter((o) => o.kind === 'wall')
+          .flatMap((a) =>
+            ends(a).map(([x, y], i) => (
+              <rect
+                key={a.id + i}
+                x={x - a.depth / 2}
+                y={y - a.depth / 2}
+                width={a.depth}
+                height={a.depth}
+                fill="#505966"
+              />
+            )),
+          )}
+        {detected.map((r) => (
+          <g key={r.id} data-pick={r.id}>
+            <path
+              d={[r.ring, ...r.holes].map((pts) => 'M' + pts.join('L') + 'Z').join('')}
+              fillRule="evenodd"
+              fill={id === r.id ? '#cfdeff' : '#ece1d3'}
+            />
+            {!mini && (
+              <>
+                {label(r.c[0], r.c[1] + 0.14, r.label, font * 1.12)}
+                {label(r.c[0], r.c[1] - 0.14, fmt(r.area) + ' m²')}
+              </>
+            )}
+          </g>
+        ))}
+        {p.pieces
+          .slice()
+          .sort((a, b) => order(a) - order(b))
+          .map((item, n) => {
+            const o = item.id === ghost?.id ? ghost : item
+            return (
+              <g key={o.id}>
+                <Symbol o={o} n={n} selected={id === o.id} />
+                {!mini && dims && (o.kind === 'wall' || o.kind === 'floor' || o.id === id) && (
+                  <g transform={'translate(' + o.x + ' ' + o.z + ') rotate(' + angle(o) + ')'}>
+                    {dim(
+                      -o.width / 2,
+                      o.depth / 2 + (o.host ? 0.64 : 0.24),
+                      o.width,
+                      0,
+                      Math.cos(o.rotation) < -0.00001 || Math.sin(o.rotation) > 0.99999,
+                    )}
+                    {!o.host &&
+                      o.kind !== 'wall' &&
+                      dim(-o.width / 2 - 0.25, -o.depth / 2, o.depth, 90, Math.sin(o.rotation) < -0.001)}
+                  </g>
+                )}
+              </g>
+            )
+          })}
+        {p.patio && !mini && (
+          <>
+            {label(3.95, 2.11, 'Patio principal', font * 1.2, '#283640')}
+            {label(3.95, 2.11 - font * 1.55, '45,11 m²', font, '#485868')}
+          </>
+        )}
+        {start && cursor && (
+          <g pointerEvents="none">
+            {tool === 'floor' || tool === 'room' ? (
+              <rect
+                x={Math.min(start[0], cursor[0])}
+                y={Math.min(start[1], cursor[1])}
+                width={Math.abs(start[0] - cursor[0])}
+                height={Math.abs(start[1] - cursor[1])}
+                fill="#2563ff18"
+                stroke="#2468fc"
+                strokeWidth=".03"
+              />
+            ) : (
+              <line x1={start[0]} x2={cursor[0]} y1={start[1]} y2={cursor[1]} stroke="#2468fc" strokeWidth=".04" />
+            )}
+            {label(
+              cursor[0],
+              cursor[1] + 0.32,
+              (tool === 'room' || tool === 'floor'
+                ? sub(cursor, start)
+                    .map((n) => fmt(Math.abs(n)))
+                    .join(' × ')
+                : fmt(length(start, cursor))) + ' m',
+              font,
+              '#1457cf',
+            )}
+          </g>
+        )}
+      </g>
+    </svg>
+  )
+}

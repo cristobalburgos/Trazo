@@ -4,6 +4,7 @@ import type { PhotoMaterials } from './sceneMaterials'
 import { getAccessZones, patioConfig, type Geometry, type Item } from './model'
 
 export type SceneOptions = {
+  compact?:boolean
   geometry: Geometry
   items: Item[]
   originalFloor: boolean
@@ -227,7 +228,7 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     sun.castShadow = true
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 30 })
     sun.shadow.camera.updateProjectionMatrix()
-    sun.shadow.mapSize.set(1536, 1536)
+    sun.shadow.mapSize.setScalar(options.compact?512:1536)
     sun.shadow.normalBias = 0.027
     sun.shadow.bias = -0.0002
     world.add(sun, sun.target)
@@ -537,7 +538,18 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     entity.position.set(item.x, 0, item.z)
     entity.rotation.y = item.rotation ?? 0
     world.add(entity)
-    if (item.kind === 'turf') {
+    if (item.asset) {
+      const {height,parts}=item.asset
+      for(const part of parts){
+        const [w,h,d]=part.size.map((n,i)=>n*[item.width,height,item.depth][i])
+        const [x,y,z]=part.at.map((n,i)=>n*[item.width,height,item.depth][i])
+        const mat=material(part.color)
+        if(part.shape==='box'){ box(w,h,d,x,y,z,mat,entity);continue }
+        const geo=part.shape==='sphere'?new THREE.SphereGeometry(.5,16,12):new THREE.CylinderGeometry(.5,.5,1,16)
+        const mesh=place(new THREE.Mesh(geo,mat),x,y,z,entity)
+        mesh.scale.set(w,h,d)
+      }
+    } else if (item.kind === 'turf') {
       box(item.width, 0.016, item.depth, 0, 0.008, 0, turfEdge, entity, false)
       box(item.width - 0.011, 0.007, item.depth - 0.01, 0, 0.02, 0, turf, entity, false)
     } else if (item.kind === 'paver') {
@@ -631,7 +643,7 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     const stoneGeo = new THREE.IcosahedronGeometry(1, stone.rounded?2:0)
     const p = randomWithSeed(77)
     const stripWidth = bedDepth
-    const stones = new THREE.InstancedMesh(stoneGeo, pebbleMat, Math.max(1,Math.min(18000,Math.round(bedWidth*bedDepth/(radius*radius*2)))))
+    const stones = new THREE.InstancedMesh(stoneGeo, pebbleMat, Math.max(1,Math.min(options.compact?400:18000,Math.round(bedWidth*bedDepth/(radius*radius*2)))))
     for (let i = 0; i < stones.count; i++) {
       const size = radius*(.65+p()*.5)
       matrix.position.set((p()-.5)*Math.max(0,bedWidth-size*2.8), thickness-size*.6, (p()-.5)*Math.max(0,stripWidth-size*2.8))
