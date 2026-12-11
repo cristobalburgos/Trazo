@@ -1,3 +1,4 @@
+import type {Garden} from './garden'
 import patioConfig from '../config/patio.json'
 
 export { patioConfig }
@@ -11,6 +12,7 @@ export type Item = {
   z: number
   width: number
   depth: number
+  garden?: Garden
   scale?: number
   rotation?: number
   label?: string

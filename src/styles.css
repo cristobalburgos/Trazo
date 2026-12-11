@@ -155,3 +155,5 @@ details summary { cursor: pointer; font-weight: 650; }
 .piece-tools {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px;background:#f5f5ee}
 .piece-tools select {max-width:215px;padding:7px;}
 .piece-name {position:absolute;top:10px;left:10px;background:#20372e;color:white;padding:5px 10px;border-radius:5px;font-size:.85rem;pointer-events:none}
+
+.garden-editor {padding:12px;margin:8px 0;border:1px solid #c8d0c1;border-radius:8px}.garden-editor h3 {margin:0 0 8px}.garden-editor a,.garden-editor p {font-size:.84rem}

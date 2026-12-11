@@ -1,3 +1,4 @@
+import {stones as gardenStones} from './garden'
 import * as THREE from 'three'
 import type { PhotoMaterials } from './sceneMaterials'
 import { getAccessZones, patioConfig, type Geometry, type Item } from './model'
@@ -608,15 +609,20 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   if (!before && pebbles && bed) {
     const holder=entities.get(bed.id)!
     const bedWidth=bed.width/(bed.scale??1), bedDepth=bed.depth/(bed.scale??1)
-    box(bedWidth,.055,bedDepth,0,.025,0,soil,holder)
-    const pebbleMat = material('#eeeadf', undefined, { roughness: 0.96 })
-    const stoneGeo = new THREE.IcosahedronGeometry(1, 1)
+    const stone=gardenStones[bed.garden?.stone??'marble']
+    const thickness=bed.garden?.thickness??.055
+    const radius=Math.min(stone.radius,thickness*.65,bedWidth*.22,bedDepth*.22)
+    const baseHeight=Math.max(.0001,thickness-radius*.9)
+    const base=material(stone.color, 'gravel')
+    box(bedWidth,baseHeight,bedDepth,0,baseHeight/2,0,base,holder)
+    const pebbleMat = material(stone.color, undefined, { roughness: 0.96 })
+    const stoneGeo = new THREE.IcosahedronGeometry(1, stone.rounded?2:0)
     const p = randomWithSeed(77)
     const stripWidth = bedDepth
-    const stones = new THREE.InstancedMesh(stoneGeo, pebbleMat, 1450)
+    const stones = new THREE.InstancedMesh(stoneGeo, pebbleMat, Math.max(1,Math.min(18000,Math.round(bedWidth*bedDepth/(radius*radius*2)))))
     for (let i = 0; i < stones.count; i++) {
-      const size = 0.012 + p() * 0.016
-      matrix.position.set((p()-.5)*bedWidth, .059 + p() * .012, (p()-.5)*stripWidth)
+      const size = radius*(.65+p()*.5)
+      matrix.position.set((p()-.5)*Math.max(0,bedWidth-size*2.8), thickness-size*.6, (p()-.5)*Math.max(0,stripWidth-size*2.8))
       matrix.rotation.set(p() * 4, p() * 4, p() * 4)
       matrix.scale.set(size * (1 + p() * 0.49), size * 0.53, size * 0.84)
       matrix.updateMatrix()

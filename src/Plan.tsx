@@ -1,3 +1,4 @@
+import {stones} from './garden'
 import { useRef } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { getAccessZones, patioConfig } from './model'
@@ -93,7 +94,7 @@ export function Plan({ selected,setSelected,garland, geometry, items, snap, edit
           onPointerDown={event => start(event, item)} onFocus={() => setSelected(item.id)} onKeyDown={event => moveWithKeys(event, item)}>
           <title>{name}</title>
           <rect x={-item.width / 2} y={-item.depth / 2} width={item.width} height={item.depth} rx={item.kind === 'pot' ? item.width / 2 : .02}
-            fill={fills[item.kind]} vectorEffect="non-scaling-stroke" stroke={selected === item.id ? '#c04e0b' : '#34483c'} strokeWidth={selected === item.id ? 3 : 1}/>
+            fill={item.kind==='bed'?stones[item.garden?.stone??'marble'].color:fills[item.kind]} vectorEffect="non-scaling-stroke" stroke={selected === item.id ? '#c04e0b' : '#34483c'} strokeWidth={selected === item.id ? 3 : 1}/>
         </g>
       })}
       {garland && <g aria-label="Guirnalda en el muro del fondo"><title>Guirnalda en el muro del fondo</title><path d={`M.08 ${depth-.07} H${width-.08}`} stroke="#77552d" strokeWidth=".06"/>{Array.from({length:36},(_,i)=><circle key={i} cx={.12+i*(width-.24)/35} cy={depth-.07} r=".045" fill="#ffce71"/>)}</g>}
