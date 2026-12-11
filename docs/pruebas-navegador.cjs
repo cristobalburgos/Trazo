@@ -188,14 +188,19 @@ async function run() {
     assert.notEqual(await frameSignature(mobile), unrotated, 'El arrastre táctil no movió la órbita')
 
     await btn(mobile, 'Restablecer cámara').tap()
+    await canvas(mobile).evaluate(element => element.scrollIntoView({block:'center'}))
+    const pinchBox = await canvas(mobile).boundingBox()
+    assert(pinchBox)
+    const pinchX = pinchBox.x + pinchBox.width / 2
+    const pinchY = pinchBox.y + pinchBox.height / 2
     const prePinch = await frameSignature(mobile)
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x: centerX - 22, y: centerY, id: 1 }, { x: centerX + 22, y: centerY, id: 2 }],
+      touchPoints: [{ x: pinchX - 22, y: pinchY, id: 1 }, { x: pinchX + 22, y: pinchY, id: 2 }],
     })
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{ x: centerX - 57, y: centerY, id: 1 }, { x: centerX + 57, y: centerY, id: 2 }],
+      touchPoints: [{ x: pinchX - 57, y: pinchY, id: 1 }, { x: pinchX + 57, y: pinchY, id: 2 }],
     })
     await endTouch(session)
     assert.notEqual(await frameSignature(mobile), prePinch, 'La pinza no cambió el acercamiento')

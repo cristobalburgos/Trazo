@@ -27,7 +27,7 @@ También puedes usar un Chromium instalado pasando `PATIO_CHROMIUM=/ruta/al/chro
 
 El guion de recorrido prueba las seis fotos, las dos simulaciones de pintura, ambas etapas y el presupuesto a 1280 y 390 píxeles. Las capturas de las alternativas de piso corresponden al estudio posterior.
 
-Los dos guiones completaron sus pruebas. La ejecución final del visualizador terminó sin errores de JavaScript o de red.
+Se verificaron el recorrido fotográfico, la edición y los controles del modelo en escritorio y móvil emulado. La ejecución final del visualizador terminó sin errores de JavaScript o de red.
 
 - Vista 3D inicial, alternativas A, B y C, estado actual y retorno al diseño A con el mismo encuadre.
 - Cambios entre las seis posiciones de cámara, vista de noche y vuelta a día, reinicio después de orbitar con el ratón y recorrido con teclado.
@@ -41,7 +41,7 @@ Los dos guiones completaron sus pruebas. La ejecución final del visualizador te
 
 - Instalación limpia desde `package-lock.json`, comprobación de TypeScript, compilación y 20 pruebas unitarias aprobadas.
 - Pruebas automatizadas de escritorio y móvil emulado aprobadas. En el presupuesto se comprobó la edición de precio, cambio de cantidad de losetas, marcado de compra, cálculo de malla y persistencia al recargar en 1280 × 900 y 390 × 844.
-- La compilación carga la vista 3D aparte. Vite informa un aviso de tamaño para ese bloque de Three.js, de 148 kB comprimido con gzip.
+- La compilación carga la vista 3D aparte. Vite informa un aviso de tamaño para ese bloque de Three.js, de aproximadamente 154 kB comprimido con gzip.
 
 ## Capturas
 
