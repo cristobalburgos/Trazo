@@ -1,3 +1,4 @@
+import { media, finish, fileId, defaultAsset, base, type Media, type Finish } from './finishes'
 import { z } from 'zod'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
 import { readSettings } from '../legacy'
@@ -57,12 +58,23 @@ const shape = z.object({
   scale: z.number().min(0.1).max(5).optional(),
   border: z.enum(['Concreto bajo', 'Bloques bajos', 'Sin borde']).optional(),
   garden: z.unknown().transform(readGarden).optional(),
+  model: z
+    .string()
+    .regex(/^[a-zA-Z0-9_]{1,80}$/)
+    .optional(),
+  locked: z.boolean().optional(),
+  hidden: z.boolean().optional(),
+  group: id.optional(),
+  finishes: z.record(z.string().regex(/^(all|front|back|top|part[0-9]+)$/), finish).optional(),
   asset: z.unknown().transform(readAsset).optional(),
 })
 export type Piece = z.infer<typeof shape>
 type Patio = { geometry: Geometry; budget: BudgetState; finish: string; cloth: string; paintedPots: boolean }
 export type Project = {
-  schemaVersion: 2
+  schemaVersion: 3
+  resources: Record<string, Media>
+  floors: Record<string, Finish>
+  palette: Record<string, Finish>
   id: string
   name: string
   pieces: Piece[]
@@ -83,6 +95,7 @@ export type Tool =
   | 'opening'
   | 'column'
   | 'beam'
+  | `model:${string}`
   | `new:${string}`
 export const angle = (p: Piece) => (-p.rotation * 180) / Math.PI
 export const center = (p: Piece): V => [p.x, p.z]
@@ -137,7 +150,7 @@ export function line(a: V, b: V, h = 2.7, d = 0.15): Piece {
   const [x, z] = scale(add(a, b), 0.5)
   return {
     ...piece('wall', 'Muro', x, z, round(length(a, b)), d, h),
-    rotation: -Math.atan2(b[1] - a[1], b[0] - a[0]),
+    rotation: -Math.atan2(b[1] - a[1], b[0] - a[0]) || 0,
   }
 }
 export function rectangle(a: V, b: V, h = 2.7, d = 0.15) {
@@ -190,6 +203,13 @@ export function normalized(p: Project): Project {
         throw Error('Ya hay un muro en ese tramo.')
     }
   }
+  const validateFinish = (f: Finish) => {
+    if (!base(f.key) && p.resources[f.key]?.type !== 'image') throw Error('Falta la textura seleccionada.')
+  }
+  if (Object.values(p.resources).reduce((n, r) => n + r.bytes, 0) > 32 * 1024 * 1024)
+    throw Error('Máximo 32 MB de recursos por proyecto.')
+  Object.values(p.floors).forEach(validateFinish)
+  Object.values(p.palette).forEach(validateFinish)
   const pieces = p.pieces.map((a) => {
     if (
       ![a.x, a.z, a.height, a.width, a.depth, a.rotation].every(Number.isFinite) ||
@@ -198,7 +218,19 @@ export function normalized(p: Project): Project {
       Math.max(Math.abs(a.x), Math.abs(a.z)) > 1000
     )
       throw Error('Revisa las medidas. El máximo por pieza es de 200 m.')
-    if (a.kind === 'asset' && !a.asset) throw Error('Modelo inválido.')
+    if (a.kind === 'asset' && !a.asset && !a.model) throw Error('Modelo inválido.')
+    if (
+      a.model &&
+      (a.kind !== 'asset' ||
+        a.asset ||
+        !defaultAsset(p.resources, a.model) ||
+        p.resources[a.model]?.type === 'image')
+    )
+      throw Error('Modelo desconocido.')
+    if (a.kind === 'asset' && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
+      throw Error('La elevación debe estar entre 0 y 200 m.')
+    if (a.kind !== 'asset' && (a.group || a.locked || a.hidden)) throw Error('Selección incompatible.')
+    Object.values(a.finishes || {}).forEach(validateFinish)
     if (
       a.kind === 'bed' &&
       (!a.garden || a.width < 0.15 || a.depth < 0.08 || a.width > 10 || a.depth > 10 || a.height > 1)
@@ -253,7 +285,18 @@ export function move(p: Project, a: Piece, point: V) {
   return { ...a, x: point[0], z: a.kind === 'lamp' && p.patio ? 5.55 : point[1] }
 }
 export function blank(name = 'Proyecto sin título'): Project {
-  return { schemaVersion: 2, id: uid(), updated: Date.now(), name, pieces: [], names: {}, night: false }
+  return {
+    schemaVersion: 3,
+    resources: {},
+    floors: {},
+    palette: {},
+    id: uid(),
+    updated: Date.now(),
+    name,
+    pieces: [],
+    names: {},
+    night: false,
+  }
 }
 export function sample() {
   const pieces = rectangle([0, 0], [6, 4])
@@ -314,7 +357,10 @@ export function patioProject(data?: unknown): Project {
 }
 export const patio = patioConfig.patio
 const schema = z.object({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
+  resources: z.record(fileId, media),
+  floors: z.record(z.string().regex(/^r-[a-zA-Z0-9-]+$/), finish),
+  palette: z.record(z.string().min(1).max(48), finish),
   id,
   name: z.string().min(1).max(100),
   updated: z.number(),
@@ -340,11 +386,17 @@ export function decode(value: unknown): Project {
     'geometry' in value
   )
     return patioProject(value)
-  const result = schema.safeParse(value)
+  const result = schema.safeParse(migrateV2(value))
   if (!result.success) throw Error('Archivo incompatible. Abre un JSON de Trazo o Patio en estudio.')
   const { patio, ...rest } = result.data
   return normalized({
     ...rest,
     patio: patio && { ...patio, geometry: readSettings(patio).geometry, budget: parseBudgetState(patio.budget) },
   })
+}
+
+export function migrateV2(value: unknown) {
+  return value && typeof value === 'object' && 'schemaVersion' in value && value.schemaVersion === 2
+    ? { ...value, schemaVersion: 3, resources: {}, floors: {}, palette: {} }
+    : value
 }

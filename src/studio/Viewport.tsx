@@ -1,20 +1,28 @@
+import { library, paint, attach, disposeMesh } from './meshes'
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createWorld } from '../scene'
 import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
 import { type Item } from '../model'
-import { type Piece, type Project, type V, rooms, move, ends } from './model'
+import { type Piece, type Project, type Tool, type V, rooms, move, ends } from './model'
 import { bounds, type EditorProps, snapPoint } from './actions'
 
-type Props = EditorProps & { mini: boolean; camera: string; zoom: number; grid: boolean }
+type Props = EditorProps & {
+  tool: Tool
+  put: (t: Tool, a: V, b: V) => void
+  mini: boolean
+  camera: string
+  zoom: number
+  grid: boolean
+}
 const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].includes(a.kind)
 export function architecture(p: Project) {
   const root = new T.Group()
   function group(o: Piece) {
     const g = new T.Group()
     g.name = 'piece/' + o.id
-    g.position.set(o.x, 0, -o.z)
+    g.position.set(o.x, o.kind === 'asset' ? (o.sill ?? 0) : 0, -o.z)
     g.rotation.y = -o.rotation
     root.add(g)
     return g
@@ -60,9 +68,10 @@ export function architecture(p: Project) {
     root.add(floor)
   }
   for (const a of p.pieces) {
-    if (legacy(a)) continue
+    if (legacy(a) || a.hidden) continue
     const g = group(a),
       { depth: d, height: h, width: w, color: c } = a
+    if (a.model) continue
     if (a.kind === 'wall') {
       for (const sign of [-1, 1]) {
         const end = ends(a)[sign === 1 ? 1 : 0]
@@ -123,6 +132,7 @@ export function architecture(p: Project) {
   return root
 }
 function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
+  const cache = library()
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
   const canvas = renderer.domElement
   host.append(canvas)
@@ -139,11 +149,13 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     photos: PhotoMaterials | null = null,
     cleanup: () => void = () => {},
     outline: T.BoxHelper | undefined
+  let cutaways = () => {}
   const render = () => {
     if (!frame && !disposed)
       frame = requestAnimationFrame(() => {
         frame = 0
         try {
+          cutaways()
           renderer.render(scene, camera)
         } catch {
           fail()
@@ -184,7 +196,27 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     controls.update()
     render()
   }
+  const more: T.BoxHelper[] = []
+  function unmark() {
+    for (const o of more) {
+      o.removeFromParent()
+      o.material.dispose()
+      o.geometry.dispose()
+    }
+    more.length = 0
+  }
   function mark() {
+    unmark()
+    for (const id of read().selected) {
+      if (id === read().id) continue
+      const o = scene.getObjectByName('piece/' + id)
+      if (!o || o.children.length === 0) continue
+      const line = new T.BoxHelper(o, 0x2173ff)
+      line.material.depthTest = false
+      line.renderOrder = 20
+      scene.add(line)
+      more.push(line)
+    }
     if (outline) {
       outline.removeFromParent()
       outline.geometry.dispose()
@@ -205,6 +237,33 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     const { p, grid } = read()
     const root = architecture(p)
     scene.add(root)
+    const bounds2 = bounds(p)
+    const walls = p.pieces
+      .filter((w) => w.kind === 'wall')
+      .map((w) => ({
+        w,
+        objs: [w, ...p.pieces.filter((o) => o.host === w.id)].map((q) => root.getObjectByName('piece/' + q.id)!),
+      }))
+    cutaways = () => {
+      const interior = !p.patio && (read().camera === 'interior' || (read().mini && p.pieces.some((o) => o.model)))
+      for (const { w, objs } of walls) {
+        const distance = (x: number, z: number) =>
+          (x - w.x) * Math.sin(w.rotation) + (z - w.z) * Math.cos(w.rotation)
+        const between = distance(camera.position.x, -camera.position.z) * distance(bounds2.x, bounds2.z) < 0
+        for (const obj of objs) obj.visible = !(interior && between)
+      }
+    }
+    const ctx = { cache, active: () => !disposed && root.parent === scene, notify: mark, warn: read().warn }
+    for (const item of p.pieces) {
+      const obj = root.getObjectByName('piece/' + item.id)
+      if (!obj) continue
+      if (item.model) void attach(obj as T.Group, item, ctx)
+      else paint(obj, item.finishes, ctx)
+    }
+    for (const [key, f] of Object.entries(p.floors)) {
+      const floor = root.getObjectByName('piece/' + key)
+      if (floor) paint(floor, { all: f }, ctx)
+    }
     let clear = () => {}
     if (p.patio) {
       clear = createWorld(
@@ -247,8 +306,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       scene.remove(root)
       root.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.GridHelper) {
-          o.geometry.dispose()
-          o.material.dispose()
+          disposeMesh(o)
         }
         if (o instanceof T.DirectionalLight) o.shadow.dispose()
       })
@@ -258,7 +316,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   let drag: { a: Piece; obj: T.Object3D; start: V; old: T.Vector3; x: number; y: number; next?: Piece } | undefined
   const ray = new T.Raycaster(),
     ground = new T.Plane(new T.Vector3(0, 1, 0), 0)
-  function hit(e: PointerEvent): V {
+  function hit(e: PointerEvent | DragEvent): V {
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
@@ -270,13 +328,28 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   function down(e: PointerEvent) {
     if (read().mini || e.button !== 0) return
     const start = hit(e)
+    const { tool, put, step, p } = read()
+    if (tool.startsWith('model:') || tool.startsWith('new:')) {
+      e.stopImmediatePropagation()
+      const location = snapPoint(p, start, step)
+      put(tool, location, location)
+      return
+    }
     let o: T.Object3D | null =
-      ray.intersectObjects(scene.children, true).find((i) => i.object instanceof T.Mesh)?.object ?? null
+      ray.intersectObjects(scene.children, true).find((i) => {
+        if (!(i.object instanceof T.Mesh)) return false
+        let parent: T.Object3D | null = i.object
+        while (parent) {
+          if (!parent.visible) return false
+          parent = parent.parent
+        }
+        return true
+      })?.object ?? null
     while (o && !o.name.startsWith('piece/')) o = o.parent
     const id = o?.name.slice(6) || ''
-    read().select(id)
+    read().select(id, e.shiftKey || e.ctrlKey || e.metaKey)
     const a = read().p.pieces.find((item) => item.id === id)
-    if (!a || !o) return
+    if (!a || !o || a.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
     canvas.setPointerCapture(e.pointerId)
     controls.enabled = false
     drag = { a, obj: o, old: o.position.clone(), start, x: e.clientX, y: e.clientY }
@@ -287,19 +360,41 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       [x, z] = hit(e)
     const next = move(read().p, a, snapPoint(read().p, [a.x + x - start[0], a.z + z - start[1]], read().step))
     drag.next = next
-    obj.position.set(next.x, 0, legacy(a) ? next.z : -next.z)
+    obj.position.set(next.x, drag.old.y, legacy(a) ? next.z : -next.z)
+    peers(next.x - a.x, next.z - a.z)
     outline?.update()
     render()
+  }
+  function peers(dx: number, dz: number) {
+    for (const m of read().p.pieces) {
+      if (m.id === drag?.a.id || !read().selected.includes(m.id) || m.kind !== 'asset') continue
+      const peer = scene.getObjectByName('piece/' + m.id)
+      if (peer) peer.position.set(m.x + dx, peer.position.y, -m.z - dz)
+    }
+    more.forEach((o) => o.update())
   }
   function up(e: PointerEvent) {
     if (!drag) return
     controls.enabled = true
     drag.obj.position.copy(drag.old)
+    peers(0, 0)
     outline?.update()
     render()
     if (drag.next && e.type === 'pointerup') read().edit(drag.next)
     drag = undefined
   }
+  canvas.addEventListener('dragover', (e) => e.preventDefault())
+  canvas.addEventListener('drop', (e) => {
+    e.preventDefault()
+    const t = e.dataTransfer?.getData('trazo') as Tool
+    if (!t || read().mini) return
+    if (!t.startsWith('model:') && !t.startsWith('new:')) {
+      read().warn('Dibuja los elementos de construcción en el plano 2D.')
+      return
+    }
+    const pt = snapPoint(read().p, hit(e), read().step)
+    read().put(t, pt, pt)
+  })
   canvas.addEventListener('pointerdown', down, true)
   canvas.addEventListener('pointermove', motion)
   canvas.addEventListener('pointerup', up)
@@ -330,6 +425,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     },
     dispose() {
       disposed = true
+      unmark()
       obs.disconnect()
       cancelAnimationFrame(frame)
       controls.dispose()
@@ -337,6 +433,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       outline?.geometry.dispose()
       outline?.material.dispose()
       photos?.dispose()
+      cache.dispose()
       renderer.dispose()
       canvas.remove()
     },
@@ -371,7 +468,7 @@ export default function Viewport(props: Props) {
       setError(true)
     }
   }, [props.p, props.grid, props.mini])
-  useEffect(() => api.current?.mark(), [props.id])
+  useEffect(() => api.current?.mark(), [props.id, props.selected.join()])
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
   return (

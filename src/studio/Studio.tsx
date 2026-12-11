@@ -1,3 +1,7 @@
+import { Objects, Materials, Manipulation } from './Interiors'
+import { PaintBucket } from 'lucide-react'
+import { selection, transform, duplicateSet, furnished } from './transforms'
+import { unpack } from './files'
 import { lazy, Suspense, useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   Box,
@@ -67,6 +71,7 @@ import { PhotoTour } from '../PhotoTour'
 import { Budget } from '../Budget'
 import '@fontsource-variable/inter/index.css'
 import './studio.css'
+import './interiors.css'
 const Viewport = lazy(() => import('./Viewport'))
 type Mode = '2D' | '3D' | 'Dividida'
 const menus = [
@@ -86,8 +91,9 @@ export function Studio() {
     [ready, start] = useState(false)
   const [status, state] = useState('Abriendo…'),
     [tool, setTool] = useState<Tool>('select'),
-    [id, select] = useState(''),
-    [panel, show] = useState(0)
+    [id, setId] = useState(''),
+    [extra, setExtra] = useState<string[]>([]),
+    [panel, show] = useState(1)
   const [mode, view] = useState<Mode>('2D'),
     [camera, look] = useState('orbit'),
     [zoom, magnify] = useState(1),
@@ -105,6 +111,12 @@ export function Studio() {
   const input = useRef<HTMLInputElement>(null),
     timer = useRef(0),
     serial = useRef(0)
+  const selectedItems = selection(p, [id, ...extra])
+  const selected = selectedItems.map((a) => a.id)
+  function select(value: string) {
+    setId(value)
+    setExtra([])
+  }
   const item = p.pieces.find((a) => a.id === id)
   function warn(msg: string) {
     tell(msg)
@@ -132,6 +144,7 @@ export function Studio() {
         if (rejected) warn('Hay archivos incompatibles. Se conservan sin modificar.')
         if (found.length) {
           setP(found[0])
+          if (!found[0].patio && found[0].pieces.some((o) => o.model)) look('interior')
           setRecent(found)
           state('Guardado')
         } else {
@@ -152,7 +165,13 @@ export function Studio() {
       live = false
     }
   }, [])
+  const liveProject = useRef(p)
+  liveProject.current = p
   function commit(next: Project) {
+    if (p !== liveProject.current) {
+      warn('El proyecto cambió durante la carga. Repite la importación.')
+      return
+    }
     try {
       const value = normalized(next)
       if (!history.record(history.snapshot(p), value)) return
@@ -175,7 +194,7 @@ export function Studio() {
     modal(-1)
     show(0)
     view('2D')
-    look('orbit')
+    look(!next.patio && next.pieces.some((o) => o.model) ? 'interior' : 'orbit')
     recenter()
   }
   function recenter() {
@@ -192,14 +211,25 @@ export function Studio() {
       update(next)
     }
   }
-  function pick(s: string) {
-    select(s)
+  function pick(s: string, multi = false) {
+    const clicked = p.pieces.find((o) => o.id === s)
+    if (clicked?.kind === 'asset' && item?.kind === 'asset' && (multi || selected.includes(s))) {
+      const unit = selection(p, [s]).map((o) => o.id)
+      const ids =
+        multi && selected.includes(s)
+          ? selected.filter((a) => !unit.includes(a))
+          : [s, ...selected.filter((t) => t !== s)]
+      setId(ids[0] || '')
+      setExtra(ids.slice(1))
+    } else select(s)
     if (s && innerWidth > 800) rightShow(true)
+    if (s && innerWidth <= 980 && panel === 6) leftShow(true)
   }
   function activate(t: Tool) {
     setTool(t)
     select('')
-    if (mode === '3D' && t !== 'select') view('2D')
+    if (mode === '3D' && t !== 'select' && !t.startsWith('model:') && !t.startsWith('new:')) view('2D')
+    if (t.startsWith('model:') && innerWidth > 800) rightShow(true)
     if (innerWidth <= 980) leftShow(false)
     if (innerWidth <= 800) rightShow(false)
   }
@@ -220,23 +250,46 @@ export function Studio() {
   }
   function edit(o: Piece) {
     try {
-      commit(change(p, o))
+      const prev = p.pieces.find((a) => a.id === o.id)
+      if (prev?.locked || selectedItems.some((a) => a.locked)) {
+        warn('Desbloquea el objeto antes de moverlo.')
+        return
+      }
+      if (prev && o.kind === 'asset' && selected.length > 1)
+        commit(transform(p, selected, 0, 1, o.x - prev.x, o.z - prev.z))
+      else commit(change(p, o))
     } catch (e) {
       warn((e as Error).message)
     }
   }
   function erase(confirm = false) {
-    if (!item) return
+    if (!item || selectedItems.some((a) => a.locked)) return
+    if (!confirm && selected.length > 1) {
+      modal(6)
+      return
+    }
     if (!confirm && p.pieces.some((a) => a.host === id)) {
       modal(6)
       return
     }
-    commit({ ...p, pieces: p.pieces.filter((a) => a.id !== id && a.host !== id) })
+    commit({ ...p, pieces: p.pieces.filter((a) => !selected.includes(a.id) && a.host !== id) })
     select('')
     modal(-1)
   }
   function duplicate() {
     if (!item || item.host || ['bed', 'turf', 'lamp'].includes(item.kind)) return
+    if (selectedItems.some((a) => a.locked)) return
+    if (selected.length > 1) {
+      const { next, copies } = duplicateSet(p, selectedItems)
+      if (next.pieces.length > 500) {
+        warn('Máximo 500 piezas.')
+        return
+      }
+      commit(next)
+      setId(copies[0].id)
+      setExtra(copies.slice(1).map((c) => c.id))
+      return
+    }
     const copy = {
       ...item,
       x: item.x + (item.kind === 'wall' ? Math.sin(item.rotation) * (item.depth + 0.8) : 0.45),
@@ -292,7 +345,7 @@ export function Studio() {
     window.addEventListener('resize', responsive)
     return () => window.removeEventListener('resize', responsive)
   }, [])
-  const shared = { p, id, edit, step: snap ? step : 0, select: pick, reset, warn }
+  const shared = { selected, p, id, edit, step: snap ? step : 0, select: pick, reset, warn }
   const mini2 = mode === '3D',
     mini3 = mode === '2D'
   const btn = (name: string, icon: ReactNode, click: () => void, on = false, disabled = false) => (
@@ -317,7 +370,7 @@ export function Studio() {
         <small>{title}</small>
       </>,
       () => {
-        if (n > 2) modal(n)
+        if (n > 2 && n !== 6) modal(n)
         else {
           leftShow(!left || n !== panel)
           if (innerWidth < 980) rightShow(false)
@@ -329,6 +382,7 @@ export function Studio() {
   const templates = [
     ['En blanco', 'Dibuja desde cero', blank],
     ['Estudio', '6 × 4 m · Con puerta y ventana', sample],
+    ['Sala y comedor', '6 × 4 m · 12 objetos editables', furnished],
     ['Patio residencial', '7,90 × 5,71 m · Proyecto original', patioProject],
   ] as const
   const hint =
@@ -384,7 +438,7 @@ export function Studio() {
             className="primary"
             aria-label="Exportar"
             title="Exportar proyecto JSON"
-            onClick={() => download(p)}
+            onClick={() => download(p).catch((e) => warn(e.message))}
           >
             <Download />
             <span>Exportar</span>
@@ -400,11 +454,12 @@ export function Studio() {
             e.target.value = ''
             if (!f) return
             try {
-              if (f.size > 5e6) throw Error()
-              const next = decode(JSON.parse(await f.text()))
+              if (f.size > 64 * 1024 * 1024) throw Error('El JSON supera 64 MB.')
+              const raw = JSON.parse(await f.text())
+              const next = await unpack(decode(raw), raw.content)
               open({ ...next, id: uid() })
-            } catch {
-              warn('No se pudo leer el proyecto. Elige un JSON compatible de hasta 5 MB.')
+            } catch (e) {
+              warn(e instanceof SyntaxError ? 'Elige un archivo JSON de Trazo.' : (e as Error).message)
             }
           }}
         />
@@ -413,6 +468,7 @@ export function Studio() {
         <nav className="rail">
           {rail(0, 'Construir', <Blocks />)}
           {rail(1, 'Objetos', <Armchair />)}
+          {rail(6, 'Materiales', <PaintBucket />)}
           {rail(2, 'Elementos', <Layers />)}
           {p.patio && (
             <>
@@ -426,20 +482,44 @@ export function Studio() {
         </nav>
         {left && (
           <aside className="library side">
-            <LibraryPanel
-              key={panel}
-              p={p}
-              panel={panel}
-              tool={tool}
-              activate={activate}
-              select={(s) => {
-                activate('select')
-                pick(s)
-                rightShow(true)
-              }}
-              id={id}
-              close={() => leftShow(false)}
-            />
+            {panel === 1 ? (
+              <Objects
+                p={p}
+                warn={warn}
+                close={() => leftShow(false)}
+                tool={tool}
+                activate={activate}
+                add={(key, meta) => {
+                  if (
+                    Object.values({ ...p.resources, [key]: meta }).reduce((n, a) => n + a.bytes, 0) >
+                    32 * 1024 * 1024
+                  ) {
+                    warn('Máximo 32 MB por proyecto.')
+                    return
+                  }
+                  commit({ ...p, resources: { ...p.resources, [key]: meta } })
+                  activate(`model:${key}`)
+                  warn('Modelo listo. Pulsa en el suelo para colocarlo.')
+                }}
+              />
+            ) : panel === 6 ? (
+              <Materials key={id} p={p} id={id} close={() => leftShow(false)} save={commit} warn={warn} />
+            ) : (
+              <LibraryPanel
+                key={panel}
+                p={p}
+                panel={panel}
+                tool={tool}
+                activate={activate}
+                select={(s) => {
+                  activate('select')
+                  pick(s)
+                  rightShow(true)
+                }}
+                id={id}
+                close={() => leftShow(false)}
+              />
+            )}
           </aside>
         )}
         <main className={'stage ' + (mode === 'Dividida' ? 'split' : '')}>
@@ -458,7 +538,7 @@ export function Studio() {
           <div className={'view three ' + (mini3 ? 'mini' : '')}>
             {(!mini3 || right) && (
               <Suspense fallback={<div className="boot">Preparando 3D…</div>}>
-                <Viewport {...shared} mini={mini3} camera={camera} grid={grid} zoom={zoom} />
+                <Viewport {...shared} tool={tool} put={put} mini={mini3} camera={camera} grid={grid} zoom={zoom} />
               </Suspense>
             )}
           </div>
@@ -473,7 +553,7 @@ export function Studio() {
             )}
             {btn('Deshacer', <Undo2 />, () => travel(true), false, !history.canUndo)}
             {btn('Rehacer', <Redo2 />, () => travel(false), false, !history.canRedo)}
-            {item && (
+            {item && !item.locked && (
               <>
                 <i />
                 {btn('Eliminar selección', <Trash2 />, () => erase())}
@@ -484,6 +564,7 @@ export function Studio() {
                 <i />
                 <select value={camera} aria-label="Cámara" onChange={(e) => look(e.target.value)}>
                   <option value="orbit">Órbita</option>
+                  {!p.patio && <option value="interior">Interior</option>}
                   <option value="above">Aérea</option>
                   {p.patio && <option value="door">Desde puerta</option>}
                 </select>
@@ -549,15 +630,36 @@ export function Studio() {
               <X />
             </button>
             <div className="scroll">
-              <Inspector
-                {...shared}
-                unit={unit}
-                save={commit}
-                tool={tool}
-                put={put}
-                erase={erase}
-                duplicate={duplicate}
-              />
+              {item?.kind === 'asset' && (
+                <Manipulation
+                  p={p}
+                  ids={selected}
+                  save={commit}
+                  duplicate={duplicate}
+                  erase={() => erase()}
+                  paint={() => {
+                    show(6)
+                    leftShow(true)
+                    if (innerWidth < 980) rightShow(false)
+                  }}
+                />
+              )}
+              {selected.length <= 1 && !item?.locked && (
+                <Inspector
+                  paint={() => {
+                    show(6)
+                    leftShow(true)
+                    if (innerWidth < 980) rightShow(false)
+                  }}
+                  {...shared}
+                  unit={unit}
+                  save={commit}
+                  tool={tool}
+                  put={put}
+                  erase={erase}
+                  duplicate={duplicate}
+                />
+              )}
             </div>
           </aside>
         )}
@@ -569,7 +671,7 @@ export function Studio() {
         </span>
         <i />
         <span className="hint">
-          {mode === '3D' ? 'Arrastra piezas para mover · Arrastra el fondo para girar' : hint}
+          {mode === '3D' && tool === 'select' ? 'Arrastra piezas para mover · Arrastra el fondo para girar' : hint}
         </span>
         <div style={{ flex: 1 }} />
         <select aria-label="Unidades" value={unit} onChange={(e) => units(e.target.value)}>
@@ -629,7 +731,7 @@ export function Studio() {
             aria-label={menus[dialog]}
           >
             <div className="panel-heading">
-              <h2>{menus[dialog]}</h2>
+              <h2>{dialog === 6 && selected.length > 1 ? 'Eliminar selección' : menus[dialog]}</h2>
               <button title="Cerrar" onClick={() => modal(-1)}>
                 <X />
               </button>
@@ -700,6 +802,13 @@ export function Studio() {
               </>
             )}
             {dialog === 3 && (
+              <p>
+                En Objetos, elige un modelo y pulsa el suelo en 2D o 3D. Mayús + clic permite seleccionar varios
+                muebles. En Materiales puedes cambiar un acabado o importar una textura. Para GLTF incluye los
+                archivos BIN e imágenes locales en la misma selección.
+              </p>
+            )}
+            {dialog === 3 && (
               <>
                 <p>
                   Elige una herramienta de Construcción y marca dos puntos en el plano. Para una puerta o ventana,
@@ -713,9 +822,7 @@ export function Studio() {
                   En el patio, la fachada y el perímetro son referencias del levantamiento. Revisa sus medidas
                   provisionales en el inspector.
                 </p>
-                <p className="note">
-                  Fase 1 · Pendientes el catálogo ampliado, terrenos, render avanzado, CAD/BIM e IA.
-                </p>
+                <p className="note">Fase 2 · Pendientes terrenos, render avanzado, CAD/BIM e IA.</p>
               </>
             )}
             {dialog === 4 && (
@@ -735,9 +842,14 @@ export function Studio() {
             )}
             {dialog === 6 && (
               <>
-                <p>También se eliminarán los huecos de este muro. Puedes deshacer la operación.</p>
+                <p>
+                  {selected.length > 1
+                    ? 'Se eliminarán ' + selected.length + ' objetos.'
+                    : 'También se eliminarán los huecos de este muro.'}{' '}
+                  Puedes deshacer la operación.
+                </p>
                 <button className="primary" onClick={() => erase(true)}>
-                  Eliminar con sus huecos
+                  {selected.length > 1 ? 'Eliminar selección' : 'Eliminar con sus huecos'}
                 </button>
               </>
             )}

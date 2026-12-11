@@ -1,3 +1,5 @@
+import { defaultAsset, catalog } from './finishes'
+import { PaintBucket } from 'lucide-react'
 import { useState } from 'react'
 import { Copy, Trash2, ChevronDown, Layers3, Box, Scan, Scaling } from 'lucide-react'
 import { type Piece, type Project, type Tool, type V, rooms, fmt, angle, patio } from './model'
@@ -47,6 +49,7 @@ export function Field({
   )
 }
 export type Props = {
+  paint: () => void
   p: Project
   save: (p: Project) => void
   id: string
@@ -57,7 +60,7 @@ export type Props = {
   put: (t: Tool, a: V, b: V, h?: number, d?: number) => void
   unit: string
 }
-export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit }: Props) {
+export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit, paint }: Props) {
   const a = p.pieces.find((i) => i.id === id),
     all = rooms(p),
     room = all.find((r) => r.id === id),
@@ -86,13 +89,17 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
       linear = tool === 'wall' || tool === 'beam'
     return (
       <div className="props">
-        <h3>{tools.flatMap((g) => g[1]).find((x) => x[0] === tool)?.[1]}</h3>
+        <h3>
+          {tool.startsWith('model:')
+            ? defaultAsset(p.resources, tool.slice(6))?.name
+            : tools.flatMap((g) => g[1]).find((x) => x[0] === tool)?.[1]}
+        </h3>
         <p className="note">
           {block || linear
             ? 'Dibuja con dos puntos en el plano o introduce las medidas aquí.'
             : tool === 'door' || tool === 'window' || tool === 'opening'
               ? 'Pulsa sobre el muro donde quieres abrir el hueco.'
-              : 'Pulsa en el plano para colocar la pieza.'}
+              : 'Pulsa en el suelo para colocar la pieza.'}
         </p>
         <div className="fields">
           {(['x', 'z', 'w', 'd', 'h', 't'] as const)
@@ -123,10 +130,17 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
       </div>
     )
   }
+  const paintBtn = (
+    <button className="paint-btn" onClick={paint}>
+      <PaintBucket />
+      Editar materiales
+    </button>
+  )
   if (room)
     return (
       <div className="props">
         <h3>Recinto detectado</h3>
+        {paintBtn}
         {rename(room.label, (v) => save({ ...p, names: { ...p.names, [id]: v } }))}
         <p>Área a ejes · {fmt(room.area)} m²</p>
         <p>Perímetro · {fmt(room.perimeter)} m</p>
@@ -148,6 +162,20 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
     return (
       <div className="props">
         <h3>Propiedades</h3>
+        {a.model && (
+          <div className="origin">
+            {catalog[a.model] ? catalog[a.model].source + ' · CC0' : 'Archivo personal'}
+            <button
+              onClick={() => {
+                const { width, height, depth } = defaultAsset(p.resources, a.model!)
+                patch({ width, height, depth })
+              }}
+            >
+              Tamaño original
+            </button>
+          </div>
+        )}
+        {['wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind) && paintBtn}
         {rename(a.label, (label) => patch({ label }))}
         {fixed ? (
           <p className="note">
@@ -158,7 +186,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             {field('width', wall ? 'Longitud' : 'Ancho')}
             {!a.host && field('depth', wall ? 'Espesor' : 'Fondo')}
             {!['pot', 'table'].includes(a.kind) && field('height', a.kind === 'bed' ? 'Espesor' : 'Altura')}
-            {(a.kind === 'window' || a.kind === 'beam') && field('sill', 'Elevación')}
+            {(a.kind === 'window' || a.kind === 'beam' || a.kind === 'asset') && field('sill', 'Elevación')}
           </div>
         )}
         <h4>Posición</h4>
@@ -183,7 +211,11 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         {['wall', 'door', 'window', 'floor', 'column', 'beam'].includes(a.kind) && (
           <label className="row">
             Color
-            <input type="color" value={a.color} onChange={(e) => patch({ color: e.target.value })} />
+            <input
+              type="color"
+              value={a.color}
+              onChange={(e) => patch({ color: e.target.value, finishes: undefined })}
+            />
           </label>
         )}
         {p.patio &&

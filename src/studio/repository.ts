@@ -1,3 +1,4 @@
+import { pack } from './files'
 import { createStore, entries, set } from 'idb-keyval'
 import { type Project, decode, patioProject } from './model'
 const db = createStore('trazo-local', 'projects')
@@ -45,9 +46,9 @@ export function migrate() {
   } catch {}
   return patioProject()
 }
-export function download(p: Project) {
+export async function download(p: Project) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }))
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(await pack(p), null, 2)], { type: 'application/json' }))
   a.download = p.name + '.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)

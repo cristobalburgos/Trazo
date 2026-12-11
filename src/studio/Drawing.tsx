@@ -1,3 +1,4 @@
+import { catalog, base, materialHint, type Media } from './finishes'
 import { useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
 import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle, patio } from './model'
@@ -24,13 +25,30 @@ function Shrub({ n }: { n: number }) {
     </g>
   )
 }
-function Symbol({ o, n, selected }: { o: Piece; n: number; selected: boolean }) {
+function Symbol({
+  o,
+  n,
+  selected,
+  files,
+}: {
+  o: Piece
+  n: number
+  selected: boolean
+  files: Record<string, Media>
+}) {
   const { width: w, depth: d, kind: k } = o,
     x = -w / 2,
     y = -d / 2
   const cut = !!o.host
+  const picture = o.model
+    ? Object.hasOwn(catalog, o.model)
+      ? '/thumbs/' + o.model + '-plan.webp'
+      : files[o.model]?.thumb
+    : undefined
+  const coating = o.finishes?.all || o.finishes?.top || o.finishes?.part0 || o.finishes?.part1
   const fill =
-    k === 'wall'
+    materialHint(coating) ??
+    (k === 'wall'
       ? '#505966'
       : k === 'turf'
         ? 'url(#grass)'
@@ -42,7 +60,7 @@ function Symbol({ o, n, selected }: { o: Piece; n: number; selected: boolean }) 
               ? '#252e38'
               : cut
                 ? '#fff'
-                : o.asset?.parts[0].color || o.color
+                : o.asset?.parts[0].color || o.color)
   return (
     <g
       data-pick={o.id}
@@ -50,7 +68,22 @@ function Symbol({ o, n, selected }: { o: Piece; n: number; selected: boolean }) 
       style={{ cursor: 'grab' }}
     >
       <title>{o.label}</title>
-      {k === 'pot' ? (
+      {picture ? (
+        <>
+          <rect x={x} y={y} width={w} height={d} fill="transparent" />
+          <image
+            href={picture}
+            x={x}
+            y={y}
+            width={w}
+            height={d}
+            preserveAspectRatio="none"
+            transform="scale(1 -1)"
+            filter="url(#shade)"
+          />
+          {coating && <rect x={x} y={y} width={w} height={d} fill={fill} opacity=".57" />}
+        </>
+      ) : k === 'pot' ? (
         <g transform={'scale(' + w + ')'} filter="url(#shade)">
           <Shrub n={n} />
         </g>
@@ -109,6 +142,7 @@ function Symbol({ o, n, selected }: { o: Piece; n: number; selected: boolean }) 
 export function Drawing({
   p,
   id,
+  selected,
   select,
   step,
   edit,
@@ -136,7 +170,7 @@ export function Drawing({
   const [start, begin] = useState<V>(),
     [cursor, hover] = useState<V>(),
     [ghost, preview] = useState<Piece>()
-  const drag = useRef<{ pt: V; item?: Piece; pan?: V; screen: V } | undefined>(undefined)
+  const drag = useRef<{ handle?: string; pt: V; item?: Piece; pan?: V; screen: V } | undefined>(undefined)
   const framing = useMemo(() => bounds(p), [p.id, reset])
   const detected = useMemo(() => rooms(p), [p])
   useLayoutEffect(() => {
@@ -170,7 +204,10 @@ export function Drawing({
     if (mini) return
     const raw = coords(e),
       pt = snapPoint(p, raw, step, true)
-    const key = (e.target as Element).closest('[data-pick]')?.getAttribute('data-pick') || ''
+    const key =
+      (e.target as Element).closest('[data-grip-id]')?.getAttribute('data-grip-id') ||
+      (e.target as Element).closest('[data-pick]')?.getAttribute('data-pick') ||
+      ''
     const item = p.pieces.find((a) => a.id === key)
     e.currentTarget.setPointerCapture(e.pointerId)
     if (tool === 'hand' || e.button === 1) {
@@ -178,8 +215,10 @@ export function Drawing({
       return
     }
     if (tool === 'select') {
-      select(key)
-      drag.current = { pt: raw, item, screen: [e.clientX, e.clientY], pan: key ? undefined : pan }
+      const handle = (e.target as Element).closest('[data-handle]')?.getAttribute('data-handle') || undefined
+      select(key, e.shiftKey || e.ctrlKey || e.metaKey)
+      if (item?.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
+      drag.current = { handle, pt: raw, item, screen: [e.clientX, e.clientY], pan: key ? undefined : pan }
     } else if (['room', 'wall', 'floor', 'measure', 'beam'].includes(tool)) {
       if (!start) {
         begin(pt)
@@ -201,6 +240,24 @@ export function Drawing({
     }
     if (r?.item && dist([e.clientX, e.clientY], r.screen) > 3) {
       const o = r.item
+      if (r.handle) {
+        const from = Math.atan2(r.pt[1] - o.z, r.pt[0] - o.x)
+        const to = Math.atan2(pt[1] - o.z, pt[0] - o.x)
+        const ratio = Math.max(
+          0.02,
+          Math.min(
+            12 / Math.max(o.width, o.depth, o.height),
+            dist(pt, [o.x, o.z]) / Math.max(0.001, dist(r.pt, [o.x, o.z])),
+          ),
+        )
+        const angle = o.rotation + from - to
+        preview(
+          r.handle === 'turn'
+            ? { ...o, rotation: step ? (Math.round((angle * 36) / Math.PI) * Math.PI) / 36 : angle }
+            : { ...o, width: o.width * ratio, height: o.height * ratio, depth: o.depth * ratio },
+        )
+        return
+      }
       preview(move(p, o, snapPoint(p, add([o.x, o.z], sub(pt, r.pt)), step)))
     } else if (start) hover(snapPoint(p, pt, step, true))
   }
@@ -245,6 +302,14 @@ export function Drawing({
     )
   }
   const g = p.patio?.geometry
+  const chosen = ghost || p.pieces.find((o) => o.id === id)
+  const grip = Math.min(0.22, 10 / scale)
+  const decorated = p.pieces.some((o) => o.kind === 'asset' && !o.hidden)
+  const urls = Object.entries(p.floors).map(([k, f]) => ({
+    k,
+    f,
+    url: base(f.key)?.path || p.resources[f.key]?.thumb,
+  }))
   const order = (a: Piece) =>
     a.kind === 'floor' ? 0 : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed' ? 1 : a.host ? 3 : 2
   return (
@@ -275,6 +340,21 @@ export function Drawing({
       }}
     >
       <defs>
+        {urls.map(
+          ({ k, f, url }) =>
+            url && (
+              <pattern
+                id={'surface-' + k}
+                key={k}
+                width={f.scale / f.repeat}
+                height={f.scale / f.repeat}
+                patternUnits="userSpaceOnUse"
+                patternTransform={'rotate(' + f.rotation + ')'}
+              >
+                <image href={url} width={256} height={256} transform={'scale(' + f.scale / f.repeat / 256 + ')'} />
+              </pattern>
+            ),
+        )}
         <filter id="shade" x="-50%" y="-50%" width="210%" height="220%">
           <feDropShadow dx=".045" dy="-.075" stdDeviation=".045" floodOpacity=".35" />
         </filter>
@@ -397,9 +477,15 @@ export function Drawing({
             <path
               d={[r.ring, ...r.holes].map((pts) => 'M' + pts.join('L') + 'Z').join('')}
               fillRule="evenodd"
-              fill={id === r.id ? '#cfdeff' : '#ece1d3'}
+              fill={
+                urls.find((el) => el.k === r.id)?.url
+                  ? 'url(#surface-' + r.id + ')'
+                  : materialHint(p.floors[r.id]) || '#ece1d3'
+              }
+              stroke={id === r.id ? '#216bfa' : 'none'}
+              strokeWidth={0.06}
             />
-            {!mini && (
+            {!mini && !decorated && (
               <>
                 {label(r.c[0], r.c[1] + 0.14, r.label, font * 1.12)}
                 {label(r.c[0], r.c[1] - 0.14, fmt(r.area) + ' m²')}
@@ -408,18 +494,31 @@ export function Drawing({
           </g>
         ))}
         {p.pieces
-          .slice()
+          .filter((o) => !o.hidden)
           .sort((a, b) => order(a) - order(b))
           .map((item, n) => {
-            const o = item.id === ghost?.id ? ghost : item
+            const o =
+              item.id === ghost?.id
+                ? ghost
+                : ghost && selected.includes(item.id) && item.kind === 'asset'
+                  ? {
+                      ...item,
+                      x: item.x + ghost.x - p.pieces.find((i) => i.id === ghost.id)!.x,
+                      z: item.z + ghost.z - p.pieces.find((i) => i.id === ghost.id)!.z,
+                    }
+                  : item
             return (
               <g key={o.id}>
-                <Symbol o={o} n={n} selected={id === o.id} />
+                <Symbol o={o} n={n} selected={selected.includes(o.id)} files={p.resources} />
                 {!mini && dims && (o.kind === 'wall' || o.kind === 'floor' || o.id === id) && (
                   <g transform={'translate(' + o.x + ' ' + o.z + ') rotate(' + angle(o) + ')'}>
                     {dim(
                       -o.width / 2,
-                      o.depth / 2 + (o.host ? 0.64 : 0.24),
+                      (o.kind === 'wall' &&
+                      (framing.x - o.x) * Math.sin(o.rotation) + (framing.z - o.z) * Math.cos(o.rotation) > 0
+                        ? -1
+                        : 1) *
+                        (o.depth / 2 + (o.host ? 0.64 : 0.24)),
                       o.width,
                       0,
                       Math.cos(o.rotation) < -0.00001 || Math.sin(o.rotation) > 0.99999,
@@ -432,6 +531,50 @@ export function Drawing({
               </g>
             )
           })}
+        {chosen?.kind === 'asset' &&
+          !chosen.locked &&
+          !chosen.hidden &&
+          !mini &&
+          tool === 'select' &&
+          selected.length === 1 && (
+            <g
+              data-grip-id={chosen.id}
+              transform={'translate(' + chosen.x + ' ' + chosen.z + ') rotate(' + angle(chosen) + ')'}
+              fill="white"
+              stroke="#2368ed"
+              strokeWidth={grip * 0.19}
+            >
+              <path d={'M0 ' + chosen.depth / 2 + 'v' + grip * 3} />
+              <g
+                data-handle="turn"
+                style={{ cursor: 'grab' }}
+                transform={'translate(0 ' + (chosen.depth / 2 + grip * 3) + ')'}
+              >
+                <title>Girar</title>
+                <circle r={grip * 1.1} />
+                <path
+                  transform={'scale(' + grip + ')'}
+                  d="M.42 .24A.54 .54 0 1 0 .44 -.26M.1 .2l.44 -.18l.04 .48"
+                  strokeWidth=".16"
+                  fill="none"
+                />
+              </g>
+              <g
+                data-handle="resize"
+                style={{ cursor: 'nwse-resize' }}
+                transform={'translate(' + chosen.width / 2 + ' ' + -chosen.depth / 2 + ')'}
+              >
+                <title>Escalar</title>
+                <circle r={grip * 1.08} />
+                <path
+                  transform={'scale(' + grip + ')'}
+                  d="M-.42 .42 L.42 -.42M-.5 .08V.5H-.08M.5 -.08V-.5H.08"
+                  strokeWidth=".16"
+                  fill="none"
+                />
+              </g>
+            </g>
+          )}
         {p.patio && !mini && (
           <>
             {label(3.95, 2.11, 'Patio principal', font * 1.2, '#283640')}

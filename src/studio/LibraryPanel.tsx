@@ -166,6 +166,8 @@ export function LibraryPanel({ p, panel, tool, activate, select, id, close }: Pr
             .map((a) => (
               <button key={a.id} className={'layer ' + (a.id === id ? 'on' : '')} onClick={() => select(a.id)}>
                 {a.label}
+                {'hidden' in a && a.hidden ? ' · oculto' : ''}
+                {'locked' in a && a.locked ? ' · fijo' : ''}
                 {a.id === id && <Check />}
               </button>
             ))

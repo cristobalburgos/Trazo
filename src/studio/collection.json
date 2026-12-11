@@ -1,0 +1,634 @@
+{
+  "loungeDesignSofa": {
+    "name": "Sofá de diseño",
+    "width": 2.12,
+    "depth": 0.91,
+    "height": 0.84,
+    "category": "Sala y comedor",
+    "tags": "salón tres plazas",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetBlue",
+      "metal"
+    ]
+  },
+  "loungeChairRelax": {
+    "name": "Sillón relax",
+    "width": 0.84,
+    "depth": 0.88,
+    "height": 0.92,
+    "category": "Sala y comedor",
+    "tags": "butaca",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metal",
+      "carpet",
+      "wood"
+    ]
+  },
+  "loungeSofaCorner": {
+    "name": "Sofá esquinero",
+    "width": 1.02,
+    "depth": 1.02,
+    "height": 0.81,
+    "category": "Sala y comedor",
+    "tags": "modular",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpet",
+      "wood"
+    ]
+  },
+  "tableCoffee": {
+    "name": "Mesa de centro",
+    "width": 1.18,
+    "depth": 0.64,
+    "height": 0.41,
+    "category": "Sala y comedor",
+    "tags": "café",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood"
+    ]
+  },
+  "tableRound": {
+    "name": "Mesa redonda",
+    "width": 1.12,
+    "depth": 1.12,
+    "height": 0.76,
+    "category": "Sala y comedor",
+    "tags": "comedor",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood"
+    ]
+  },
+  "chairModernCushion": {
+    "name": "Silla moderna",
+    "width": 0.52,
+    "depth": 0.55,
+    "height": 0.84,
+    "category": "Sala y comedor",
+    "tags": "asiento",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metal",
+      "carpetBlue"
+    ]
+  },
+  "table": {
+    "name": "Mesa comedor",
+    "width": 1.7,
+    "depth": 0.86,
+    "height": 0.75,
+    "category": "Sala y comedor",
+    "tags": "madera",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood"
+    ]
+  },
+  "cabinetTelevisionDoors": {
+    "name": "Mueble TV",
+    "width": 1.65,
+    "depth": 0.42,
+    "height": 0.46,
+    "category": "Sala y comedor",
+    "tags": "televisión",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "metal"
+    ]
+  },
+  "televisionModern": {
+    "name": "Televisor",
+    "width": 1.24,
+    "depth": 0.26,
+    "height": 0.78,
+    "category": "Sala y comedor",
+    "tags": "tv pantalla",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalDark",
+      "metal"
+    ]
+  },
+  "rugRectangle": {
+    "name": "Alfombra",
+    "width": 2.45,
+    "depth": 1.65,
+    "height": 0.012,
+    "category": "Sala y comedor",
+    "tags": "tapete tela",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpet",
+      "carpetDarker"
+    ]
+  },
+  "bedDouble": {
+    "name": "Cama doble",
+    "width": 1.66,
+    "depth": 2.12,
+    "height": 0.86,
+    "category": "Dormitorio",
+    "tags": "matrimonial",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetWhite",
+      "wood",
+      "metal",
+      "carpet"
+    ]
+  },
+  "bedSingle": {
+    "name": "Cama individual",
+    "width": 1.0,
+    "depth": 2.05,
+    "height": 0.79,
+    "category": "Dormitorio",
+    "tags": "dormir",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetWhite",
+      "wood",
+      "metal",
+      "carpet"
+    ]
+  },
+  "bedBunk": {
+    "name": "Litera",
+    "width": 1.04,
+    "depth": 2.04,
+    "height": 1.83,
+    "category": "Dormitorio",
+    "tags": "cucheta",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "carpetWhite",
+      "carpet"
+    ]
+  },
+  "cabinetBedDrawer": {
+    "name": "Velador",
+    "width": 0.49,
+    "depth": 0.45,
+    "height": 0.55,
+    "category": "Dormitorio",
+    "tags": "mesita de noche",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "_defaultMat",
+      "metal"
+    ]
+  },
+  "bookcaseClosedDoors": {
+    "name": "Armario alto",
+    "width": 0.96,
+    "depth": 0.58,
+    "height": 2.05,
+    "category": "Dormitorio",
+    "tags": "closet ropero",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "metal"
+    ]
+  },
+  "sideTableDrawers": {
+    "name": "Cómoda",
+    "width": 1.1,
+    "depth": 0.49,
+    "height": 0.88,
+    "category": "Dormitorio",
+    "tags": "cajonera",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "_defaultMat",
+      "metal"
+    ]
+  },
+  "kitchenStove": {
+    "name": "Cocina a gas",
+    "width": 0.6,
+    "depth": 0.61,
+    "height": 0.91,
+    "category": "Cocina",
+    "tags": "horno",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metal",
+      "wood",
+      "metalDark",
+      "carpetWhite",
+      "glass"
+    ]
+  },
+  "kitchenFridge": {
+    "name": "Refrigeradora",
+    "width": 0.73,
+    "depth": 0.69,
+    "height": 1.88,
+    "category": "Cocina",
+    "tags": "nevera electrodoméstico",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalLight",
+      "metalDark",
+      "metal",
+      "glass"
+    ]
+  },
+  "kitchenSink": {
+    "name": "Fregadero",
+    "width": 0.82,
+    "depth": 0.62,
+    "height": 0.93,
+    "category": "Cocina",
+    "tags": "lavaplatos",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "metal",
+      "metalDark",
+      "metalLight",
+      "_defaultMat",
+      "woodDark"
+    ]
+  },
+  "kitchenCabinetDrawer": {
+    "name": "Cajonera",
+    "width": 0.6,
+    "depth": 0.6,
+    "height": 0.9,
+    "category": "Cocina",
+    "tags": "módulo",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metal",
+      "wood",
+      "woodDark"
+    ]
+  },
+  "kitchenCabinetUpperDouble": {
+    "name": "Alacena",
+    "width": 1.2,
+    "depth": 0.36,
+    "height": 0.7,
+    "category": "Cocina",
+    "tags": "superior",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "woodDark",
+      "metal"
+    ]
+  },
+  "kitchenMicrowave": {
+    "name": "Microondas",
+    "width": 0.51,
+    "depth": 0.39,
+    "height": 0.31,
+    "category": "Cocina",
+    "tags": "electrodoméstico",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalMedium",
+      "carpetWhite",
+      "metalDark",
+      "glass"
+    ]
+  },
+  "stoolBar": {
+    "name": "Taburete",
+    "width": 0.42,
+    "depth": 0.42,
+    "height": 0.76,
+    "category": "Cocina",
+    "tags": "barra",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "carpet"
+    ]
+  },
+  "kitchenCoffeeMachine": {
+    "name": "Cafetera",
+    "width": 0.28,
+    "depth": 0.34,
+    "height": 0.38,
+    "category": "Cocina",
+    "tags": "café",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalMedium",
+      "metal",
+      "carpetWhite"
+    ]
+  },
+  "bathroomSink": {
+    "name": "Lavamanos",
+    "width": 0.72,
+    "depth": 0.47,
+    "height": 0.86,
+    "category": "Baño",
+    "tags": "lavabo",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "_defaultMat",
+      "metalLight",
+      "carpetWhite"
+    ]
+  },
+  "bathtub": {
+    "name": "Bañera",
+    "width": 1.68,
+    "depth": 0.76,
+    "height": 0.62,
+    "category": "Baño",
+    "tags": "tina",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetWhite",
+      "metalLight",
+      "metalDark"
+    ]
+  },
+  "toilet": {
+    "name": "Inodoro",
+    "width": 0.41,
+    "depth": 0.7,
+    "height": 0.81,
+    "category": "Baño",
+    "tags": "sanitario",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetWhite",
+      "metalLight",
+      "metalDark",
+      "_defaultMat"
+    ]
+  },
+  "shower": {
+    "name": "Ducha",
+    "width": 0.92,
+    "depth": 0.92,
+    "height": 2.1,
+    "category": "Baño",
+    "tags": "cabina",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetWhite",
+      "metalDark",
+      "glass",
+      "metal"
+    ]
+  },
+  "washer": {
+    "name": "Lavadora",
+    "width": 0.61,
+    "depth": 0.65,
+    "height": 0.87,
+    "category": "Baño",
+    "tags": "lavandería",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalLight",
+      "metalMedium",
+      "metalDark",
+      "metal",
+      "glass",
+      "_defaultMat"
+    ]
+  },
+  "desk": {
+    "name": "Escritorio",
+    "width": 1.44,
+    "depth": 0.67,
+    "height": 0.76,
+    "category": "Oficina",
+    "tags": "trabajo",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "metal"
+    ]
+  },
+  "chairDesk": {
+    "name": "Silla de oficina",
+    "width": 0.62,
+    "depth": 0.63,
+    "height": 1.02,
+    "category": "Oficina",
+    "tags": "giratoria",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalMedium",
+      "carpet"
+    ]
+  },
+  "bookcaseOpen": {
+    "name": "Estantería",
+    "width": 0.98,
+    "depth": 0.34,
+    "height": 1.85,
+    "category": "Oficina",
+    "tags": "librero",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood"
+    ]
+  },
+  "laptop": {
+    "name": "Portátil",
+    "width": 0.36,
+    "depth": 0.26,
+    "height": 0.24,
+    "category": "Oficina",
+    "tags": "computador",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metalDark",
+      "metal",
+      "metalMedium"
+    ]
+  },
+  "lampRoundFloor": {
+    "name": "Lámpara de pie",
+    "width": 0.42,
+    "depth": 0.42,
+    "height": 1.58,
+    "category": "Decoración",
+    "tags": "luz",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metal",
+      "lamp"
+    ]
+  },
+  "lampRoundTable": {
+    "name": "Lámpara de mesa",
+    "width": 0.31,
+    "depth": 0.31,
+    "height": 0.49,
+    "category": "Decoración",
+    "tags": "luz",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "metal",
+      "lamp"
+    ]
+  },
+  "pottedPlant": {
+    "name": "Planta en maceta",
+    "width": 0.51,
+    "depth": 0.51,
+    "height": 1.15,
+    "category": "Decoración",
+    "tags": "vegetación",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "woodDark",
+      "plant"
+    ]
+  },
+  "plantSmall2": {
+    "name": "Suculenta",
+    "width": 0.21,
+    "depth": 0.21,
+    "height": 0.25,
+    "category": "Decoración",
+    "tags": "planta",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "plant"
+    ]
+  },
+  "books": {
+    "name": "Libros",
+    "width": 0.43,
+    "depth": 0.25,
+    "height": 0.31,
+    "category": "Decoración",
+    "tags": "lectura",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "carpetDarker",
+      "carpetWhite",
+      "plant",
+      "metal"
+    ]
+  },
+  "bench": {
+    "name": "Banco",
+    "width": 1.38,
+    "depth": 0.48,
+    "height": 0.46,
+    "category": "Exteriores",
+    "tags": "terraza",
+    "source": "Kenney · Furniture Kit 2.0",
+    "license": "CC0",
+    "slots": [
+      "wood"
+    ]
+  },
+  "outdoor_tree_palm": {
+    "name": "Palmera",
+    "width": 2.5,
+    "depth": 2.5,
+    "height": 4.0,
+    "category": "Exteriores",
+    "tags": "árbol",
+    "source": "Kenney · Nature Kit 2.1",
+    "license": "CC0",
+    "slots": [
+      "woodBark",
+      "leafsGreen"
+    ]
+  },
+  "outdoor_tree_oak": {
+    "name": "Roble",
+    "width": 3.1,
+    "depth": 3.1,
+    "height": 4.3,
+    "category": "Exteriores",
+    "tags": "árbol",
+    "source": "Kenney · Nature Kit 2.1",
+    "license": "CC0",
+    "slots": [
+      "leafsGreen",
+      "woodBark"
+    ]
+  },
+  "outdoor_plant_bushDetailed": {
+    "name": "Arbusto",
+    "width": 0.86,
+    "depth": 0.83,
+    "height": 0.74,
+    "category": "Exteriores",
+    "tags": "planta",
+    "source": "Kenney · Nature Kit 2.1",
+    "license": "CC0",
+    "slots": [
+      "grass"
+    ]
+  },
+  "outdoor_pot_large": {
+    "name": "Macetero",
+    "width": 0.55,
+    "depth": 0.55,
+    "height": 0.49,
+    "category": "Exteriores",
+    "tags": "maceta",
+    "source": "Kenney · Nature Kit 2.1",
+    "license": "CC0",
+    "slots": [
+      "wood",
+      "woodBarkDark"
+    ]
+  }
+}

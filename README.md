@@ -21,6 +21,16 @@ Abrir la dirección local que indique Vite. Para servir una compilación ya crea
 4. Los cambios se guardan localmente. Exportar crea un JSON que puedes importar en otro equipo. Importar genera una copia. El historial de deshacer dura la sesión del proyecto. Mantén copias antes de borrar los datos del navegador.
 5. En un teléfono, usa el icono de panel superior derecho para abrir propiedades. Construir y Objetos se encuentran abajo. En el patio, Fotos y Costos contienen los datos de referencia originales.
 
+## Interiores
+
+Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa.
+
+En Objetos, busca por nombre o filtra por estancia. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
+
+En Materiales, selecciona primero una superficie. En muros dibujados, Cara A y Cara B corresponden a los dos lados según el sentido del trazo. En muebles se puede elegir una parte por material de origen. Puedes importar una textura JPG, PNG o WebP y guardar un acabado con nombre. El plano es una referencia simplificada del color. Usa 3D para comprobar el acabado.
+
+Para archivos personales usa Objetos → GLB / GLTF. Elige un GLB integrado o el GLTF junto con sus archivos BIN e imágenes en la misma selección. Usa modelos estáticos sin compresión especial. El botón superior Importar acepta JSON de proyectos Trazo.
+
 ## Validación
 
 ```sh
@@ -29,7 +39,7 @@ npm run build
 python3 -m http.server 4213 --bind 127.0.0.1 --directory dist
 ```
 
-En otra terminal, ejecutar `node docs/verify-studio.mjs`. El script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
+En otra terminal, ejecutar `node docs/verify-studio.mjs` y `node docs/verify-interiors.mjs`. El script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
 
 ## Alcance
 

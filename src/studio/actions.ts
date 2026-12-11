@@ -1,3 +1,4 @@
+import { defaultAsset } from './finishes'
 import {
   type V,
   type Piece,
@@ -54,6 +55,17 @@ export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
     const wall = p.pieces.filter((w) => w.kind === 'wall').sort((x, y) => near(x) - near(y))[0]
     if (!wall || near(wall) > 0.38) throw Error('Coloca el hueco sobre un muro dibujado.')
     next = [aperture(wall, t, a)]
+  } else if (t.startsWith('model:')) {
+    const model = t.slice(6),
+      m = defaultAsset(p.resources, model)
+    if (!m) throw Error('No se encontró el modelo.')
+    next = [
+      {
+        ...piece('asset', m.name, ...a, m.width, m.depth, m.height),
+        model,
+        sill: model === 'kitchenCabinetUpperDouble' ? 1.5 : 0,
+      },
+    ]
   } else if (t.startsWith('new:')) {
     const asset = presets[t.slice(4)]
     next = [{ ...piece('asset', asset.name, ...a, asset.width, asset.depth, asset.height), asset }]
@@ -70,7 +82,8 @@ export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
 export type EditorProps = {
   p: Project
   id: string
-  select: (s: string) => void
+  select: (s: string, multi?: boolean) => void
+  selected: string[]
   step: number
   edit: (o: Piece) => void
   warn: (message: string) => void
