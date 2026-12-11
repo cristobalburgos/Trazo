@@ -1,3 +1,4 @@
+import { localRing, ring, reshape } from './land'
 import { catalog, base, materialHint, type Media } from './finishes'
 import { useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
@@ -70,7 +71,27 @@ function Symbol({
       style={{ cursor: 'grab' }}
     >
       <title>{o.label}</title>
-      {picture ? (
+      {o.zone ? (
+        <polygon
+          points={localRing(o).join(' ')}
+          fill={fill}
+          stroke={selected ? '#1669ff' : o.zone.rim === 'wood' ? '#946945' : '#455463'}
+          strokeWidth={o.zone.rim === 'none' ? 0.022 : 0.064}
+        />
+      ) : o.light ? (
+        <g>
+          <rect
+            x={x}
+            y={y}
+            width={w}
+            height={d}
+            fill={o.light.on ? '#ffcd6f' : '#878b90'}
+            stroke="#383f4d"
+            strokeWidth=".032"
+          />
+          <circle r=".04" fill="#fff" />
+        </g>
+      ) : picture ? (
         <>
           <rect x={x} y={y} width={w} height={d} fill="transparent" />
           <image
@@ -85,7 +106,7 @@ function Symbol({
           />
           {coating && <rect x={x} y={y} width={w} height={d} fill={fill} opacity=".57" />}
         </>
-      ) : k === 'pot' ? (
+      ) : k === 'pot' || o.flora ? (
         <g transform={'scale(' + w + ')'} filter="url(#shade)">
           <Shrub n={n} />
         </g>
@@ -130,7 +151,7 @@ function Symbol({
       {(k === 'window' || o.glazing) && (
         <rect x={x} y={y * 0.6} width={w} height={d * 0.6} fill={o.color} stroke="#415161" strokeWidth=".012" />
       )}
-      {selected && (
+      {selected && !o.zone && (
         <rect
           x={x - 0.02}
           y={y - 0.02}
@@ -159,6 +180,9 @@ export function Drawing({
   grid,
   dims,
   reset,
+  points,
+  setPoints,
+  finishZone,
   mini = false,
 }: EditorProps & {
   tool: Tool
@@ -167,6 +191,9 @@ export function Drawing({
   setZoom: (n: number) => void
   grid: boolean
   dims: boolean
+  points: V[]
+  setPoints: (pts: V[]) => void
+  finishZone: () => void
   mini?: boolean
 }) {
   const ref = useRef<SVGSVGElement>(null)
@@ -215,6 +242,13 @@ export function Drawing({
       ''
     const item = p.pieces.find((a) => a.id === key)
     e.currentTarget.setPointerCapture(e.pointerId)
+    if (tool.startsWith('zona:') && e.button === 0) {
+      if (points.length >= 3 && dist(raw, points[0]) * scale < 13) finishZone()
+      else if (points.length < 96 && (!points.length || dist(pt, points.at(-1)!) > 0.005))
+        setPoints([...points, pt])
+      hover(pt)
+      return
+    }
     if (tool === 'hand' || e.button === 1) {
       drag.current = { pt: raw, pan, screen: [e.clientX, e.clientY] }
       return
@@ -239,12 +273,22 @@ export function Drawing({
     if (mini) return
     const r = drag.current,
       pt = coords(e)
+    if (tool.startsWith('zona:') && !r?.pan) {
+      hover(snapPoint(p, pt, step, true))
+      return
+    }
     if (r?.pan) {
       setPan(add(r.pan, [(e.clientX - r.screen[0]) / scale, (e.clientY - r.screen[1]) / scale]))
       return
     }
     if (r?.item && dist([e.clientX, e.clientY], r.screen) > 3) {
       const o = r.item
+      if (r.handle?.startsWith('point') && o.zone) {
+        const pts = ring(o)
+        pts[Number(r.handle.slice(5))] = snapPoint(p, pt, step)
+        preview(reshape(o, pts))
+        return
+      }
       if (r.handle) {
         const from = Math.atan2(r.pt[1] - o.z, r.pt[0] - o.x)
         const to = Math.atan2(pt[1] - o.z, pt[0] - o.x)
@@ -316,7 +360,15 @@ export function Drawing({
     url: base(f.key)?.path || p.resources[f.key]?.thumb,
   }))
   const order = (a: Piece) =>
-    a.kind === 'floor' ? 0 : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed' ? 1 : a.host ? 3 : 2
+    a.zone
+      ? -1
+      : a.kind === 'floor'
+        ? 0
+        : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed'
+          ? 1
+          : a.host
+            ? 3
+            : 2
   return (
     <svg
       className="drawing"
@@ -493,6 +545,45 @@ export function Drawing({
               </g>
             )
           })}
+        {chosen?.zone && !mini && tool === 'select' && (
+          <g data-grip-id={chosen.id}>
+            {ring(chosen).map(([x, z], i) => (
+              <circle
+                data-handle={'point' + i}
+                key={i}
+                cx={x}
+                cy={z}
+                r={7 / scale}
+                fill="white"
+                stroke="#1762f1"
+                strokeWidth={2 / scale}
+                style={{ cursor: 'grab' }}
+              />
+            ))}
+          </g>
+        )}
+        {!mini && tool.startsWith('zona:') && points.length > 0 && (
+          <g pointerEvents="none">
+            <polygon
+              points={[...points, cursor || points.at(-1)!].join(' ')}
+              fill="#2369ee26"
+              stroke="#265fdf"
+              strokeWidth={2 / scale}
+            />
+            {points.map(([x, z], i) => (
+              <circle
+                key={i}
+                cx={x}
+                cy={z}
+                r={(i ? 5 : 8) / scale}
+                fill={i ? 'white' : '#295edf'}
+                stroke="#1d59db"
+                strokeWidth={2 / scale}
+              />
+            ))}
+            {cursor && label(cursor[0], cursor[1] + 22 / scale, fmt(dist(cursor, points.at(-1)!)) + ' m')}
+          </g>
+        )}
         {chosen?.kind === 'asset' &&
           !chosen.locked &&
           !chosen.hidden &&
@@ -537,7 +628,7 @@ export function Drawing({
               </g>
             </g>
           )}
-        {p.patio && !mini && (
+        {p.patio && !mini && !p.pieces.some(o=>o.zone) && !tool.startsWith("zona:") && (
           <>
             {label(3.95, 2.11, 'Patio principal', font * 1.2, '#283640')}
             {label(3.95, 2.11 - font * 1.55, '45,11 m²', font, '#485868')}

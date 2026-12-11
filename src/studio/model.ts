@@ -1,3 +1,5 @@
+import { type GardenTool, terrain, botanical, fixture, prices } from './landSchema'
+import { validateLand } from './land'
 import { editablePatio } from './patioWalls'
 import { media, finish, fileId, defaultAsset, base, type Media, type Finish } from './finishes'
 import { z } from 'zod'
@@ -44,6 +46,9 @@ const shape = z.object({
     'lamp',
     'turf',
     'paver',
+    'plant',
+    'fixture',
+    'zone',
   ]),
   label: z.string().max(100),
   x: num,
@@ -62,6 +67,9 @@ const shape = z.object({
     })
     .optional(),
   glazing: z.enum(['slider', 'window', 'upper', 'bars']).optional(),
+  zone: terrain.optional(),
+  flora: botanical.optional(),
+  light: fixture.optional(),
   host: id.optional(),
   offset: num.optional(),
   sill: num.optional(),
@@ -98,10 +106,12 @@ export type Project = {
   pieces: Piece[]
   names: Record<string, string>
   night: boolean
+  prices?: z.infer<typeof prices>
   patio?: Patio
   updated: number
 }
 export type Tool =
+  | GardenTool
   | 'select'
   | 'hand'
   | 'measure'
@@ -214,6 +224,7 @@ export function clash(a: Piece, b: Piece) {
   )
 }
 export function normalized(p: Project): Project {
+  if (p.prices && !prices.safeParse(p.prices).success) throw Error('Revisa las cantidades y precios.')
   const byId = new Map(p.pieces.map((a) => [a.id, a]))
   if (
     byId.size !== p.pieces.length ||
@@ -221,6 +232,8 @@ export function normalized(p: Project): Project {
     p.pieces.length > 1024
   )
     throw Error('Identificadores repetidos o más de 500 piezas.')
+  if (p.pieces.filter((a) => a.light?.on).length > 10)
+    throw Error('Máximo 10 luminarias activas. Apaga otra para continuar.')
   const walls = p.pieces.filter((a) => a.kind === 'wall')
   for (const [i, a] of walls.entries()) {
     if (a.width < 0.05 || a.depth < 0.02 || a.height < 0.05) throw Error('Revisa las dimensiones del muro.')
@@ -242,6 +255,7 @@ export function normalized(p: Project): Project {
   Object.values(p.floors).forEach(validateFinish)
   Object.values(p.palette).forEach(validateFinish)
   const pieces = p.pieces.map((a) => {
+    validateLand(a)
     if (
       ![a.x, a.z, a.height, a.width, a.depth, a.rotation].every(Number.isFinite) ||
       Math.min(a.width, a.depth, a.height) < 0.001 ||
@@ -394,6 +408,7 @@ const schema = z.object({
   night: z.boolean(),
   pieces: z.array(shape).max(1024),
   names: z.record(z.string(), z.string().max(100)),
+  prices: prices.optional(),
   patio: z
     .object({
       wallVersion: z.literal(1).optional(),

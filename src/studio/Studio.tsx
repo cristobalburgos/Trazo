@@ -1,3 +1,6 @@
+import { Outside, Estimate } from './Outside'
+import { Trees } from 'lucide-react'
+import { makeZone, zones } from './land'
 import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
 import { selection, transform, duplicateSet, furnished } from './transforms'
@@ -83,6 +86,7 @@ const menus = [
   'Presupuesto del patio',
   'Eliminar muro',
   'Cambiar nombre',
+  'Cantidades y precios',
 ]
 const modes: Mode[] = ['2D', '3D', 'Dividida']
 export function Studio() {
@@ -107,6 +111,19 @@ export function Studio() {
     [message, tell] = useState(''),
     [left, leftShow] = useState(innerWidth > 980),
     [right, rightShow] = useState(innerWidth > 800)
+  const [points, setPoints] = useState<V[]>([])
+  function finishZone() {
+    if (!tool.startsWith('zona:')) return
+    try {
+      const area = makeZone(tool.slice(5) as keyof typeof zones, points)
+      const next = normalized({ ...p, pieces: [...p.pieces, area] })
+      commit(next)
+      activate('select')
+      pick(area.id)
+    } catch (e) {
+      warn((e as Error).message)
+    }
+  }
   const history = useRef(createHistoryManager<Project>({ limit: 80 })).current
   const input = useRef<HTMLInputElement>(null),
     timer = useRef(0),
@@ -188,6 +205,7 @@ export function Studio() {
   }
   function open(next: Project) {
     history.clear()
+    setPoints([])
     select('')
     setTool('select')
     update(next)
@@ -228,9 +246,17 @@ export function Studio() {
     if (s && innerWidth <= 980 && panel === 6) leftShow(true)
   }
   function activate(t: Tool) {
+    setPoints([])
     setTool(t)
     select('')
-    if (mode === '3D' && t !== 'select' && !t.startsWith('model:') && !t.startsWith('new:')) view('2D')
+    if (
+      mode === '3D' &&
+      t !== 'select' &&
+      !t.startsWith('model:') &&
+      !t.startsWith('new:') &&
+      !/^(luz|flora):/.test(t)
+    )
+      view('2D')
     if (t.startsWith('model:') && innerWidth > 800) rightShow(true)
     if (innerWidth <= 980) leftShow(false)
     if (innerWidth <= 800) rightShow(false)
@@ -243,6 +269,7 @@ export function Studio() {
     try {
       const next = insert(p, t, a, b, h, d)
       commit(next)
+      setPoints([])
       setTool('select')
       pick(t === 'room' ? '' : next.pieces.at(-1)!.id)
       if (h !== undefined || !p.pieces.length) recenter()
@@ -315,6 +342,14 @@ export function Studio() {
         return
       }
       if (dialog !== -1 || /INPUT|TEXTAREA|SELECT/.test((e.target as Element).tagName)) return
+      if (tool.startsWith('zona:') && dialog === -1) {
+        if (e.key === 'Enter') finishZone()
+        if (e.key === 'Backspace') {
+          e.preventDefault()
+          setPoints(points.slice(0, -1))
+        }
+        return
+      }
       const ctrl = e.ctrlKey || e.metaKey,
         key = e.key.toLowerCase()
       if (ctrl && ['s', 'z', 'y', 'd'].includes(key)) {
@@ -373,7 +408,7 @@ export function Studio() {
         <small>{title}</small>
       </>,
       () => {
-        if (n > 2 && n !== 6) modal(n)
+        if (n > 2 && n !== 6 && n !== 9) modal(n)
         else {
           leftShow(!left || n !== panel)
           if (innerWidth < 980) rightShow(false)
@@ -388,8 +423,9 @@ export function Studio() {
     ['Sala y comedor', '6 × 4 m · 12 objetos editables', furnished],
     ['Patio residencial', '7,90 × 5,71 m · Proyecto original', patioProject],
   ] as const
-  const hint =
-    tool === 'select'
+  const hint = tool.startsWith('zona:')
+    ? 'Marca esquinas · Intro para cerrar · Esc para cancelar'
+    : tool === 'select'
       ? id
         ? 'Arrastra para mover · Flechas para ajustar'
         : 'Selecciona una pieza o arrastra el plano'
@@ -471,21 +507,31 @@ export function Studio() {
         <nav className="rail">
           {rail(0, 'Construir', <Blocks />)}
           {rail(1, 'Objetos', <Armchair />)}
+          {rail(9, 'Exteriores', <Trees />)}
           {rail(6, 'Materiales', <PaintBucket />)}
           {rail(2, 'Elementos', <Layers />)}
           {p.patio && (
             <>
               <hr />
               {rail(4, 'Fotos', <Camera />)}
-              {rail(5, 'Costos', <Calculator />)}
             </>
           )}
+          {rail(8, 'Costos', <Calculator />)}
           <div style={{ flex: 1 }} />
           {rail(3, 'Ayuda', <CircleHelp />)}
         </nav>
         {left && (
           <aside className="library side">
-            {panel === 1 ? (
+            {panel === 9 ? (
+              <Outside
+                save={commit}
+                p={p}
+                tool={tool}
+                activate={activate}
+                close={() => leftShow(false)}
+                costs={() => modal(8)}
+              />
+            ) : panel === 1 ? (
               <Objects
                 p={p}
                 warn={warn}
@@ -534,6 +580,9 @@ export function Studio() {
               zoom={mini2 ? 1 : zoom}
               setZoom={setZoom}
               grid={grid}
+              points={points}
+              setPoints={setPoints}
+              finishZone={finishZone}
               dims={dims}
               mini={mini2}
             />
@@ -603,6 +652,20 @@ export function Studio() {
               <ArrowUpRight />
             </button>
           )}
+          {tool.startsWith('zona:') && (
+            <div className="float poly-actions">
+              <span>{points.length} puntos</span>
+              <button disabled={!points.length} onClick={() => setPoints(points.slice(0, -1))}>
+                Quitar
+              </button>
+              <button className="primary" disabled={points.length < 3} onClick={finishZone}>
+                Cerrar zona
+              </button>
+              <button title="Cancelar zona" onClick={() => activate('select')}>
+                <X />
+              </button>
+            </div>
+          )}
           <div className="float modes">
             {modes.map((m) => (
               <button
@@ -610,6 +673,7 @@ export function Studio() {
                 className={m === mode ? 'on' : ''}
                 onClick={() => {
                   view(m)
+                  setPoints([])
                   setTool('select')
                   if (innerWidth <= 800) rightShow(false)
                 }}
@@ -729,7 +793,7 @@ export function Studio() {
           }}
         >
           <section
-            className={'modal ' + ([4, 5].includes(dialog) ? 'big' : '')}
+            className={'modal ' + ([4, 5, 8].includes(dialog) ? 'big' : '')}
             role="dialog"
             aria-label={menus[dialog]}
           >
@@ -837,6 +901,7 @@ export function Studio() {
                 onBudget={() => modal(5)}
               />
             )}
+            {dialog === 8 && <Estimate p={p} save={commit} legacy={() => modal(5)} />}
             {dialog === 5 && p.patio && (
               <Budget
                 value={p.patio.budget}

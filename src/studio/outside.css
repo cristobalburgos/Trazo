@@ -1,0 +1,168 @@
+.studio .rail {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.rail button {
+  flex-shrink: 0;
+}
+.outdoor {
+  padding: 0 14px 22px;
+}
+.outdoor h4 {
+  margin: 18px 0 9px;
+}
+.out-items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.studio .out-items button {
+  flex-direction: column;
+  background: #f5f7fa;
+  white-space: normal;
+  line-height: 1.25;
+  font-size: 12px;
+  min-height: 75px;
+  gap: 7px;
+  padding: 6px;
+  border: 1px solid transparent;
+}
+.studio .out-items button:hover,
+.studio .out-items button.on {
+  background: #edf3ff;
+  border-color: #82a5ef;
+}
+.out-items .tile-sample {
+  width: 100%;
+  height: 36px;
+  border-radius: 5px;
+  background-size: cover;
+}
+.out-items .grass,
+.out-items .turf {
+  background-image: url(/materiales/piedra-color.webp);
+  background-blend-mode: soft-light;
+}
+.out-items .lucide {
+  height: 28px;
+  width: 28px;
+  color: #43715d;
+}
+.outdoor section:last-child .lucide {
+  color: #a76521;
+}
+.vert {
+  display: grid;
+  grid-template-columns: 1fr 1fr 24px 24px;
+  align-items: end;
+  gap: 5px;
+  margin: 9px 0;
+}
+.vert label {
+  min-width: 0;
+}
+.vert button {
+  padding: 4px;
+}
+.estimate {
+  color: #39485c;
+}
+.est-head,
+.est-head form,
+.est-foot {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.est-head form {
+  gap: 2px;
+}
+.est-head input {
+  max-width: 155px;
+}
+.est-head .field2 {
+  max-width: 145px;
+  margin-top: 8px;
+}
+.est-head button {
+  border: 1px solid #dde4ed;
+}
+.est-head .primary {
+  margin-left: auto;
+}
+.est-totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 20px 0;
+}
+.est-totals div {
+  padding: 14px;
+  background: #f3f6fa;
+  border-radius: 9px;
+  color: #5b6980;
+}
+.est-totals strong {
+  display: block;
+  font-size: 19px;
+  color: #1c334f;
+  margin-top: 6px;
+}
+.est-list {
+  overflow: auto;
+}
+.est-row {
+  display: grid;
+  grid-template-columns: minmax(115px, 2fr) minmax(80px, 1fr) minmax(78px, 1fr) minmax(67px, 1fr);
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid #e7ebef;
+  padding: 7px 2px;
+  min-width: 390px;
+  overflow-wrap: anywhere;
+}
+.est-row input {
+  width: 100%;
+  max-width: 130px;
+}
+.est-row :last-child {
+  text-align: right;
+}
+.est-foot {
+  position: sticky;
+  bottom: -24px;
+  background: white;
+  justify-content: flex-end;
+  padding: 16px 4px;
+}
+.est-foot b {
+  font-size: 21px;
+  color: #205cd0;
+}
+.stage .poly-actions {
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  gap: 5px;
+  font-size: 12px;
+}
+.poly-actions span {
+  padding: 0 6px;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .studio .rail button {
+    width: 58px;
+  }
+  .est-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .est-row {
+    font-size: 12px;
+  }
+  .stage .poly-actions {
+    bottom: 63px;
+  }
+}

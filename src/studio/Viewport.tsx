@@ -1,3 +1,5 @@
+import { planting, zoneMesh, lighting } from './landMeshes'
+import { ground } from './land'
 import { library, paint, attach, disposeMesh } from './meshes'
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
@@ -22,7 +24,11 @@ export function architecture(p: Project) {
   function group(o: Piece) {
     const g = new T.Group()
     g.name = 'piece/' + o.id
-    g.position.set(o.x, o.kind === 'asset' ? (o.sill ?? 0) : 0, -o.z)
+    g.position.set(
+      o.x,
+      o.flora || o.light ? ground(p, [o.x, o.z]) + (o.sill || 0) : o.kind === 'asset' ? (o.sill ?? 0) : 0,
+      -o.z,
+    )
     g.rotation.y = -o.rotation
     root.add(g)
     return g
@@ -72,6 +78,18 @@ export function architecture(p: Project) {
     if (legacy(a) || a.hidden) continue
     const g = group(a),
       { depth: d, height: h, width: w, color: c } = a
+    if (a.zone) {
+      zoneMesh(a, g)
+      continue
+    }
+    if (a.flora) {
+      planting(a, g)
+      continue
+    }
+    if (a.light) {
+      lighting(a, g, true)
+      continue
+    }
     if (a.model) continue
     if (a.kind === 'wall') {
       for (const sign of [-1, 1]) {
@@ -371,7 +389,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     if (read().mini || e.button !== 0) return
     const start = hit(e)
     const { tool, put, step, p } = read()
-    if (tool.startsWith('model:') || tool.startsWith('new:')) {
+    if (tool.startsWith('zona:')) return
+    if (tool.startsWith('model:') || tool.startsWith('new:') || /^(flora|luz):/.test(tool)) {
       e.stopImmediatePropagation()
       const location = snapPoint(p, start, step)
       put(tool, location, location)

@@ -167,7 +167,8 @@ export function Objects({
 
 export function canPaint(a?: Piece, id = '') {
   return (
-    id.startsWith('r-') || (!!a && ['asset', 'wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind))
+    id.startsWith('r-') ||
+    (!!a && ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind))
   )
 }
 const slotNames: Record<string, string> = {
@@ -184,7 +185,11 @@ const slotNames: Record<string, string> = {
   ceramic: 'Cerámica',
 }
 // Keep incomplete digits local. Only a complete, validated entry updates the project.
-function ColorCodes({ color, commit, warn }: {
+function ColorCodes({
+  color,
+  commit,
+  warn,
+}: {
   color: string
   commit: (next: string) => void
   warn: (message: string) => void

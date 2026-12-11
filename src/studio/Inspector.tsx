@@ -1,3 +1,4 @@
+import { OutdoorFields, outdoorTitle } from './Outside'
 import { defaultAsset, catalog } from './finishes'
 import { PaintBucket } from 'lucide-react'
 import { useState } from 'react'
@@ -107,21 +108,23 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
     />
   )
   if (tool !== 'select' && tool !== 'hand' && tool !== 'measure') {
-    const block = tool === 'floor' || tool === 'room',
+    const block = tool.startsWith('zona:') || tool === 'floor' || tool === 'room',
       linear = tool === 'wall' || tool === 'beam'
     return (
       <div className="props">
         <h3>
           {tool.startsWith('model:')
             ? defaultAsset(p.resources, tool.slice(6))?.name
-            : tools.flatMap((g) => g[1]).find((x) => x[0] === tool)?.[1]}
+            : outdoorTitle(tool) || tools.flatMap((g) => g[1]).find((x) => x[0] === tool)?.[1]}
         </h3>
         <p className="note">
-          {block || linear
-            ? 'Dibuja con dos puntos en el plano o introduce las medidas aquí.'
-            : tool === 'door' || tool === 'window' || tool === 'opening'
-              ? 'Pulsa sobre el muro donde quieres abrir el hueco.'
-              : 'Pulsa en el suelo para colocar la pieza.'}
+          {tool.startsWith('zona:')
+            ? 'Marca al menos 3 puntos y pulsa Cerrar zona. También puedes insertar un rectángulo exacto.'
+            : block || linear
+              ? 'Dibuja con dos puntos en el plano o introduce las medidas aquí.'
+              : tool === 'door' || tool === 'window' || tool === 'opening'
+                ? 'Pulsa sobre el muro donde quieres abrir el hueco.'
+                : 'Pulsa en el suelo para colocar la pieza.'}
         </p>
         <div className="fields">
           {(['x', 'z', 'w', 'd', 'h', 't'] as const)
@@ -201,7 +204,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </button>
           </div>
         )}
-        {['wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind) && paintBtn}
+        {['zone', 'wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind) && paintBtn}
         {rename(a.label, (label) => patch({ label }))}
         {fixed ? (
           <p className="note">
@@ -211,10 +214,13 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
           <div className="fields">
             {field('width', wall ? 'Longitud' : 'Ancho')}
             {!a.host && field('depth', wall ? 'Espesor' : 'Fondo')}
-            {!['pot', 'table'].includes(a.kind) && field('height', a.kind === 'bed' ? 'Espesor' : 'Altura')}
-            {(a.host || a.kind === 'beam' || a.kind === 'asset') && field('sill', 'Elevación')}
+            {!['pot', 'table'].includes(a.kind) &&
+              field('height', a.kind === 'bed' || a.zone ? 'Espesor' : 'Altura')}
+            {(a.zone || a.flora || a.light || a.host || a.kind === 'beam' || a.kind === 'asset') &&
+              field('sill', 'Elevación')}
           </div>
         )}
+        <OutdoorFields a={a} edit={edit} unit={unit} />
         <h4>Posición</h4>
         <div className="fields">
           {a.host ? (
@@ -261,7 +267,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </div>
           </details>
         )}
-        {['wall', 'door', 'window', 'floor', 'column', 'beam'].includes(a.kind) && (
+        {['plant', 'fixture', 'wall', 'door', 'window', 'floor', 'column', 'beam'].includes(a.kind) && (
           <label className="row">
             Color
             <input
