@@ -8,6 +8,9 @@ export type SceneOptions = {
   originalFloor: boolean
   before: boolean
   night: boolean
+  finish:string
+  cloth:string
+  lampType:string
   lights: boolean
   pebbles: boolean
   warmWalls: boolean
@@ -516,8 +519,9 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     group.add(leaves)
   }
 
-  const tableTop = material('#8da88d', 'plaster', { roughness: 0.97 })
-  const tableFeet = material('#526b52')
+  const frameColor = options.finish==='Grafito'?'#505450':options.finish==='Arena'?'#b5a487':'#526b52'
+  const tableTop = material(options.cloth==='Terracota'?'#b85f42':options.cloth==='Lino crudo'?'#eee2c9':'#8da88d', 'plaster', { roughness: 0.97 })
+  const tableFeet = material(frameColor)
   let potIndex = 0
   for (const item of items) {
     const entity = new THREE.Group()
@@ -546,11 +550,12 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
       }
       cloth.computeVertexNormals()
       tableTop.side = THREE.DoubleSide
-      place(new THREE.Mesh(cloth,tableTop),0,0,0,entity)
+      if(options.cloth==='Sin mantel') { cloth.dispose(); box(item.width,.045,item.depth,0,tableHeight,0,tableFeet,entity) }
+      else place(new THREE.Mesh(cloth,tableTop),0,0,0,entity)
       for (const x of [-1, 1]) {
         for (const z of [-1, 1]) box(0.049, tableHeight, 0.049, x * (item.width / 2 - 0.093), tableHeight / 2, z * (item.depth / 2 - 0.093), tableFeet, entity)
       }
-    } else {
+    } else if(item.kind==='pot') {
       const description = `${item.id} ${item.label ?? ''}`.toLowerCase()
       const form = description.includes('cactus') ? 'cactus' : /roseta|cinta|ornamental/.test(description) ? 'rosette' : 'laurel'
       foliage(entity, Math.max(0.2, Math.min(item.width, item.depth)), potIndex++, form)
@@ -593,15 +598,17 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     world.add(weeds)
   }
 
-  if (!before && pebbles) {
+  const bed=items.find(i=>i.kind==='bed')
+  if (!before && pebbles && bed) {
+    box(bed.width,.055,bed.depth,bed.x,.025,bed.z,soil)
     const pebbleMat = material('#eeeadf', undefined, { roughness: 0.96 })
     const stoneGeo = new THREE.IcosahedronGeometry(1, 1)
     const p = randomWithSeed(77)
-    const stripWidth = 0.19
+    const stripWidth = bed.depth
     const stones = new THREE.InstancedMesh(stoneGeo, pebbleMat, 1450)
     for (let i = 0; i < stones.count; i++) {
       const size = 0.012 + p() * 0.016
-      matrix.position.set(0.15 + p() * (width - 0.3), 0.009 + p() * 0.009, depth - 0.08 - p() * stripWidth)
+      matrix.position.set(bed.x+(p()-.5)*bed.width, .059 + p() * .012, bed.z + (p()-.5)*stripWidth)
       matrix.rotation.set(p() * 4, p() * 4, p() * 4)
       matrix.scale.set(size * (1 + p() * 0.49), size * 0.53, size * 0.84)
       matrix.updateMatrix()
@@ -612,10 +619,17 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     world.add(stones)
   }
   if (!before && lights) {
-    for (const x of [1.1, width / 2, width - 1.1]) {
-      box(0.07, 0.14, 0.06, x, 0.072, depth - 0.12, metal)
-      box(0.044, 0.036, 0.047, x, 0.142, depth - 0.12, glow)
-      if (night) lampLight(world, x, 0.27, depth - 0.33, 7)
+    for (const {x,z} of items.filter(i=>i.kind==='lamp')) {
+      const h=options.lampType==='Aplique'?1.45:options.lampType==='Baliza'?.48:.16
+      box(0.09, options.lampType==='Aplique'?.18:h, 0.09, x, options.lampType==='Aplique'?h-.09:h/2, z, metal)
+      box(0.044, 0.036, 0.047, x, h, z, glow)
+      if (night && options.lampType==='Estaca') {
+        const spot=new THREE.SpotLight('#ffce91',45,5,.56,.65,2)
+        spot.position.set(x,h+.07,z)
+        const dx=x-width/2, dz=z-depth/2
+        spot.target.position.set(x+dx*.22,1.15,z+dz*.24)
+        world.add(spot,spot.target)
+      } else if (night) lampLight(world, Math.max(.23,Math.min(width-.23,x)), h+.09, Math.min(depth-.22,z), 16)
     }
   }
 

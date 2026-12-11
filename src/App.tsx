@@ -39,7 +39,7 @@ function defaults() {
   return {
     geometry: { ...defaultGeometry }, budget: createBudget(), proposal: 'A' as Proposal,
     count: patioConfig.pavers.count, gap: patioConfig.pavers.gap, snap: .1, moves: {} as Moves,
-    night: false, lights: false, pebbles: false, warmWalls: false, whitePillars: false, table: true, pots: true, before: false,
+    finish:'Verde original', cloth:'Original', lampType:'Estaca', entry:'Distribución', night: false, lights: false, pebbles: false, warmWalls: false, whitePillars: false, table: true, pots: true, before: false,
   }
 }
 
@@ -61,6 +61,9 @@ function readSettings(input: unknown): Settings {
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z)
       ? [[id, { x: within(x, -10, 20, 0), z: within(z, -15, 15, 0) }]] : []
   }))
+  for (const [key, values] of Object.entries({finish:['Verde original','Grafito','Arena'], cloth:['Original','Sin mantel','Lino crudo','Terracota'], lampType:['Estaca','Baliza','Aplique'],entry:['Distribución','Césped','Hormipisos']})) {
+    if (values.includes(String(raw[key]))) base[key as 'finish'|'cloth'|'lampType'|'entry'] = String(raw[key])
+  }
   if (raw.budget) base.budget = parseBudgetState(raw.budget)
   return base
 }
@@ -83,12 +86,29 @@ export function App() {
   const { before, proposal, geometry, count, gap, moves, night, lights, pebbles, warmWalls, whitePillars, table, pots, snap } = settings
   const layout = before || !floorStudy ? 'actual' : proposal
   const items = useMemo(() => getLayout(layout, geometry, count, gap)
+    .concat(floorStudy && !before ? [
+      ...(pebbles ? [{id:'garden',kind:'bed' as const,label:'Jardinera de piedra blanca',x:3.8,z:5.22,width:2.25,depth:.78}] : []),
+      ...(lights ? [1,2,3].map((n):Item=>({id:'light-'+n,kind:'lamp',label:'Luz '+n,x:1.25+(n-1)*2.6,z:5.12,width:.24,depth:.24})) : [])
+    ] : [])
+    .map(item => {
+      if (floorStudy && !before && settings.entry==='Césped' && item.id==='turf-main') return {...item,x:Math.min(7.9-item.width/2,geometry.doorX),z:item.depth/2+.12}
+      if (floorStudy && !before && settings.entry==='Hormipisos' && ['paver-1','paver-2','paver-3','paver-4'].includes(item.id)) {
+        const n=Number(item.id.slice(6))-1
+        return {...item,x:geometry.doorX+(n%2-.5)*.62,z:.29+Math.floor(n/2)*.32,rotation:0}
+      }
+      return item
+    })
     .filter(item => (before || table || item.kind !== 'table') && (before || pots || item.kind !== 'pot'))
-    .map(item => floorStudy && !before && moves[`${proposal}/${item.id}`] ? { ...item, ...moves[`${proposal}/${item.id}`] } : item),
-  [layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal])
+    .map(item => floorStudy && !before && moves[`${proposal}/${item.id}`] ? { ...item, ...moves[`${proposal}/${item.id}`] } : item)
+    .map(item => {
+      if(item.kind!=='lamp' || settings.lampType!=='Aplique') return item
+      const nearest=Math.min(item.x,7.9-item.x,5.71-item.z)
+      return nearest===item.x ? {...item,x:.08} : nearest===7.9-item.x ? {...item,x:7.82} : {...item,z:5.63}
+    }),
+  [layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal, lights, pebbles, settings.entry, settings.lampType])
   const issues = useMemo(() => before || !floorStudy ? [] : getIssues(items, geometry), [items, geometry, before, floorStudy])
-  const options = useMemo(() => ({ geometry, items, before, night, originalFloor: !floorStudy || before, lights: lights && !before && floorStudy, pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
-    [geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
+  const options = useMemo(() => ({ geometry, items, finish:before?'Verde original':settings.finish, cloth:before?'Original':settings.cloth, lampType:settings.lampType, before, night, originalFloor: !floorStudy || before, lights: lights && !before && floorStudy, pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
+    [settings.finish, settings.cloth, settings.lampType, geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
   const turfArea = items.filter(item => item.kind === 'turf').reduce((sum, item) => sum + item.width * item.depth, 0)
 
   useEffect(() => {
@@ -104,6 +124,16 @@ export function App() {
     setSettings(current => ({ ...current, moves: { ...current.moves, [`${current.proposal}/${id}`]: { x, z } } }))
   }
 
+  function editLayout() {
+    patch('before',false); setTab('visual'); setMode('plan'); setFloorStudy(true)
+  }
+  function setEntry(entry:string) {
+    setSettings(current=>{
+      const moves={...current.moves}
+      for(const id of ['turf-main','paver-1','paver-2','paver-3','paver-4']) delete moves[current.proposal+'/'+id]
+      return {...current,entry,moves,count:entry==='Hormipisos'?Math.max(4,current.count):current.count}
+    })
+  }
   function clearPositions() {
     patch('moves', Object.fromEntries(Object.entries(moves).filter(([id]) => !id.startsWith(`${proposal}/`))))
   }
@@ -161,9 +191,10 @@ export function App() {
       </section>
       {message && <p className="status" role="status">{message}<button aria-label="Cerrar mensaje" onClick={() => setMessage('')}>×</button></p>}
 
+      {tab === 'tour' && <button className='btn' onClick={editLayout}>Mover elementos y probar luces</button>}
       {tab === 'tour' && <PhotoTour onModel={() => { setTab('visual'); setMode('3d'); setFloorStudy(false); setCamera('back'); setReset(n => n + 1) }} onBudget={() => setTab('budget')} />}
       {tab === 'visual' && <>
-        <div className="stage-select" aria-label="Etapa del proyecto">
+        <div className="stage-select" aria-label="Etapa del proyecto"><button className="btn" onClick={editLayout}>Mover elementos</button>
           <button className="btn" aria-pressed={!floorStudy} onClick={() => setFloorStudy(false)}>Primero · Paredes y maceteros</button>
           <button className="btn" aria-pressed={floorStudy} onClick={() => setFloorStudy(true)}>Después · Estudio del piso</button>
         </div>
@@ -193,6 +224,16 @@ export function App() {
           </section>
 
           <aside className="sidebar" aria-label="Opciones del diseño">
+            {floorStudy && !before && <section className="panel options-panel"><h2>Diseña tu patio</h2>
+              <p>Arrastra en el plano. Coloca las macetas dentro de la jardinera para agrupar las plantas.</p>
+              <button className="btn" onClick={()=>{setMode('3d');patch('night',true);setCamera('door');setReset(n=>n+1)}}>Ver desde la puerta de noche</button>
+              <label className="field">Mesa<select value={table?settings.finish:'Retirada'} onChange={e=>setSettings(s=>({...s,table:e.target.value!=='Retirada',finish:e.target.value==='Retirada'?s.finish:e.target.value}))}>{['Verde original','Grafito','Arena','Retirada'].map(v=><option key={v}>{v}</option>)}</select></label>
+              <label className="field">Mantel<select disabled={!table} value={settings.cloth} onChange={e=>patch('cloth',e.target.value)}>{['Original','Sin mantel','Lino crudo','Terracota'].map(v=><option key={v}>{v}</option>)}</select></label>
+              <label><input type="checkbox" checked={pebbles} onChange={e=>patch('pebbles',e.target.checked)}/> Jardinera de piedra blanca</label>
+              <label className="field">Iluminación<select value={lights?settings.lampType:'Apagada'} onChange={e=>setSettings(s=>({...s,lights:e.target.value!=='Apagada',lampType:e.target.value==='Apagada'?s.lampType:e.target.value}))}>{['Apagada','Estaca','Baliza','Aplique'].map(v=><option key={v}>{v}</option>)}</select></label>
+              <p>Arrastra cada luz. Los apliques se fijan al muro más cercano.</p>
+              <label className="field">Salida de la corredera<select value={settings.entry} onChange={e=>setEntry(e.target.value)}>{['Distribución','Césped','Hormipisos'].map(v=><option key={v}>{v}</option>)}</select></label>
+            </section>}
             <section className="panel options-panel">
               <h2>{floorStudy ? 'Distribución futura' : 'Paredes y maceteros'}</h2>
               <div className="segmented comparer" aria-label="Comparar estados">

@@ -6,7 +6,7 @@ export type LayoutKey = 'actual' | 'A' | 'B' | 'C'
 
 export type Item = {
   id: string
-  kind: 'turf' | 'paver' | 'pot' | 'table'
+  kind: 'turf' | 'paver' | 'pot' | 'table' | 'bed' | 'lamp'
   x: number
   z: number
   width: number
@@ -296,6 +296,7 @@ function isFurniture(item: Item): boolean {
 
 function canShareFootprint(first: Item, second: Item): boolean {
   // La mesa y las macetas sí pueden apoyarse sobre el césped existente.
+  if ((first.kind === 'bed' && ['pot','lamp'].includes(second.kind)) || (second.kind === 'bed' && ['pot','lamp'].includes(first.kind))) return true
   return first.kind === 'turf' && isFurniture(second) || second.kind === 'turf' && isFurniture(first)
 }
 

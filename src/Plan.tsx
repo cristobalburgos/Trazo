@@ -4,8 +4,8 @@ import { getAccessZones, patioConfig } from './model'
 import type { Geometry, Item } from './model'
 
 const { width, depth } = patioConfig.patio
-const fills = { turf: '#6f8956', paver: '#bcbab1', pot: '#526453', table: '#436b60' }
-const labels = { turf: 'Césped', paver: 'Loseta', pot: 'Maceta', table: 'Mesa' }
+const fills = { bed:'#e6dec9', lamp:'#d99827', turf: '#6f8956', paver: '#bcbab1', pot: '#526453', table: '#436b60' }
+const labels = { bed:'Jardinera', lamp:'Luz', turf: 'Césped', paver: 'Loseta', pot: 'Maceta', table: 'Mesa' }
 
 type Props = {
   geometry: Geometry
@@ -82,7 +82,7 @@ export function Plan({ geometry, items, snap, editable, onMove }: Props) {
         <text x={width + .72} y={depth / 2} transform={`rotate(90 ${width + .72} ${depth / 2})`}>5,71 m</text>
       </g>
       {getAccessZones(geometry).map(zone => <rect key={zone.id} x={zone.x - zone.width / 2} y={zone.z - zone.depth / 2} width={zone.width} height={zone.depth} fill="url(#patio-access-hatch)" stroke="#9b7844" strokeWidth=".022" strokeDasharray=".08 .06"><title>{zone.label}</title></rect>)}
-      {items.map(item => {
+      {[...items].sort((a,b)=>Number(b.kind==='bed')-Number(a.kind==='bed')).map(item => {
         const name = item.label || labels[item.kind]
         return <g key={item.id} role={editable ? 'button' : undefined} tabIndex={editable ? 0 : undefined} aria-label={name}
           className={`plan-item ${editable ? 'editable' : ''}`} transform={`translate(${item.x} ${item.z}) rotate(${(item.rotation || 0) * 180 / Math.PI})`}
@@ -93,7 +93,7 @@ export function Plan({ geometry, items, snap, editable, onMove }: Props) {
         </g>
       })}
     </svg>
-    <div className="plan-legend"><span><i style={{background: fills.turf}}/>Césped</span><span><i style={{background: fills.paver}}/>Losetas</span><span><i style={{background: fills.pot}}/>Macetas</span><span><i className="hatch"/>Accesos y registros</span>
+    <div className="plan-legend"><span><i style={{background: fills.turf}}/>Césped</span><span><i style={{background: fills.paver}}/>Losetas</span><span><i style={{background: fills.pot}}/>Macetas</span><span><i style={{background:fills.bed}}/>Jardinera</span><span><i style={{background:fills.lamp}}/>Luces</span><span><i className="hatch"/>Accesos y registros</span>
       {active && <b>{active.label || labels[active.kind]} · {active.x.toLocaleString('es', {maximumFractionDigits: 2})}, {active.z.toLocaleString('es', {maximumFractionDigits: 2})} m</b>}
     </div>
   </div>
