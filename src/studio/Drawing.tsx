@@ -1,7 +1,7 @@
 import { catalog, base, materialHint, type Media } from './finishes'
 import { useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
-import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle, patio } from './model'
+import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle } from './model'
 import { add, sub, dist } from './vendor/geometry'
 
 function Shrub({ n }: { n: number }) {
@@ -416,12 +416,6 @@ export function Drawing({
                 {label(3.98, -0.46, 'Fachada de la vivienda', font * 0.93, '#7c8694')}
                 {label(g.leftPassageWidth / 2, -0.43, '↓', font * 1.45)}
                 {label(7.9 - g.rightPassageWidth / 2, -0.43, '↓', font * 1.45)}
-                {dims && (
-                  <>
-                    {!chosen?.patioWall && dim(0, 6.28, patio.width)}
-                    {!chosen?.patioWall && dim(-0.59, 0, patio.depth, 90)}
-                  </>
-                )}
               </>
             )}
           </>
@@ -429,7 +423,7 @@ export function Drawing({
         {p.pieces
           .filter((o) => o.kind === 'wall')
           .flatMap((a) =>
-            ends(a).map(([x, y], i) => (
+            ends(ghost?.id === a.id ? ghost : a).map(([x, y], i) => (
               <rect
                 key={a.id + i}
                 x={x - a.depth / 2}
@@ -478,7 +472,7 @@ export function Drawing({
             return (
               <g key={o.id}>
                 <Symbol pw={g?.pillarWidth} o={o} n={n} selected={selected.includes(o.id)} files={p.resources} />
-                {!mini && dims && ((o.kind === 'wall' && !o.patioWall) || o.kind === 'floor' || o.id === id) && (
+                {!mini && dims && (o.id === id || (!g && (o.kind === 'wall' || o.kind === 'floor'))) && (
                   <g transform={'translate(' + o.x + ' ' + o.z + ') rotate(' + angle(o) + ')'}>
                     {dim(
                       -o.width / 2,

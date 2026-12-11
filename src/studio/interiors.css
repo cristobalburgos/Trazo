@@ -251,3 +251,15 @@
 .studio .toast {
   pointer-events: none;
 }
+.studio .color-codes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(79px, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.studio .color-codes input {
+  min-width: 0;
+  padding-inline: 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

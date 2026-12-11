@@ -2,6 +2,10 @@
 
 11 de diciembre de 2026. Fase 1 conservada en git c6e33c3. El patio sigue siendo el primer ejemplo y conserva su levantamiento, fotos, presupuesto y acabados. No se activaron alternativas de piso. La plantilla Sala y comedor crea un proyecto independiente en el mismo editor.
 
+## Corrección de la fase 2 · color y cotas
+
+Materiales mantiene el selector de color al cambiar el valor. Se puede completar cada canal RGB de 0 a 255 o escribir seis dígitos HEX con o sin #. Intro, Tab o salir del campo confirma el cambio. Esc cancela la edición en curso. En el patio, Cotas muestra medidas de la pieza seleccionada y se omiten las líneas de referencia fijas. Las cotas de otros proyectos siguen funcionando como antes.
+
 ## Corrección de la fase 2 · muros del patio
 
 La envolvente y los vanos originales se convierten al abrir un patio anterior. La plantilla sin cambios aporta ocho muros y cinco vanos. Los tramos de distinto alto se editan por separado. El selector Muros del patio permite llegar a los elementos que tapa la cámara, incluidas las dos ventanas altas. Cuando un muro anterior dibujado por el usuario cubre un tramo, se conserva y se señala en el selector. Las dimensiones de referencia siguen siendo provisionales. La prueba de navegador usa un documento de ejemplo local con un lateral dibujado en sentido inverso.
@@ -23,7 +27,7 @@ La envolvente y los vanos originales se convierten al abrir un patio anterior. L
 
 ## Validación
 
-- npm run build y npm test, 33 pruebas en cuatro suites. Geometría, migraciones, inventario, grupos, caras de muro, filtros de importación y recuperación.
+- npm run build y npm test, 36 pruebas en cuatro suites. Geometría, migraciones, inventario, grupos, caras de muro, filtros de importación y recuperación.
 - Chromium Linux con renderizado por software, escritorio 1360 × 820 y móvil simulado 390 × 844. docs/verify-studio.mjs recorre el patio, diseño, inspector, deshacer, rehacer, JSON y recarga. docs/verify-interiors.mjs recorre catálogo, colocación y movimiento 3D, cambios de tamaño, visibilidad, material, grupos, importación de GLB, GLTF con BIN, WebP y JSON. Sin errores de consola en esas pruebas. No se probó hardware móvil físico, Safari ni Edge.
 - 43 modelos y 11 mapas verificados contra hashes Git de OpenPlan3D. Generación de 86 miniaturas y revisión de las vistas del ejemplo de interiores. No es una auditoría de todos los archivos GLTF posibles.
 

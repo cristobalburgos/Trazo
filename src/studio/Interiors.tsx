@@ -183,6 +183,59 @@ const slotNames: Record<string, string> = {
   glass: 'Cristal',
   ceramic: 'Cerámica',
 }
+// Keep incomplete digits local. Only a complete, validated entry updates the project.
+function ColorCodes({ color, commit, warn }: {
+  color: string
+  commit: (next: string) => void
+  warn: (message: string) => void
+}) {
+  const [draft, setDraft] = useState<{ field: number; text: string }>()
+  return (
+    <div className="color-codes">
+      {['HEX', 'R', 'G', 'B'].map((label, i) => {
+        const index = i * 2 - 1
+        const value = i === 0 ? color.toUpperCase() : String(parseInt(color.slice(index, index + 2), 16))
+        return (
+          <label key={label}>
+            {label}
+            <input
+              type="text"
+              inputMode={i ? 'numeric' : 'text'}
+              aria-label={['Código HEX', 'Rojo', 'Verde', 'Azul'][i]}
+              autoComplete="off"
+              spellCheck={false}
+              value={draft?.field === i ? draft.text : value}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => setDraft({ field: i, text: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setDraft(undefined)
+                  e.currentTarget.select()
+                }
+              }}
+              onBlur={() => {
+                if (draft?.field !== i) return
+                const v = draft.text.trim()
+                setDraft(undefined)
+                if (i ? !/^\d{1,3}$/.test(v) || Number(v) > 255 : !/^#?[a-f0-9]{6}$/i.test(v)) {
+                  warn(i ? 'Usa un número entero de 0 a 255.' : 'Escribe seis dígitos HEX, por ejemplo #E3E2DD.')
+                  return
+                }
+                const next = i
+                  ? color.slice(0, index) + Number(v).toString(16).padStart(2, '0') + color.slice(index + 2)
+                  : '#' + v.replace(/^#/, '').toLowerCase()
+                if (next !== color.toLowerCase()) commit(next)
+              }}
+            />
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
 export function Materials({ p, id, save, warn, close }: { id: string } & Common) {
   const a = p.pieces.find((o) => o.id === id),
     room = id.startsWith('r-')
@@ -309,12 +362,12 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
                 Color
                 <input
                   type="color"
-                  key={current.color}
-                  defaultValue={current.color}
+                  value={current.color}
                   onChange={(e) => apply({ ...current, color: e.target.value })}
                 />
               </label>
               {field('rough', 'Rugosidad', 0, 1)}
+              <ColorCodes color={current.color} commit={(color) => apply({ ...current, color })} warn={warn} />
               {field('metal', 'Metalizado', 0, 1)}
               {field('scale', 'Escala (m)', 0.02, 50)}
               {field('rotation', 'Giro (°)', -360, 360)}

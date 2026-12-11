@@ -205,9 +205,11 @@ export function Studio() {
     magnify(Math.max(0.08, Math.min(7, v)))
   }
   function travel(back: boolean) {
-    const next = back ? history.undo(p) : history.redo(p)
+    const next: Project | null = back ? history.undo(p) : history.redo(p)
     if (next) {
-      select('')
+      // Keep the material controls mounted when undoing a finish on an existing object.
+      const keepMaterial = panel === 6 && selected.length === 1 && next.pieces.some((o) => o.id === id)
+      if (!keepMaterial) select('')
       update(next)
     }
   }
