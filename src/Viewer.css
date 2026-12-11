@@ -1,0 +1,181 @@
+.patio-viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  background: #d7e1e0;
+}
+
+.patio-viewer-canvas,
+.patio-viewer-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.patio-viewer-canvas canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.patio-viewer-canvas[aria-hidden='true'] {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.patio-viewer.is-unavailable {
+  height: auto;
+}
+
+.patio-viewer:has(.patio-viewer-pad) canvas {
+  cursor: crosshair;
+}
+
+.patio-viewer-canvas canvas:active {
+  cursor: grabbing;
+}
+
+.patio-viewer-canvas canvas:focus-visible {
+  outline: 2px solid #f2ddac;
+  outline-offset: -3px;
+}
+
+.patio-viewer-tools {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: calc(100% - 24px);
+  color: #f5f5ed;
+  pointer-events: none;
+}
+
+.patio-viewer-modes {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #ffffff32;
+  border-radius: 10px;
+  background: #242c28ea;
+  pointer-events: auto;
+}
+
+.patio-viewer-modes button,
+.patio-viewer-pad button,
+.patio-viewer-error button {
+  color: #f5f5ed;
+  font: inherit;
+  cursor: pointer;
+}
+
+.patio-viewer-modes button {
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: .76rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.patio-viewer-modes button[aria-pressed='true'] {
+  color: #24372c;
+  background: #dce8d7;
+}
+
+.patio-viewer-instruction {
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: .75rem;
+  background: #242c28da;
+}
+
+.patio-viewer-pad {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 4px;
+}
+
+.patio-viewer-pad button {
+  border: 1px solid #ffffff54;
+  border-radius: 9px;
+  background: #242c28e5;
+  touch-action: none;
+  user-select: none;
+  font-size: 1.18rem;
+}
+
+.patio-viewer-pad button:active {
+  color: #24372c;
+  background: #dce8d7;
+}
+
+.patio-viewer-pad [data-action='forward'] {
+  grid-column: 2;
+}
+
+.patio-viewer-pad [data-action='turnLeft'] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.patio-viewer-pad [data-action='back'] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.patio-viewer-pad [data-action='turnRight'] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.patio-viewer-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 128px;
+  padding: 20px;
+  background: #e5ebe2;
+  color: #293b30;
+  text-align: center;
+}
+
+.patio-viewer-error p {
+  margin: 0;
+}
+
+.patio-viewer-error button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #293b30;
+}
+
+@media (max-width: 620px) {
+  .patio-viewer-tools {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .patio-viewer-modes button {
+    min-height: 44px;
+  }
+
+  .patio-viewer-desktop {
+    display: none;
+  }
+}

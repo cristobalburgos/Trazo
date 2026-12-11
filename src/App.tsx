@@ -1,0 +1,274 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import {
+  ArrowUpRight, Box, CircleHelp, ClipboardList, Download, Footprints, Grid2X2,
+  Layers3, Leaf, Lightbulb, Map, Camera, Moon, RotateCcw, Ruler, SlidersHorizontal, Sun, Upload,
+} from 'lucide-react'
+import { Budget } from './Budget'
+import { createBudget, parseBudgetState } from './budget-data'
+import { defaultGeometry, geometryFields, getIssues, getLayout, getPaverRuns, patioConfig, PAVER_COUNT_MAX } from './model'
+import type { Geometry, Item } from './model'
+import { PhotoTour } from './PhotoTour'
+import { Plan } from './Plan'
+import type { CameraKey } from './Viewer'
+
+const Viewer = lazy(() => import('./Viewer').then(module => ({ default: module.Viewer })))
+const storeKey = 'patio-codex.v1'
+const proposals = {
+  A: { name: 'Césped entero', desc: 'Conserva las piezas enteras. Prioriza el recorrido hacia la lavandería.' },
+  B: { name: 'Dos cuadrados', desc: 'Dos cuadrados de 2,11 × 2,11 m con un recorrido en L.' },
+  C: { name: 'Verde asimétrico', desc: 'Recompone el mismo césped en recortes para diferenciar la zona social y el borde verde.' },
+} as const
+type Proposal = keyof typeof proposals
+type Position = { x: number; z: number }
+type Moves = Record<string, Position>
+type Settings = ReturnType<typeof defaults>
+type Tab = 'tour' | 'visual' | 'budget' | 'geometry'
+const cameras: [CameraKey, string][] = [
+  ['aerial', 'Aérea'], ['door', 'Desde puerta'], ['back', 'Desde fondo'],
+  ['left', 'Pasillo izq.'], ['right', 'Pasillo der.'], ['laundry', 'Lavandería'],
+]
+const formats = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 3 })
+const number = (value: number) => formats.format(value)
+const within = (value: unknown, min: number, max: number, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+
+function defaults() {
+  return {
+    geometry: { ...defaultGeometry }, budget: createBudget(), proposal: 'A' as Proposal,
+    count: patioConfig.pavers.count, gap: patioConfig.pavers.gap, snap: .1, moves: {} as Moves,
+    night: false, lights: false, pebbles: false, warmWalls: false, whitePillars: false, table: true, pots: true, before: false,
+  }
+}
+
+function readSettings(input: unknown): Settings {
+  const raw = record(input)
+  const base = defaults()
+  const geometry = record(raw.geometry)
+  base.geometry = Object.fromEntries(geometryFields.map(({ key, min, max }) =>
+    [key, within(geometry[key], min, max, defaultGeometry[key])])) as Geometry
+  if (raw.proposal === 'A' || raw.proposal === 'B' || raw.proposal === 'C') base.proposal = raw.proposal
+  base.count = Math.round(within(raw.count, 0, PAVER_COUNT_MAX, base.count))
+  base.gap = within(raw.gap, 0, .6, base.gap)
+  base.snap = [.05, .1, .25, .5].includes(Number(raw.snap)) ? Number(raw.snap) : base.snap
+  for (const key of ['night', 'lights', 'pebbles', 'warmWalls', 'whitePillars', 'table', 'pots', 'before'] as const) {
+    if (typeof raw[key] === 'boolean') base[key] = raw[key]
+  }
+  base.moves = Object.fromEntries(Object.entries(record(raw.moves)).slice(0, 1000).flatMap(([id, position]) => {
+    const { x, z } = record(position)
+    return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z)
+      ? [[id, { x: within(x, -10, 20, 0), z: within(z, -15, 15, 0) }]] : []
+  }))
+  if (raw.budget) base.budget = parseBudgetState(raw.budget)
+  return base
+}
+
+function loadSettings() {
+  try { return readSettings(JSON.parse(localStorage.getItem(storeKey) || 'null')) }
+  catch { return defaults() }
+}
+
+export function App() {
+  const [settings, setSettings] = useState(loadSettings)
+  const [tab, setTab] = useState<Tab>('tour')
+  const [floorStudy, setFloorStudy] = useState(false)
+  const [mode, setMode] = useState<'3d' | 'plan'>('3d')
+  const [camera, setCamera] = useState<CameraKey>('back')
+  const [reset, setReset] = useState(0)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+  const { before, proposal, geometry, count, gap, moves, night, lights, pebbles, warmWalls, whitePillars, table, pots, snap } = settings
+  const layout = before || !floorStudy ? 'actual' : proposal
+  const items = useMemo(() => getLayout(layout, geometry, count, gap)
+    .filter(item => (before || table || item.kind !== 'table') && (before || pots || item.kind !== 'pot'))
+    .map(item => floorStudy && !before && moves[`${proposal}/${item.id}`] ? { ...item, ...moves[`${proposal}/${item.id}`] } : item),
+  [layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal])
+  const issues = useMemo(() => before || !floorStudy ? [] : getIssues(items, geometry), [items, geometry, before, floorStudy])
+  const options = useMemo(() => ({ geometry, items, before, night, originalFloor: !floorStudy || before, lights: lights && !before && floorStudy, pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
+    [geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
+  const turfArea = items.filter(item => item.kind === 'turf').reduce((sum, item) => sum + item.width * item.depth, 0)
+
+  useEffect(() => {
+    try { localStorage.setItem(storeKey, JSON.stringify(settings)) }
+    catch { setMessage('El navegador no pudo guardar los cambios. Puedes exportarlos como JSON.') }
+  }, [settings])
+
+  function patch<K extends keyof Settings>(key: K, value: Settings[K]) {
+    setSettings(current => ({ ...current, [key]: value }))
+  }
+
+  function setPosition(id: Item['id'], x: number, z: number) {
+    setSettings(current => ({ ...current, moves: { ...current.moves, [`${current.proposal}/${id}`]: { x, z } } }))
+  }
+
+  function clearPositions() {
+    patch('moves', Object.fromEntries(Object.entries(moves).filter(([id]) => !id.startsWith(`${proposal}/`))))
+  }
+
+  function exportProject() {
+    const blob = new Blob([JSON.stringify({ schemaVersion: 1, ...settings }, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'patio-proyecto.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setMessage('Proyecto exportado.')
+  }
+
+  async function importProject(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      if (file.size > 1_000_000) throw new Error('Archivo demasiado grande')
+      const data = record(JSON.parse(await file.text()))
+      if (data.schemaVersion !== 1 || !data.geometry || !data.budget) throw new Error('Formato de proyecto desconocido')
+      setSettings(readSettings(data))
+      setMessage('Proyecto importado.')
+    } catch { setMessage('No se pudo importar. Elige un JSON exportado por Patio en estudio.') }
+  }
+
+  const plan = <Plan items={items} geometry={geometry} editable={!before && floorStudy} snap={snap} onMove={setPosition} />
+  return <>
+    <header className="topbar">
+      <div className="top-inner">
+        <a className="brand" href="./" aria-label="Patio en estudio, inicio"><span className="brand-mark"><Leaf size={19} /></span>Patio en estudio</a>
+        <nav aria-label="Secciones del proyecto">
+          <button className={tab === 'tour' ? 'active' : ''} aria-current={tab === 'tour' ? 'page' : undefined} onClick={() => setTab('tour')}><Camera size={17}/> Recorrido</button>
+          <button className={tab === 'visual' ? 'active' : ''} aria-current={tab === 'visual' ? 'page' : undefined} onClick={() => setTab('visual')}><Layers3 size={17} /> Modelo 3D</button>
+          <button className={tab === 'budget' ? 'active' : ''} aria-current={tab === 'budget' ? 'page' : undefined} onClick={() => setTab('budget')}><ClipboardList size={17} /> Presupuesto</button>
+          <button className={tab === 'geometry' ? 'active' : ''} aria-current={tab === 'geometry' ? 'page' : undefined} onClick={() => setTab('geometry')}><Ruler size={17} /> Medidas</button>
+        </nav>
+      </div>
+    </header>
+
+    <main className="page">
+      <section className="intro">
+        <div>
+          <div className="location"><span /> GUAYAQUIL, ECUADOR</div>
+          <h1>{tab === 'tour' ? 'Paredes y maceteros' : tab === 'visual' ? 'Remodelación del patio' : tab === 'budget' ? 'Presupuesto del patio' : 'Medidas del modelo'}</h1>
+          <p>{tab === 'tour' ? 'Recorre el patio desde seis puntos y compara la pintura sobre las fotografías reales.' : tab === 'visual' ? 'Explora los acabados de la primera etapa a escala y a la altura de los ojos.' : tab === 'budget' ? 'Revisa los materiales, las cantidades y las cotizaciones pendientes.' : 'Ajusta la geometría provisional a medida que verifiques las cotas en sitio.'}</p>
+        </div>
+        <div className="file-actions">
+          <input ref={fileInput} type="file" accept=".json,application/json" className="sr-only" aria-label="Archivo de proyecto JSON" onChange={importProject} />
+          <button className="btn icon-only" title="Importar proyecto" aria-label="Importar proyecto" onClick={() => fileInput.current?.click()}><Upload size={17} /></button>
+          <button className="btn" aria-label="Exportar proyecto" onClick={exportProject}><Download size={17} /> Exportar<span className="export-label"> proyecto</span></button>
+        </div>
+      </section>
+      {message && <p className="status" role="status">{message}<button aria-label="Cerrar mensaje" onClick={() => setMessage('')}>×</button></p>}
+
+      {tab === 'tour' && <PhotoTour onModel={() => { setTab('visual'); setMode('3d'); setFloorStudy(false); setCamera('back'); setReset(n => n + 1) }} onBudget={() => setTab('budget')} />}
+      {tab === 'visual' && <>
+        <div className="stage-select" aria-label="Etapa del proyecto">
+          <button className="btn" aria-pressed={!floorStudy} onClick={() => setFloorStudy(false)}>Primero · Paredes y maceteros</button>
+          <button className="btn" aria-pressed={floorStudy} onClick={() => setFloorStudy(true)}>Después · Estudio del piso</button>
+        </div>
+        <div className="workspace">
+          <section className="panel visual-panel" aria-label="Vista del patio">
+            <div className="view-toolbar">
+              <div className="segmented" aria-label="Modo de visualización">
+                <button aria-pressed={mode === '3d'} onClick={() => setMode('3d')}><Box size={16} /> Vista 3D</button>
+                <button aria-pressed={mode === 'plan'} onClick={() => setMode('plan')}><Map size={16} /> Plano 2D</button>
+              </div>
+              <div className="scene-actions">
+                <button className="btn icon-only" title={night ? 'Activar modo día' : 'Activar modo noche'} aria-label={night ? 'Activar modo día' : 'Activar modo noche'} onClick={() => patch('night', !night)}>{night ? <Moon size={17} /> : <Sun size={17} />}</button>
+                <button className="btn icon-only" title="Restablecer cámara" aria-label="Restablecer cámara" onClick={() => { setCamera('aerial'); setReset(reset + 1) }}><RotateCcw size={16} /></button>
+              </div>
+            </div>
+            <div className={`drawing ${mode === 'plan' || failure ? 'drawing-plan' : ''}`}>
+              {mode === '3d' && <Suspense fallback={<p className="loading">Preparando la vista 3D…</p>}><Viewer options={options} camera={camera} reset={reset} onFailure={setFailure} /></Suspense>}
+              {(mode === 'plan' || failure) && plan}
+            </div>
+            <div className="view-footer">
+              {mode === '3d' && !failure
+                ? <div className="camera-controls" aria-label="Posición de cámara">{cameras.map(([key, label]) =>
+                    <button key={key} aria-pressed={key === camera} onClick={() => { setCamera(key); setReset(reset + 1) }}>{label}</button>)}</div>
+                : <span>{before || !floorStudy ? 'Distribución existente · cotas aproximadas' : 'Arrastra los elementos o usa las flechas al seleccionarlos.'}</span>}
+              <button className="measurement-link" onClick={() => setTab('geometry')}><Ruler size={14} /> Cotas provisionales <ArrowUpRight size={13} /></button>
+            </div>
+          </section>
+
+          <aside className="sidebar" aria-label="Opciones del diseño">
+            <section className="panel options-panel">
+              <h2>{floorStudy ? 'Distribución futura' : 'Paredes y maceteros'}</h2>
+              <div className="segmented comparer" aria-label="Comparar estados">
+                <button aria-pressed={before} onClick={() => patch('before', true)}>Antes</button>
+                <button aria-pressed={!before} onClick={() => patch('before', false)}>Después</button>
+              </div>
+              {floorStudy ? <div className="layouts">
+                {(Object.entries(proposals) as [Proposal, (typeof proposals)[Proposal]][]).map(([key, value]) =>
+                  <button className="layout-card" key={key} aria-pressed={!before && key === proposal}
+                    onClick={() => setSettings(current => ({ ...current, proposal: key, before: false }))}>
+                    <span className="layout-letter">{key}</span>
+                    <span><strong>{value.name}</strong><small>{value.desc}</small></span>
+                  </button>
+                )}
+              </div> : <p className="phase-note">Compara las paredes blancas, los pilares Búho Nocturno y los maceteros gris oscuro con el estado actual.</p>}
+            </section>
+
+            <section className="panel options-panel">
+              <h2><SlidersHorizontal size={17} /> Ajustes</h2>
+              {floorStudy && <div className="control-grid">
+                <label className="field">Losetas<input type="number" step="1" min="0" max={PAVER_COUNT_MAX} value={count} disabled={before} onChange={event => patch('count', Math.round(within(event.target.valueAsNumber, 0, PAVER_COUNT_MAX, 0)))} /></label>
+                <label className="field">Separación (cm)<input type="number" step="1" min="0" max="60" value={Math.round(gap * 100)} disabled={before} onChange={event => patch('gap', within(event.target.valueAsNumber / 100, 0, .6, 0))} /></label>
+              </div>}
+              <details>
+                <summary>Materiales y elementos</summary>
+                <div className="toggle-grid">
+                  {([['table', 'Mesa existente'], ['pots', 'Macetas'], ['pebbles', 'Borde de piedra blanca'], ['lights', 'Luces cálidas opcionales'], ['warmWalls', 'Blanco cálido'], ['whitePillars', 'Pilares blancos']] as const).map(([id, label]) =>
+                    <label key={id}><input type="checkbox" disabled={before || (!floorStudy && (id === 'pebbles' || id === 'lights'))} checked={(!floorStudy && (id === 'pebbles' || id === 'lights')) ? false : settings[id]} onChange={event => patch(id, event.target.checked)} /> {label}</label>
+                  )}
+                </div>
+              </details>
+              {floorStudy && <details>
+                <summary>Editor de planta</summary>
+                <label className="field editor-field">Ajuste de arrastre<select value={snap} onChange={event => patch('snap', Number(event.target.value))}>
+                  <option value=".05">5 cm</option><option value=".1">10 cm</option><option value=".25">25 cm</option><option value=".5">50 cm</option>
+                </select></label>
+                <button className="btn" disabled={before} onClick={clearPositions}><RotateCcw size={14} /> Restaurar posiciones</button>
+              </details>}
+              {issues.length > 0 && <details className="issues" open><summary>{issues.length} avisos de colocación</summary><ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul></details>}
+            </section>
+          </aside>
+        </div>
+        <div className="metrics" aria-label="Cantidades de referencia">
+          <div><span className="metric-icon"><Grid2X2 size={19} /></span><span><strong>{number(patioConfig.patio.area)} m²</strong><small>Patio principal</small></span></div>
+          <div><span className="metric-icon"><Leaf size={19} /></span><span><strong>{number(turfArea)} m²</strong><small>Césped sintético existente</small></span></div>
+          <div><span className="metric-icon"><Footprints size={19} /></span><span><strong>{before || !floorStudy ? 0 : count} piezas</strong><small>Losetas del diseño mostrado</small></span></div>
+          <button className="metric-link" onClick={() => setTab('budget')}><span className="metric-icon"><ClipboardList size={18} /></span><span><strong>Ver presupuesto</strong><small>Materiales y cantidades</small></span><ArrowUpRight size={15} /></button>
+        </div>
+        <details className="help">
+          <summary><CircleHelp size={17} /> Alcance y materiales</summary>
+          <p>La casa, los pasos laterales y la lavandería se reconstruyeron de forma esquemática a partir de las fotos. Los acabados digitales aproximan la grava gris azulada, el blanco de los muros y el tono Búho Nocturno de los pilares. Las luces y la franja blanca son simulaciones opcionales.</p>
+          <p><Lightbulb size={15} /> Confirma con Hormipisos la instalación de losetas aisladas. La malla permeable controla maleza y la estabilidad de la grava depende de la base.</p>
+        </details>
+      </>}
+
+      {tab === 'budget' && <Budget value={settings.budget} onChange={budget => patch('budget', budget)}
+        pavers={{ count, gap, runs: getPaverRuns(proposal, count), onCountChange: amount => patch('count', amount) }} />}
+
+      {tab === 'geometry' && <section className="panel geometry-panel">
+        <div className="geometry-header">
+          <div><h2>Patio principal · 7,90 × 5,71 m</h2><p>{number(patioConfig.patio.area)} m² de superficie de trabajo. Los pasillos se modelan aparte.</p></div>
+          <button className="btn" onClick={() => patch('geometry', { ...defaultGeometry })}><RotateCcw size={16} /> Restaurar cotas</button>
+        </div>
+        <h3>Cotas provisionales <span>(m)</span></h3>
+        <div className="geometry-grid">
+          {geometryFields.map(field => <label key={field.key} className="field">{field.label}<input type="number" inputMode="decimal" step={field.step} min={field.min} max={field.max} defaultValue={geometry[field.key]}
+            key={`${field.key}/${geometry[field.key]}`} onBlur={event => {
+              const value = within(event.target.valueAsNumber, field.min, field.max, geometry[field.key])
+              event.target.value = String(value)
+              patch('geometry', { ...geometry, [field.key]: value })
+            }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} /></label>)}
+        </div>
+        <h3>Verificación en sitio</h3>
+        <p>Prioridad de medición: pasos y registros para ajustar la circulación, seguidos por fachada y pilares. Confirma también la pendiente, el espesor de la grava y los detalles de la cubierta.</p>
+        <button className="btn" onClick={() => { setTab('visual'); setMode('plan') }}><Map size={16} /> Revisar en el plano</button>
+      </section>}
+    </main>
+  </>
+}

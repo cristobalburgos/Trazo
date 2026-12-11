@@ -1,0 +1,258 @@
+.budget-panel {
+  container-type: inline-size;
+  min-width: 0;
+  --budget-rule: color-mix(in srgb, currentColor 18%, transparent);
+  --budget-tint: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.budget-panel h2,
+.budget-panel h4 {
+  margin: 0;
+}
+
+.budget-panel p {
+  margin: 0.4rem 0 0;
+}
+
+.budget-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.budget-target {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  width: min(100%, 13rem);
+}
+
+.budget-panel input,
+.budget-panel select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--budget-rule);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.budget-panel select {
+  padding-inline-end: 0.15rem;
+}
+
+.budget-panel input:focus-visible,
+.budget-panel select:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.budget-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.budget-metrics div,
+.budget-quantities > section {
+  background: var(--budget-tint);
+  border: 1px solid var(--budget-rule);
+  border-radius: 0.65rem;
+  padding: 0.8rem;
+  min-width: 0;
+}
+
+.budget-metrics dt {
+  font-size: 0.78rem;
+}
+
+.budget-metrics dd {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1rem, 3.5cqw, 1.65rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.budget-summary {
+  font-size: 0.81rem;
+}
+
+.budget-status-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+}
+
+.budget-status-totals div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.budget-status-totals dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.budget-table-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.budget-table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-table th,
+.budget-table td {
+  padding: 0.45rem;
+  border-bottom: 1px solid var(--budget-rule);
+}
+
+.budget-table thead th {
+  font-size: 0.78rem;
+}
+
+.budget-table tbody th {
+  font-weight: 600;
+  width: 32%;
+}
+
+.budget-table th small {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: normal;
+  opacity: 0.72;
+}
+
+.budget-subtotal {
+  font-weight: 600;
+  text-align: right;
+}
+
+.budget-quantities-heading {
+  margin: 1.25rem 0 0.75rem;
+}
+
+.budget-quantities {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.budget-quantities p {
+  font-size: 0.8rem;
+}
+
+.budget-measures {
+  margin: 0.65rem 0 0;
+  font-size: 0.84rem;
+}
+
+.budget-measures div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid var(--budget-rule);
+  padding: 0.32rem 0;
+}
+
+.budget-measures dd {
+  margin: 0;
+  font-weight: 600;
+  flex: none;
+}
+
+.budget-estimate-field {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+}
+
+.budget-use-estimate {
+  margin-block: 0.3rem;
+}
+
+@container (width < 700px) {
+  .budget-quantities {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (width < 600px) {
+  .budget-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .budget-table,
+  .budget-table tbody {
+    display: block;
+  }
+
+  .budget-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--budget-rule);
+    padding: 0.8rem 0;
+  }
+
+  .budget-table th,
+  .budget-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+
+  .budget-table tbody th {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .budget-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: normal;
+    margin-bottom: 0.2rem;
+  }
+
+  .budget-subtotal {
+    text-align: left;
+  }
+}
+
+@container (width < 420px) {
+  .budget-metrics {
+    gap: 0.35rem;
+  }
+
+  .budget-metrics div {
+    padding: 0.5rem;
+  }
+
+  .budget-panel input,
+  .budget-panel select {
+    font-size: 1rem;
+  }
+}

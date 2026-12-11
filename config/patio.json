@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "units": "m",
+  "coordinateConvention": "x: izquierda a derecha mirando desde la casa hacia el fondo; z: fachada a muro de fondo; y: altura. Fachada z=0, fondo z=5.71. Alinear orientación física con fotos; no asumir nombres de pasillos.",
+  "patio": {
+    "width": 7.9,
+    "depth": 5.71,
+    "area": 45.109,
+    "status": "medidas de trabajo, no levantamiento topográfico"
+  },
+  "geometryPending": {
+    "wallHeights": null,
+    "wallThickness": null,
+    "houseWidth": null,
+    "houseHeight": null,
+    "houseDepth": null,
+    "leftPassageWidth": null,
+    "rightPassageWidth": null,
+    "leftPassageLength": null,
+    "rightPassageLength": null,
+    "doorDimensionsAndOffset": null,
+    "windowDimensionsAndOffsets": null,
+    "pillarPositionsAndSizes": null,
+    "laundryDimensions": null,
+    "drainPositionsAndSlope": null,
+    "gravelDepth": null,
+    "grayWallArea": null
+  },
+  "turf": {
+    "main": {
+      "length": 4.22,
+      "width": 2.11,
+      "area": 8.9042
+    },
+    "secondary": {
+      "length": 2.11,
+      "width": 0.68,
+      "area": 1.4348
+    },
+    "totalArea": 10.339,
+    "cutAllowed": true,
+    "cutIrreversible": true
+  },
+  "pavers": {
+    "model": "Hormipisos Español regular",
+    "length": 0.6,
+    "width": 0.3,
+    "height": 0.08,
+    "count": 12,
+    "countStatus": "propuesta, no compra confirmada",
+    "gap": 0.15,
+    "weightPerSquareMeterKg": 170,
+    "pricePerUnitUsd": null,
+    "targetPricePerUnitUsd": [
+      2,
+      3
+    ],
+    "installation": "validar con fabricante uso como pasos independientes sobre base granular"
+  },
+  "materials": {
+    "walls": {
+      "name": "Blanco puro Ferrisariato látex tipo 1",
+      "previewHex": "#F8F8F5",
+      "hexStatus": "aproximado"
+    },
+    "pillars": {
+      "name": "EZ 4382 Búho Nocturno",
+      "previewHex": "#515654",
+      "hexStatus": "aproximado"
+    },
+    "gravel": {
+      "name": "piedra chispa gris azulada fina y angular existente",
+      "previewHex": "#858E96",
+      "grainSizeMm": null
+    },
+    "pots": {
+      "name": "Evans gris oscuro sobre maceteros existentes",
+      "previewHex": "#606368",
+      "compatibility": "pendiente prueba adherencia"
+    },
+    "whitePebbles": {
+      "enabled": false,
+      "purpose": "franja ornamental opcional"
+    },
+    "lights": {
+      "enabled": false,
+      "colorTemperatureK": 2700,
+      "status": "opcional, no cotizado"
+    }
+  },
+  "budgetUsd": {
+    "target": 200,
+    "flexible": true
+  },
+  "constraints": {
+    "reuseExistingPlants": true,
+    "noDecorativeWood": true,
+    "noNewPergola": true,
+    "noContinuousConcreteFloor": true,
+    "noNewFurnitureDefault": true
+  }
+}
