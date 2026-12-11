@@ -523,8 +523,14 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   const tableTop = material(options.cloth==='Terracota'?'#b85f42':options.cloth==='Lino crudo'?'#eee2c9':'#8da88d', 'plaster', { roughness: 0.97 })
   const tableFeet = material(frameColor)
   let potIndex = 0
-  for (const item of items) {
+  const entities=new Map<string,THREE.Group>()
+  for (const source of items) {
+    const scale=source.scale??1
+    const item={...source,width:source.width/scale,depth:source.depth/scale}
     const entity = new THREE.Group()
+    entity.name="piece/"+item.id
+    entities.set(item.id,entity)
+    entity.scale.setScalar(scale)
     entity.position.set(item.x, 0, item.z)
     entity.rotation.y = item.rotation ?? 0
     world.add(entity)
@@ -600,15 +606,17 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
 
   const bed=items.find(i=>i.kind==='bed')
   if (!before && pebbles && bed) {
-    box(bed.width,.055,bed.depth,bed.x,.025,bed.z,soil)
+    const holder=entities.get(bed.id)!
+    const bedWidth=bed.width/(bed.scale??1), bedDepth=bed.depth/(bed.scale??1)
+    box(bedWidth,.055,bedDepth,0,.025,0,soil,holder)
     const pebbleMat = material('#eeeadf', undefined, { roughness: 0.96 })
     const stoneGeo = new THREE.IcosahedronGeometry(1, 1)
     const p = randomWithSeed(77)
-    const stripWidth = bed.depth
+    const stripWidth = bedDepth
     const stones = new THREE.InstancedMesh(stoneGeo, pebbleMat, 1450)
     for (let i = 0; i < stones.count; i++) {
       const size = 0.012 + p() * 0.016
-      matrix.position.set(bed.x+(p()-.5)*bed.width, .059 + p() * .012, bed.z + (p()-.5)*stripWidth)
+      matrix.position.set((p()-.5)*bedWidth, .059 + p() * .012, (p()-.5)*stripWidth)
       matrix.rotation.set(p() * 4, p() * 4, p() * 4)
       matrix.scale.set(size * (1 + p() * 0.49), size * 0.53, size * 0.84)
       matrix.updateMatrix()
@@ -616,7 +624,7 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
       stones.setColorAt(i, new THREE.Color().setRGB(0.76 + p() * 0.24, 0.76 + p() * 0.24, 0.75 + p() * 0.23))
     }
     stones.receiveShadow = true
-    world.add(stones)
+    holder.add(stones)
   }
   if (!before && lights && options.lampType === 'Guirnalda de carámbanos') {
     const wire = material('#615243')
@@ -661,17 +669,18 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
       for(const fraction of [.16,.5,.84]) lampLight(world,width*fraction,top-.25,z-.19,3.5)
     }
   } else if (!before && lights) {
-    for (const {x,z} of items.filter(i=>i.kind==='lamp')) {
+    for (const {x,z,id} of items.filter(i=>i.kind==='lamp')) {
+      const holder=entities.get(id)!
       const h=options.lampType==='Aplique'?1.45:options.lampType==='Baliza'?.48:.16
-      box(0.09, options.lampType==='Aplique'?.18:h, 0.09, x, options.lampType==='Aplique'?h-.09:h/2, z, metal)
-      box(0.044, 0.036, 0.047, x, h, z, glow)
+      box(0.09, options.lampType==='Aplique'?.18:h, 0.09, 0, options.lampType==='Aplique'?h-.09:h/2, 0, metal,holder)
+      box(0.044, 0.036, 0.047, 0, h, 0, glow,holder)
       if (night && options.lampType==='Estaca') {
         const spot=new THREE.SpotLight('#ffce91',45,5,.56,.65,2)
-        spot.position.set(x,h+.07,z)
+        spot.position.set(0,h+.07,0)
         const dx=x-width/2, dz=z-depth/2
-        spot.target.position.set(x+dx*.22,1.15,z+dz*.24)
-        world.add(spot,spot.target)
-      } else if (night) lampLight(world, Math.max(.23,Math.min(width-.23,x)), h+.09, Math.min(depth-.22,z), 16)
+        spot.target.position.set(dx*.22,1.15,dz*.24)
+        holder.add(spot,spot.target)
+      } else if (night) lampLight(holder, Math.max(.23,Math.min(width-.23,x))-x, h+.09, Math.min(depth-.22,z)-z, 16)
     }
   }
 

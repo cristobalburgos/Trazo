@@ -20,7 +20,7 @@ const proposals = {
   C: { name: 'Verde asimétrico', desc: 'Recompone el mismo césped en recortes para diferenciar la zona social y el borde verde.' },
 } as const
 type Proposal = keyof typeof proposals
-type Position = { x: number; z: number }
+type Position = { x: number; z: number; scale?: number; rotation?: number }
 type Moves = Record<string, Position>
 type Settings = ReturnType<typeof defaults>
 type Tab = 'tour' | 'visual' | 'budget' | 'geometry'
@@ -59,7 +59,7 @@ function readSettings(input: unknown): Settings {
   base.moves = Object.fromEntries(Object.entries(record(raw.moves)).slice(0, 1000).flatMap(([id, position]) => {
     const { x, z } = record(position)
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z)
-      ? [[id, { x: within(x, -10, 20, 0), z: within(z, -15, 15, 0) }]] : []
+      ? [[id, { x: within(x, -10, 20, 0), z: within(z, -15, 15, 0), scale:within(record(position).scale,.5,2,1), ...(typeof record(position).rotation==="number"?{rotation:within(record(position).rotation,-7,7,0)}:{}) }]] : []
   }))
   for (const [key, values] of Object.entries({finish:['Verde original','Grafito','Arena'], cloth:['Original','Sin mantel','Lino crudo','Terracota'], lampType:['Estaca','Baliza','Aplique','Guirnalda de carámbanos'],entry:['Distribución','Césped','Hormipisos']})) {
     if (values.includes(String(raw[key]))) base[key as 'finish'|'cloth'|'lampType'|'entry'] = String(raw[key])
@@ -84,6 +84,7 @@ export function App() {
   const [message, setMessage] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const { before, proposal, geometry, count, gap, moves, night, lights, pebbles, warmWalls, whitePillars, table, pots, snap } = settings
+  const [selection,selectItem]=useState('')
   const layout = before || !floorStudy ? 'actual' : proposal
   const items = useMemo(() => getLayout(layout, geometry, count, gap)
     .concat(floorStudy && !before ? [
@@ -100,12 +101,14 @@ export function App() {
     })
     .filter(item => (before || table || item.kind !== 'table') && (before || pots || item.kind !== 'pot'))
     .map(item => floorStudy && !before && moves[`${proposal}/${item.id}`] ? { ...item, ...moves[`${proposal}/${item.id}`] } : item)
+    .map(item => ({...item,width:item.width*(item.scale??1),depth:item.depth*(item.scale??1)}))
     .map(item => {
       if(item.kind!=='lamp' || settings.lampType!=='Aplique') return item
       const nearest=Math.min(item.x,7.9-item.x,5.71-item.z)
       return nearest===item.x ? {...item,x:.08} : nearest===7.9-item.x ? {...item,x:7.82} : {...item,z:5.63}
     }),
   [layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal, lights, pebbles, settings.entry, settings.lampType])
+  const active=items.find(i=>i.id===selection)
   const issues = useMemo(() => before || !floorStudy ? [] : getIssues(items, geometry), [items, geometry, before, floorStudy])
   const options = useMemo(() => ({ geometry, items, finish:before?'Verde original':settings.finish, cloth:before?'Original':settings.cloth, lampType:settings.lampType, before, night, originalFloor: !floorStudy || before, lights: lights && !before && (floorStudy || settings.lampType==='Guirnalda de carámbanos'), pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
     [settings.finish, settings.cloth, settings.lampType, geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
@@ -121,11 +124,16 @@ export function App() {
   }
 
   function setPosition(id: Item['id'], x: number, z: number) {
-    setSettings(current => ({ ...current, moves: { ...current.moves, [`${current.proposal}/${id}`]: { x, z } } }))
+    setSettings(current => ({ ...current, moves: { ...current.moves, [`${current.proposal}/${id}`]: { ...current.moves[`${current.proposal}/${id}`], x, z } } }))
   }
 
+  function transformItem(change:Partial<Position>) {
+    if(!active) return
+    const key=proposal+'/'+active.id
+    setSettings(s=>({...s,moves:{...s.moves,[key]:{...(s.moves[key]??{x:active.x,z:active.z}),...change}}}))
+  }
   function editLayout() {
-    patch('before',false); setTab('visual'); setMode('plan'); setFloorStudy(true)
+    patch('before',false); setTab('visual'); setMode('3d'); setCamera('aerial'); setReset(n=>n+1); setFloorStudy(true)
   }
   function setEntry(entry:string) {
     setSettings(current=>{
@@ -162,7 +170,7 @@ export function App() {
     } catch { setMessage('No se pudo importar. Elige un JSON exportado por Patio en estudio.') }
   }
 
-  const plan = <Plan garland={options.lights && settings.lampType==='Guirnalda de carámbanos'} items={items} geometry={geometry} editable={!before && floorStudy} snap={snap} onMove={setPosition} />
+  const plan = <Plan selected={selection} setSelected={selectItem} garland={options.lights && settings.lampType==='Guirnalda de carámbanos'} items={items} geometry={geometry} editable={!before && floorStudy} snap={snap} onMove={setPosition} />
   return <>
     <header className="topbar">
       <div className="top-inner">
@@ -212,9 +220,16 @@ export function App() {
               </div>
             </div>
             <div className={`drawing ${mode === 'plan' || failure ? 'drawing-plan' : ''}`}>
-              {mode === '3d' && <Suspense fallback={<p className="loading">Preparando la vista 3D…</p>}><Viewer options={options} camera={camera} reset={reset} onFailure={setFailure} /></Suspense>}
+              {mode === '3d' && <Suspense fallback={<p className="loading">Preparando la vista 3D…</p>}><Viewer editable={floorStudy && !before} selected={selection} onSelect={selectItem} onMove={setPosition} snap={snap} options={options} camera={camera} reset={reset} onFailure={setFailure} /></Suspense>}
               {(mode === 'plan' || failure) && plan}
             </div>
+            {floorStudy && !before && <div className="piece-tools">
+              <label>Pieza <select aria-label="Pieza seleccionada" value={active?.id??''} onChange={e=>selectItem(e.target.value)}><option value="">Selecciona en la vista</option>{items.map(i=><option key={i.id} value={i.id}>{i.label||i.id}</option>)}</select></label>
+              {active && <><button className="btn" disabled={(active.scale??1)<=.5} onClick={()=>transformItem({scale:Math.max(.5,Math.round(((active.scale??1)-.1)*10)/10)})}>Reducir</button>
+              <b>{Math.round((active.scale??1)*100)} %</b><button className="btn" disabled={(active.scale??1)>=2} onClick={()=>transformItem({scale:Math.min(2,Math.round(((active.scale??1)+.1)*10)/10)})}>Ampliar</button>
+              <button className="btn" onClick={()=>transformItem({rotation:((active.rotation??0)+Math.PI/4)%(2*Math.PI)})}>Girar 45°</button>
+              {([['←',-1,0],['→',1,0],['↑',0,-1],['↓',0,1]] as const).map(([arrow,x,z])=><button className="btn" key={arrow} aria-label={'Mover '+arrow} onClick={()=>setPosition(active.id,Math.max(0,Math.min(7.9,active.x+x*snap)),Math.max(-Math.max(geometry.leftPassageLength,geometry.rightPassageLength),Math.min(5.71,active.z+z*snap)))}>{arrow}</button>)}</>}
+            </div>}
             <div className="view-footer">
               {mode === '3d' && !failure
                 ? <div className="camera-controls" aria-label="Posición de cámara">{cameras.map(([key, label]) =>
@@ -226,7 +241,7 @@ export function App() {
 
           <aside className="sidebar" aria-label="Opciones del diseño">
             {floorStudy && !before && <section className="panel options-panel"><h2>Diseña tu patio</h2>
-              <p>Arrastra en el plano. Coloca las macetas dentro de la jardinera para agrupar las plantas.</p>
+              <p>Toca una pieza en 3D y arrástrala. Usa los controles bajo la vista para ajustar su tamaño y giro. Coloca las macetas dentro de la jardinera para agrupar las plantas.</p>
               <button className="btn" onClick={()=>{setMode('3d');patch('night',true);setCamera('door');setReset(n=>n+1)}}>Ver desde la puerta de noche</button>
               <label className="field">Mesa<select value={table?settings.finish:'Retirada'} onChange={e=>setSettings(s=>({...s,table:e.target.value!=='Retirada',finish:e.target.value==='Retirada'?s.finish:e.target.value}))}>{['Verde original','Grafito','Arena','Retirada'].map(v=><option key={v}>{v}</option>)}</select></label>
               <label className="field">Mantel<select disabled={!table} value={settings.cloth} onChange={e=>patch('cloth',e.target.value)}>{['Original','Sin mantel','Lino crudo','Terracota'].map(v=><option key={v}>{v}</option>)}</select></label>

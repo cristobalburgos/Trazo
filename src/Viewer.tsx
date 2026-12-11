@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
+  BoxHelper, Object3D, Plane, Raycaster, Vector2,
   ACESFilmicToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
@@ -15,7 +16,14 @@ import './Viewer.css'
 
 export type CameraKey = 'aerial' | 'door' | 'back' | 'left' | 'right' | 'laundry'
 
-interface ViewerProps {
+interface Editor {
+  editable:boolean
+  selected:string
+  snap:number
+  onSelect:(id:string)=>void
+  onMove:(id:string,x:number,z:number)=>void
+}
+interface ViewerProps extends Editor {
   options: SceneOptions
   camera: CameraKey
   reset: number
@@ -79,7 +87,7 @@ function canStand(x: number, worldZ: number, g: Geometry) {
   return false
 }
 
-function connectViewer(host: HTMLDivElement, reportFailure: (message: string) => void) {
+function connectViewer(host: HTMLDivElement, reportFailure: (message: string) => void, editor:()=>Editor) {
   const canvas = document.createElement('canvas')
   canvas.tabIndex = 0
   canvas.setAttribute('aria-label', 'Vista tridimensional interactiva del patio')
@@ -294,6 +302,67 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
     fail('El navegador perdió el contexto WebGL durante la sesión.')
   }
 
+  const ray=new Raycaster()
+  const dragPlane=new Plane(new Vector3(0,1,0),0)
+  const intersection=new Vector3()
+  const outline=new BoxHelper(new Object3D(),0xff942a)
+  outline.material.depthTest=false
+  outline.renderOrder=10
+  outline.visible=false
+  scene.add(outline)
+  let moving:{id:string;pointer:number;object:Object3D;start:Vector3;offsetX:number;offsetZ:number}|null=null
+  function highlight(id=editor().selected) {
+    const object=scene.getObjectByName('piece/'+id)
+    outline.visible=!!object && editor().editable
+    if(object && outline.visible) {object.updateWorldMatrix(true,true);outline.setFromObject(object)}
+    invalidate()
+  }
+  function aim(e:PointerEvent) {
+    const r=canvas.getBoundingClientRect()
+    ray.setFromCamera(new Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
+  }
+  function pick(e:PointerEvent) {
+    if(!editor().editable || walking || e.button!==0 || moving) return
+    aim(e)
+    const hit=ray.intersectObjects(scene.children,true).find(h=>h.object!==outline && h.object.type!=='LineSegments' && h.object.type!=='Points')
+    if(!hit) return
+    let obj:Object3D|null=hit.object
+    while(obj && !obj.name.startsWith('piece/')) obj=obj.parent
+    if(!obj) return
+    const id=obj.name.slice(6)
+    e.stopImmediatePropagation();e.preventDefault()
+    controls.enabled=false
+    canvas.setPointerCapture(e.pointerId)
+    dragPlane.constant=-hit.point.y
+    moving={id,pointer:e.pointerId,object:obj,start:obj.position.clone(),offsetX:obj.position.x-hit.point.x,offsetZ:obj.position.z+hit.point.z}
+    editor().onSelect(id);highlight(id)
+  }
+  function shift(e:PointerEvent) {
+    if(!moving || e.pointerId!==moving.pointer) return
+    e.stopImmediatePropagation();aim(e)
+    if(!ray.ray.intersectPlane(dragPlane,intersection)) return
+    const step=editor().snap
+    const snap=(n:number)=>Math.round(n/step)*step
+    const p=moving.object.position
+    p.x=Math.max(0,Math.min(width,snap(intersection.x+moving.offsetX)))
+    p.z=Math.max(-Math.max(geometry?.leftPassageLength??0,geometry?.rightPassageLength??0),Math.min(depth,snap(-intersection.z+moving.offsetZ)))
+    if(currentWorld?.lampType==='Aplique' && moving.id.startsWith('light-')) {
+      const d=Math.min(p.x,width-p.x,depth-p.z)
+      if(d===p.x)p.x=.08;else if(d===width-p.x)p.x=width-.08;else p.z=depth-.08
+    }
+    highlight(moving.id)
+  }
+  function finish(e:PointerEvent) {
+    if(!moving || e.pointerId!==moving.pointer) return
+    const drag=moving;moving=null
+    e.stopImmediatePropagation();controls.enabled=!walking
+    if(e.type==='pointerup' && !drag.start.equals(drag.object.position)) editor().onMove(drag.id,drag.object.position.x,drag.object.position.z)
+    else drag.object.position.copy(drag.start)
+    highlight(drag.id)
+  }
+  canvas.addEventListener('pointerdown',pick,true)
+  canvas.addEventListener('pointermove',shift,true)
+  for(const type of ['pointerup','pointercancel','lostpointercapture'] as const) canvas.addEventListener(type,finish,true)
   controls.addEventListener('change', invalidate)
   canvas.addEventListener('webglcontextlost', onContextLost)
   canvas.addEventListener('keydown', onKeyDown)
@@ -318,6 +387,7 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
         removeWorld?.()
         removeWorld = undefined
         removeWorld = createWorld(scene, options, photos)
+        moving=null;controls.enabled=!walking;highlight()
         if (walking && !canStand(camera.position.x, camera.position.z, geometry)) {
           applyPreset(lastPreset)
         }
@@ -332,6 +402,7 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
     if (currentWorld) rebuildWorld(currentWorld)
   })
   return {
+    highlight,
     updateWorld(options: SceneOptions) {
       currentWorld = options
       rebuildWorld(options)
@@ -353,6 +424,7 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
     },
     dispose() {
       disposed = true
+      outline.dispose(); scene.remove(outline)
       cancelAnimationFrame(frameId)
       observer?.disconnect()
       window.removeEventListener('resize', resize)
@@ -375,9 +447,11 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
   }
 }
 
-export function Viewer({ options, camera, reset, onFailure }: ViewerProps) {
+export function Viewer({ options, camera, reset, onFailure, ...editor }: ViewerProps) {
   const host = useRef<HTMLDivElement>(null)
   const viewer = useRef<ReturnType<typeof connectViewer> | null>(null)
+  const editRef=useRef(editor)
+  editRef.current=editor
   const failureCallback = useRef(onFailure)
   const [attempt, setAttempt] = useState(0)
   const [failure, setFailure] = useState<string | null>(null)
@@ -394,7 +468,7 @@ export function Viewer({ options, camera, reset, onFailure }: ViewerProps) {
       failureCallback.current?.(message)
     }
     try {
-      viewer.current = connectViewer(host.current, report)
+      viewer.current = connectViewer(host.current, report,()=>editRef.current)
       setFailure(null)
       failureCallback.current?.(null)
     } catch {
@@ -417,6 +491,8 @@ export function Viewer({ options, camera, reset, onFailure }: ViewerProps) {
     }
     viewer.current?.applyPreset(camera)
   }, [camera, reset, attempt])
+
+  useEffect(()=>{viewer.current?.highlight()},[editor.selected,editor.editable])
 
   function changeMode(mode: boolean) {
     viewer.current?.setWalking(mode)
@@ -446,13 +522,14 @@ export function Viewer({ options, camera, reset, onFailure }: ViewerProps) {
         </div>
       ) : (
         <>
+          {editor.editable && editor.selected && options.items.some(i=>i.id===editor.selected) && <span className="piece-name">{options.items.find(i=>i.id===editor.selected)?.label ?? editor.selected}</span>}
           <div className="patio-viewer-tools">
             <div className="patio-viewer-modes" role="group" aria-label="Modo de cámara">
               <button type="button" aria-pressed={!walking} onClick={() => changeMode(false)}>Órbita</button>
               <button type="button" aria-pressed={walking} onClick={() => changeMode(true)}>Recorrer</button>
             </div>
             <span className="patio-viewer-instruction">
-              {walking ? 'Arrastra para mirar' : 'Arrastra para girar · rueda o pellizca para acercar'}
+              {walking ? 'Arrastra para mirar' : editor.editable ? 'Arrastra una pieza para moverla · arrastra el fondo para girar' : 'Arrastra para girar · rueda o pellizca para acercar'}
               {walking && <span className="patio-viewer-desktop"> · WASD o flechas</span>}
             </span>
           </div>

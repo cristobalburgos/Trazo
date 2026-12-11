@@ -148,3 +148,10 @@ details summary { cursor: pointer; font-weight: 650; }
   .drawing-plan { height: auto; }
   .geometry-panel { padding: 13px; }
 }
+
+.plan > svg {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.plan .plan-item:focus,.plan .plan-item:focus-visible {outline:none;}
+.plan .plan-item:focus-visible rect {stroke:#be500e;stroke-width:3;}
+.piece-tools {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px;background:#f5f5ee}
+.piece-tools select {max-width:215px;padding:7px;}
+.piece-name {position:absolute;top:10px;left:10px;background:#20372e;color:white;padding:5px 10px;border-radius:5px;font-size:.85rem;pointer-events:none}

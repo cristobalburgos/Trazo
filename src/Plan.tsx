@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { getAccessZones, patioConfig } from './model'
 import type { Geometry, Item } from './model'
@@ -8,6 +8,8 @@ const fills = { bed:'#e6dec9', lamp:'#d99827', turf: '#6f8956', paver: '#bcbab1'
 const labels = { bed:'Jardinera', lamp:'Luz', turf: 'Césped', paver: 'Loseta', pot: 'Maceta', table: 'Mesa' }
 
 type Props = {
+  selected:string
+  setSelected:(id:string)=>void
   garland:boolean
   geometry: Geometry
   items: Item[]
@@ -16,10 +18,10 @@ type Props = {
   onMove: (id: string, x: number, z: number) => void
 }
 
-export function Plan({ garland, geometry, items, snap, editable, onMove }: Props) {
+export function Plan({ selected,setSelected,garland, geometry, items, snap, editable, onMove }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<{ id: string; pointer: number; dx: number; dz: number } | null>(null)
-  const [selected, setSelected] = useState('')
+
   const active = items.find(item => item.id === selected)
   const left = geometry.leftPassageWidth
   const right = geometry.rightPassageWidth
@@ -35,6 +37,7 @@ export function Plan({ garland, geometry, items, snap, editable, onMove }: Props
   function start(event: PointerEvent<SVGGElement>, item: Item) {
     setSelected(item.id)
     if (!editable || event.button !== 0) return
+    event.preventDefault()
     const point = coordinates(event)
     if (!point) return
     svg.current?.setPointerCapture(event.pointerId)
@@ -90,7 +93,7 @@ export function Plan({ garland, geometry, items, snap, editable, onMove }: Props
           onPointerDown={event => start(event, item)} onFocus={() => setSelected(item.id)} onKeyDown={event => moveWithKeys(event, item)}>
           <title>{name}</title>
           <rect x={-item.width / 2} y={-item.depth / 2} width={item.width} height={item.depth} rx={item.kind === 'pot' ? item.width / 2 : .02}
-            fill={fills[item.kind]} stroke={selected === item.id ? '#f7d59a' : '#34483c'} strokeWidth={selected === item.id ? .07 : .025}/>
+            fill={fills[item.kind]} vectorEffect="non-scaling-stroke" stroke={selected === item.id ? '#c04e0b' : '#34483c'} strokeWidth={selected === item.id ? 3 : 1}/>
         </g>
       })}
       {garland && <g aria-label="Guirnalda en el muro del fondo"><title>Guirnalda en el muro del fondo</title><path d={`M.08 ${depth-.07} H${width-.08}`} stroke="#77552d" strokeWidth=".06"/>{Array.from({length:36},(_,i)=><circle key={i} cx={.12+i*(width-.24)/35} cy={depth-.07} r=".045" fill="#ffce71"/>)}</g>}

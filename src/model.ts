@@ -11,6 +11,7 @@ export type Item = {
   z: number
   width: number
   depth: number
+  scale?: number
   rotation?: number
   label?: string
 }
