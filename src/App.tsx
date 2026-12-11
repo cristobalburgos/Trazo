@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { Budget } from './Budget'
 import { createBudget, parseBudgetState } from './budget-data'
-import { defaultGeometry, geometryFields, getIssues, getLayout, getPaverRuns, patioConfig, PAVER_COUNT_MAX } from './model'
+import { mainLandscape, defaultGeometry, geometryFields, getIssues, getLayout, getPaverRuns, patioConfig, PAVER_COUNT_MAX } from './model'
 import type { Geometry, Item } from './model'
 import { PhotoTour } from './PhotoTour'
 import { Plan } from './Plan'
@@ -27,7 +27,7 @@ type Moves = Record<string, Position>
 type Settings = ReturnType<typeof defaults>
 type Tab = 'tour' | 'visual' | 'budget' | 'geometry'
 const cameras: [CameraKey, string][] = [
-  ['aerial', 'Aérea'], ['door', 'Desde puerta'], ['back', 'Desde fondo'],
+  ['patio','Patio'], ['aerial', 'Aérea'], ['door', 'Desde puerta'], ['back', 'Desde fondo'],
   ['left', 'Pasillo izq.'], ['right', 'Pasillo der.'], ['laundry', 'Lavandería'],
 ]
 const formats = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 3 })
@@ -39,7 +39,7 @@ const record = (value: unknown): Record<string, unknown> =>
 
 function defaults() {
   return {
-    geometry: { ...defaultGeometry }, budget: createBudget(), proposal: 'A' as Proposal,
+    geometry: { ...defaultGeometry }, budget: createBudget(), proposal: 'A' as Proposal, border:'Concreto bajo' as NonNullable<Item['border']>, mainProposal:'B' as Proposal, solar:true, paintedPots:false,
     count: patioConfig.pavers.count, gap: patioConfig.pavers.gap, snap: .1, moves: {} as Moves,
     finish:'Verde original', cloth:'Original', lampType:'Estaca', entry:'Distribución', night: false, lights: false, pebbles: false, warmWalls: false, whitePillars: false, table: true, pots: true, before: false,
   }
@@ -52,12 +52,17 @@ function readSettings(input: unknown): Settings {
   base.geometry = Object.fromEntries(geometryFields.map(({ key, min, max }) =>
     [key, within(geometry[key], min, max, defaultGeometry[key])])) as Geometry
   if (raw.proposal === 'A' || raw.proposal === 'B' || raw.proposal === 'C') base.proposal = raw.proposal
+  if (raw.border==='Bloques bajos'||raw.border==='Sin borde') base.border=raw.border
+  if (raw.mainProposal==='A'||raw.mainProposal==='B'||raw.mainProposal==='C') base.mainProposal=raw.mainProposal
+  base.solar=raw.solar!==false
+  base.paintedPots=raw.paintedPots===true
   base.count = Math.round(within(raw.count, 0, PAVER_COUNT_MAX, base.count))
   base.gap = within(raw.gap, 0, .6, base.gap)
   base.snap = [.05, .1, .25, .5].includes(Number(raw.snap)) ? Number(raw.snap) : base.snap
   for (const key of ['night', 'lights', 'pebbles', 'warmWalls', 'whitePillars', 'table', 'pots', 'before'] as const) {
     if (typeof raw[key] === 'boolean') base[key] = raw[key]
   }
+  if (!raw.mainProposal) { base.before=false; base.table=true }
   base.moves = Object.fromEntries(Object.entries(record(raw.moves)).slice(0, 1000).flatMap(([id, position]) => {
     const { x, z } = record(position)
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z)
@@ -77,22 +82,33 @@ function loadSettings() {
 
 export function App() {
   const [settings, setSettings] = useState(loadSettings)
-  const [tab, setTab] = useState<Tab>('tour')
+  const [tab, setTab] = useState<Tab>('visual')
   const [floorStudy, setFloorStudy] = useState(false)
   const [mode, setMode] = useState<'3d' | 'plan'>('3d')
-  const [camera, setCamera] = useState<CameraKey>('back')
+  const [camera, setCamera] = useState<CameraKey>('patio')
   const [reset, setReset] = useState(0)
   const [failure, setFailure] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const { before, proposal, geometry, count, gap, moves, night, lights, pebbles, warmWalls, whitePillars, table, pots, snap } = settings
   const [selection,selectItem]=useState('')
-  const layout = before || !floorStudy ? 'actual' : proposal
-  const items = useMemo(() => getLayout(layout, geometry, count, gap)
+  const design=floorStudy?proposal:settings.mainProposal
+  const moveKey=floorStudy?proposal:'principal-'+design
+  const layout = before ? 'actual' : design
+  const baseItems = useMemo(() => {
+    const base=getLayout(layout,geometry,floorStudy?count:0,gap)
+    if (floorStudy || before) return base
+    const strip:Item={id:'strip',kind:'bed',label:'Chispa pintada de blanco',x:3.95,z:5.36,
+      width:7.5,depth:.468,border:settings.border,
+      garden:{width:7.5,depth:.468,thickness:.033,stone:'painted'}}
+    return [...mainLandscape(base,design,geometry.doorX),strip]
+  },[layout,geometry,floorStudy,before,design,count,gap,settings.border])
+  const items = useMemo(() => baseItems
     .concat(floorStudy && !before ? [
       ...(pebbles ? [{id:'garden',kind:'bed' as const,label:'Jardinera de piedra',x:3.8,z:5.22,width:2.25,depth:.78}] : []),
       ...(lights && settings.lampType!=='Guirnalda de carámbanos' ? [1,2,3].map((n):Item=>({id:'light-'+n,kind:'lamp',label:'Luz '+n,x:1.25+(n-1)*2.6,z:5.12,width:.24,depth:.24})) : [])
     ] : [])
+    .concat(!floorStudy && !before && settings.solar ? [1,2].map((n):Item=>({id:'solar-'+n,kind:'lamp',label:'Aplique solar '+n,x:n===1?1.48:6.42,z:5.55,width:.17,depth:.11})) : [])
     .map(item => {
       if (floorStudy && !before && settings.entry==='Césped' && item.id==='turf-main') return {...item,x:Math.min(7.9-item.width/2,geometry.doorX),z:item.depth/2+.12}
       if (floorStudy && !before && settings.entry==='Hormipisos' && ['paver-1','paver-2','paver-3','paver-4'].includes(item.id)) {
@@ -101,21 +117,22 @@ export function App() {
       }
       return item
     })
-    .filter(item => (before || table || item.kind !== 'table') && (before || pots || item.kind !== 'pot'))
-    .map(item => floorStudy && !before && moves[`${proposal}/${item.id}`] ? { ...item, ...moves[`${proposal}/${item.id}`] } : item)
+    .filter(item => (before || table || item.kind !== 'table') && (before || !floorStudy || pots || item.kind !== 'pot'))
+    .map(item => !before && moves[`${moveKey}/${item.id}`] ? { ...item, ...moves[`${moveKey}/${item.id}`], ...(!floorStudy && (item.kind==='turf'||item.id==='strip')?{scale:1}:{}) } : item)
     .map(item => ({...item,width:(item.garden?.width??item.width)*(item.scale??1),depth:(item.garden?.depth??item.depth)*(item.scale??1)}))
     .map(item => {
+      if(item.id.startsWith('solar-')) return {...item,z:5.55}
       if(item.kind!=='lamp' || settings.lampType!=='Aplique') return item
       const nearest=Math.min(item.x,7.9-item.x,5.71-item.z)
       return nearest===item.x ? {...item,x:.08} : nearest===7.9-item.x ? {...item,x:7.82} : {...item,z:5.63}
     }),
-  [layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal, lights, pebbles, settings.entry, settings.lampType])
+  [baseItems,moveKey,settings.solar,layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal, lights, pebbles, settings.entry, settings.lampType])
   const bed=items.find(i=>i.kind==='bed')
   const garden:Garden|undefined=bed && {width:bed.width,depth:bed.depth,thickness:(bed.garden?.thickness??.055)*(bed.scale??1),stone:bed.garden?.stone??'marble'}
   const active=items.find(i=>i.id===selection)
-  const issues = useMemo(() => before || !floorStudy ? [] : getIssues(items, geometry), [items, geometry, before, floorStudy])
-  const options = useMemo(() => ({ geometry, items, finish:before?'Verde original':settings.finish, cloth:before?'Original':settings.cloth, lampType:settings.lampType, before, night, originalFloor: !floorStudy || before, lights: lights && !before && (floorStudy || settings.lampType==='Guirnalda de carámbanos'), pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
-    [settings.finish, settings.cloth, settings.lampType, geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
+  const issues = useMemo(() => before ? [] : getIssues(items, geometry), [items, geometry, before, floorStudy])
+  const options = useMemo(() => ({ geometry, items, finish:before?'Verde original':floorStudy?settings.finish:'Grafito', cloth:before?'Original':floorStudy?settings.cloth:'Lino crudo', paintedPots:floorStudy||settings.paintedPots, lampType:floorStudy?settings.lampType:'Solar bidireccional', before, night, originalFloor: before, lights: !before && (floorStudy?lights:settings.solar), pebbles: !before && (!floorStudy || pebbles), warmWalls:floorStudy&&warmWalls, whitePillars:floorStudy&&whitePillars }),
+    [settings.paintedPots,settings.solar,settings.finish, settings.cloth, settings.lampType, geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
   const turfArea = items.filter(item => item.kind === 'turf').reduce((sum, item) => sum + item.width * item.depth, 0)
 
   useEffect(() => {
@@ -128,16 +145,16 @@ export function App() {
   }
 
   function setPosition(id: Item['id'], x: number, z: number) {
-    setSettings(current => ({ ...current, moves: { ...current.moves, [`${current.proposal}/${id}`]: { ...current.moves[`${current.proposal}/${id}`], x, z } } }))
+    setSettings(current => ({ ...current, moves: { ...current.moves, [`${moveKey}/${id}`]: { ...current.moves[`${moveKey}/${id}`], x, z } } }))
   }
 
   function transformItem(change:Partial<Position>) {
     if(!active) return
-    const key=proposal+'/'+active.id
+    const key=moveKey+'/'+active.id
     setSettings(s=>({...s,moves:{...s.moves,[key]:{...(s.moves[key]??{x:active.x,z:active.z}),...change}}}))
   }
   function editLayout() {
-    patch('before',false); setTab('visual'); setMode('3d'); setCamera('aerial'); setReset(n=>n+1); setFloorStudy(true)
+    patch('before',false); setTab('visual'); setMode('3d'); setCamera('aerial'); setReset(n=>n+1)
   }
   function setEntry(entry:string) {
     setSettings(current=>{
@@ -147,7 +164,7 @@ export function App() {
     })
   }
   function clearPositions() {
-    patch('moves', Object.fromEntries(Object.entries(moves).filter(([id]) => !id.startsWith(`${proposal}/`))))
+    patch('moves', Object.fromEntries(Object.entries(moves).filter(([id]) => !id.startsWith(`${moveKey}/`))))
   }
 
   function exportProject() {
@@ -174,7 +191,7 @@ export function App() {
     } catch { setMessage('No se pudo importar. Elige un JSON exportado por Patio en estudio.') }
   }
 
-  const plan = <Plan selected={selection} setSelected={selectItem} garland={options.lights && settings.lampType==='Guirnalda de carámbanos'} items={items} geometry={geometry} editable={!before && floorStudy} snap={snap} onMove={setPosition} />
+  const plan = <Plan selected={selection} setSelected={selectItem} garland={floorStudy && options.lights && settings.lampType==='Guirnalda de carámbanos'} items={items} geometry={geometry} editable={!before} snap={snap} onMove={setPosition} />
   return <>
     <header className="topbar">
       <div className="top-inner">
@@ -192,8 +209,8 @@ export function App() {
       <section className="intro">
         <div>
           <div className="location"><span /> GUAYAQUIL, ECUADOR</div>
-          <h1>{tab === 'tour' ? 'Paredes y maceteros' : tab === 'visual' ? 'Remodelación del patio' : tab === 'budget' ? 'Presupuesto del patio' : 'Medidas del modelo'}</h1>
-          <p>{tab === 'tour' ? 'Recorre el patio desde seis puntos y compara la pintura sobre las fotografías reales.' : tab === 'visual' ? 'Explora los acabados de la primera etapa a escala y a la altura de los ojos.' : tab === 'budget' ? 'Revisa los materiales, las cantidades y las cotizaciones pendientes.' : 'Ajusta la geometría provisional a medida que verifiques las cotas en sitio.'}</p>
+          <h1>{tab === 'tour' ? 'Patio de Guayaquil' : tab === 'visual' ? 'Remodelación del patio' : tab === 'budget' ? 'Presupuesto del patio' : 'Medidas del modelo'}</h1>
+          <p>{tab === 'tour' ? 'Recorre el patio desde seis puntos y compara la pintura sobre las fotografías reales.' : tab === 'visual' ? 'Compara la distribución del césped y los acabados de día o de noche.' : tab === 'budget' ? 'Revisa los materiales, las cantidades y las cotizaciones pendientes.' : 'Ajusta la geometría provisional a medida que verifiques las cotas en sitio.'}</p>
         </div>
         <div className="file-actions">
           <input ref={fileInput} type="file" accept=".json,application/json" className="sr-only" aria-label="Archivo de proyecto JSON" onChange={importProject} />
@@ -203,13 +220,13 @@ export function App() {
       </section>
       {message && <p className="status" role="status">{message}<button aria-label="Cerrar mensaje" onClick={() => setMessage('')}>×</button></p>}
 
-      {tab === 'tour' && <button className='btn' onClick={()=>{setSettings(s=>({...s,lights:true,lampType:'Guirnalda de carámbanos',night:true,before:false}));setTab('visual');setFloorStudy(false);setMode('3d');setCamera('door');setReset(n=>n+1)}}>Ver guirnalda de noche</button>}
+      {tab === 'tour' && <button className='btn' onClick={()=>{setSettings(s=>({...s,solar:true,night:true,before:false}));setTab('visual');setFloorStudy(false);setMode('3d');setCamera('door');setReset(n=>n+1)}}>Ver apliques solares de noche</button>}
       {tab === 'tour' && <button className='btn' onClick={editLayout}>Mover elementos y probar luces</button>}
       {tab === 'tour' && <PhotoTour onModel={() => { setTab('visual'); setMode('3d'); setFloorStudy(false); setCamera('back'); setReset(n => n + 1) }} onBudget={() => setTab('budget')} />}
       {tab === 'visual' && <>
         <div className="stage-select" aria-label="Etapa del proyecto"><button className="btn" onClick={editLayout}>Mover elementos</button>
-          <button className="btn" aria-pressed={!floorStudy} onClick={() => setFloorStudy(false)}>Primero · Paredes y maceteros</button>
-          <button className="btn" aria-pressed={floorStudy} onClick={() => setFloorStudy(true)}>Después · Estudio del piso</button>
+          <button className="btn" aria-pressed={!floorStudy} onClick={() => setFloorStudy(false)}>Diseño principal</button>
+          <button className="btn" aria-pressed={floorStudy} onClick={() => setFloorStudy(true)}>Alternativas futuras</button>
         </div>
         <div className="workspace">
           <section className="panel visual-panel" aria-label="Vista del patio">
@@ -224,12 +241,12 @@ export function App() {
               </div>
             </div>
             <div className={`drawing ${mode === 'plan' || failure ? 'drawing-plan' : ''}`}>
-              {mode === '3d' && <Suspense fallback={<p className="loading">Preparando la vista 3D…</p>}><Viewer editable={floorStudy && !before} selected={selection} onSelect={selectItem} onMove={setPosition} snap={snap} options={options} camera={camera} reset={reset} onFailure={setFailure} /></Suspense>}
+              {mode === '3d' && <Suspense fallback={<p className="loading">Preparando la vista 3D…</p>}><Viewer editable={!before} selected={selection} onSelect={selectItem} onMove={setPosition} snap={snap} options={options} camera={camera} reset={reset} onFailure={setFailure} /></Suspense>}
               {(mode === 'plan' || failure) && plan}
             </div>
-            {floorStudy && !before && <div className="piece-tools">
+            {!before && <div className="piece-tools">
               <label>Pieza <select aria-label="Pieza seleccionada" value={active?.id??''} onChange={e=>selectItem(e.target.value)}><option value="">Selecciona en la vista</option>{items.map(i=><option key={i.id} value={i.id}>{i.label||i.id}</option>)}</select></label>
-              {active && <>{active.kind!=='bed' && <><button className="btn" disabled={(active.scale??1)<=.5} onClick={()=>transformItem({scale:Math.max(.5,Math.round(((active.scale??1)-.1)*10)/10)})}>Reducir</button>
+              {active && <>{active.kind!=='bed' && (floorStudy || active.kind!=='turf') && <><button className="btn" disabled={(active.scale??1)<=.5} onClick={()=>transformItem({scale:Math.max(.5,Math.round(((active.scale??1)-.1)*10)/10)})}>Reducir</button>
               <b>{Math.round((active.scale??1)*100)} %</b><button className="btn" disabled={(active.scale??1)>=2} onClick={()=>transformItem({scale:Math.min(2,Math.round(((active.scale??1)+.1)*10)/10)})}>Ampliar</button></>}
               <button className="btn" onClick={()=>transformItem({rotation:((active.rotation??0)+Math.PI/4)%(2*Math.PI)})}>Girar 45°</button>
               {([['←',-1,0],['→',1,0],['↑',0,-1],['↓',0,1]] as const).map(([arrow,x,z])=><button className="btn" key={arrow} aria-label={'Mover '+arrow} onClick={()=>setPosition(active.id,Math.max(0,Math.min(7.9,active.x+x*snap)),Math.max(-Math.max(geometry.leftPassageLength,geometry.rightPassageLength),Math.min(5.71,active.z+z*snap)))}>{arrow}</button>)}</>}
@@ -238,7 +255,7 @@ export function App() {
               {mode === '3d' && !failure
                 ? <div className="camera-controls" aria-label="Posición de cámara">{cameras.map(([key, label]) =>
                     <button key={key} aria-pressed={key === camera} onClick={() => { setCamera(key); setReset(reset + 1) }}>{label}</button>)}</div>
-                : <span>{before || !floorStudy ? 'Distribución existente · cotas aproximadas' : 'Arrastra los elementos o usa las flechas al seleccionarlos.'}</span>}
+                : <span>{before ? 'Distribución existente · cotas aproximadas' : 'Arrastra los elementos o usa las flechas al seleccionarlos.'}</span>}
               <button className="measurement-link" onClick={() => setTab('geometry')}><Ruler size={14} /> Cotas provisionales <ArrowUpRight size={13} /></button>
             </div>
           </section>
@@ -260,23 +277,37 @@ export function App() {
               <label className="field">Salida de la corredera<select value={settings.entry} onChange={e=>setEntry(e.target.value)}>{['Distribución','Césped','Hormipisos'].map(v=><option key={v}>{v}</option>)}</select></label>
             </section>}
             <section className="panel options-panel">
-              <h2>{floorStudy ? 'Distribución futura' : 'Paredes y maceteros'}</h2>
+              <h2>{floorStudy ? 'Distribución futura' : 'Paisajismo del patio'}</h2>
               <div className="segmented comparer" aria-label="Comparar estados">
                 <button aria-pressed={before} onClick={() => patch('before', true)}>Antes</button>
                 <button aria-pressed={!before} onClick={() => patch('before', false)}>Después</button>
               </div>
-              {floorStudy ? <div className="layouts">
+              {<div className="layouts">
                 {(Object.entries(proposals) as [Proposal, (typeof proposals)[Proposal]][]).map(([key, value]) =>
-                  <button className="layout-card" key={key} aria-pressed={!before && key === proposal}
-                    onClick={() => setSettings(current => ({ ...current, proposal: key, before: false }))}>
+                  <button className="layout-card" key={key} aria-pressed={!before && key === design}
+                    onClick={() => setSettings(current => ({ ...current, [floorStudy?'proposal':'mainProposal']: key, before: false }))}>
                     <span className="layout-letter">{key}</span>
-                    <span><strong>{value.name}</strong><small>{value.desc}</small></span>
+                    <span><strong>{value.name}</strong><small>{floorStudy?value.desc:({A:'Reutiliza las dos piezas enteras.',B:'Dos cuadrados juntos de 2,11 m y la tira en la corredera. Puedes dejar la pieza entera mientras estén juntos.',C:'Dos rectángulos desiguales y la tira existente.'})[key]}</small></span>
                   </button>
                 )}
-              </div> : <p className="phase-note">Compara las paredes blancas, los pilares Búho Nocturno y los maceteros gris oscuro con el estado actual.</p>}
+              </div>}
+              {!floorStudy && <>
+                <label className="field">Separación de la franja
+                  <select aria-label="Separación de la franja" value={settings.border} disabled={before} onChange={e=>patch('border',e.target.value as NonNullable<Item['border']>)}>
+                    <option>Concreto bajo</option><option>Bloques bajos</option><option>Sin borde</option>
+                  </select>
+                </label>
+                <p className="phase-note">Chispa existente pintada de blanco · 7,50 × 0,468 m · espesor de 3,3 cm. El borde frontal deja los extremos libres para el drenaje.</p>
+                <div className="toggle-grid">
+                <label><input type="checkbox" disabled={before} checked={!before && settings.solar} onChange={e=>patch('solar',e.target.checked)}/> Propuesta · dos apliques solares negros, 2700–3000 K</label>
+                <label><input type="checkbox" disabled={before} checked={!before && settings.paintedPots} onChange={e=>patch('paintedPots',e.target.checked)}/> Simular aerosol Evans gris oscuro SE301 en maceteros existentes</label>
+              </div>
+              <button className="btn" onClick={clearPositions}>Restaurar distribución</button>
+              {issues.map(issue=><p key={issue} className="phase-note">{issue}</p>)}
+              </>}
             </section>
 
-            <section className="panel options-panel">
+            {floorStudy && <section className="panel options-panel">
               <h2><SlidersHorizontal size={17} /> Ajustes</h2>
               {floorStudy && <div className="control-grid">
                 <label className="field">Losetas<input type="number" step="1" min="0" max={PAVER_COUNT_MAX} value={count} disabled={before} onChange={event => patch('count', Math.round(within(event.target.valueAsNumber, 0, PAVER_COUNT_MAX, 0)))} /></label>
@@ -298,19 +329,19 @@ export function App() {
                 <button className="btn" disabled={before} onClick={clearPositions}><RotateCcw size={14} /> Restaurar posiciones</button>
               </details>}
               {issues.length > 0 && <details className="issues" open><summary>{issues.length} avisos de colocación</summary><ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul></details>}
-            </section>
+            </section>}
           </aside>
         </div>
         <div className="metrics" aria-label="Cantidades de referencia">
           <div><span className="metric-icon"><Grid2X2 size={19} /></span><span><strong>{number(patioConfig.patio.area)} m²</strong><small>Patio principal</small></span></div>
-          <div><span className="metric-icon"><Leaf size={19} /></span><span><strong>{number(turfArea)} m²</strong><small>Césped sintético existente</small></span></div>
-          <div><span className="metric-icon"><Footprints size={19} /></span><span><strong>{before || !floorStudy ? 0 : count} piezas</strong><small>Losetas del diseño mostrado</small></span></div>
+          <div><span className="metric-icon"><Leaf size={19} /></span><span><strong>{turfArea.toLocaleString('es-EC',{maximumFractionDigits:2})} m²</strong><small>Césped sintético existente</small></span></div>
+          {!floorStudy ? <div><span className="metric-icon"><Footprints size={19} /></span><span><strong>7,90 × 5,71 m</strong><small>Chispa gris azulada existente</small></span></div> : <div><span className="metric-icon"><Footprints size={19} /></span><span><strong>{before || !floorStudy ? 0 : count} piezas</strong><small>Losetas del diseño mostrado</small></span></div>}
           <button className="metric-link" onClick={() => setTab('budget')}><span className="metric-icon"><ClipboardList size={18} /></span><span><strong>Ver presupuesto</strong><small>Materiales y cantidades</small></span><ArrowUpRight size={15} /></button>
         </div>
         <details className="help">
           <summary><CircleHelp size={17} /> Alcance y materiales</summary>
-          <p>La casa, los pasos laterales y la lavandería se reconstruyeron de forma esquemática a partir de las fotos. Los acabados digitales aproximan la grava gris azulada, el blanco de los muros y el tono Búho Nocturno de los pilares. Las luces y la franja blanca son simulaciones opcionales.</p>
-          <p><Lightbulb size={15} /> Confirma con Hormipisos la instalación de losetas aisladas. La malla permeable controla maleza y la estabilidad de la grava depende de la base.</p>
+          <p>La casa, los pasos laterales y la lavandería se reconstruyeron de forma esquemática a partir de las fotos. Los acabados digitales aproximan la grava gris azulada, el blanco de los muros y el tono Búho Nocturno de los pilares. Los apliques y el borde son propuestas visuales. Verifica la pendiente y la salida del agua antes de definir el borde.</p>
+          {floorStudy && <p><Lightbulb size={15} /> Confirma con Hormipisos la instalación de losetas aisladas. La malla permeable controla maleza y la estabilidad de la grava depende de la base.</p>}
         </details>
       </>}
 

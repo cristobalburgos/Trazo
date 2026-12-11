@@ -46,14 +46,14 @@ export function PhotoTour({ onModel, onBudget }: { onModel: () => void; onBudget
         </button>)}</div>
     </section>
     <aside className="tour-notes">
-      <section className="panel"><h2>Acabados de la primera etapa</h2>
-        <div className="tour-swatch"><i style={{background:'#f8f8f5'}}/><span><b>Paredes</b><small>Blanco puro · acabado mate</small></span></div>
-        <div className="tour-swatch"><i style={{background:'#515654'}}/><span><b>Pilares</b><small>Búho Nocturno · EZ 4382</small></span></div>
-        <div className="tour-swatch"><i style={{background:'#606368'}}/><span><b>Maceteros</b><small>Gris oscuro sobre los existentes</small></span></div>
-        <p>El tono en pantalla aproxima la pintura bajo la luz nocturna del patio. Prueba la adherencia del gris en una maceta antes de pintar el conjunto.</p>
+      <section className="panel"><h2>Materiales y acabados</h2>
+        <div className="tour-swatch"><i style={{background:'#f8f8f5'}}/><span><b>Paredes</b><small>Látex exterior Tipo 1 · blanco puro</small></span></div>
+        <div className="tour-swatch"><i style={{background:'#515654'}}/><span><b>Pilares</b><small>Búho Nocturno · EZ4382</small></span></div>
+        <div className="tour-swatch"><i style={{background:'#606368'}}/><span><b>Maceteros</b><small>Existentes · opción Evans gris oscuro SE301</small></span></div>
+        <p>Reparaciones con Pegablok Tipo N y Enlumax. Textura rugosa con Supremo Elastomérico blanco y cuarzo Latina Tipo 2. Sellador Uniseal antibacterial y antihongos.</p><p>Patio de 7,90 × 5,71 m con piedra chispa gris azulada, 10,34 m² de césped reutilizado y las plantas y laureles existentes.</p><p>La franja del fondo reutiliza la chispa pintada de blanco. Abre el modelo 3D para comparar los bordes. El tono en pantalla aproxima la pintura bajo la luz nocturna del patio. Prueba la adherencia del gris en una maceta antes de pintar el conjunto.</p>
       </section>
       <section className="panel"><h2>Orden de trabajo</h2>
-        <ol><li>Revisar y reparar las paredes. Respetar el curado del material.</li><li>Preparar la superficie, sellar y pintar muros y pilares. Probar el acabado de los maceteros.</li><li>Al terminar, revisar el saldo y decidir si alcanza para el piso.</li></ol>
+        <ol><li>Revisar y reparar las paredes. Respetar el curado del material.</li><li>Preparar la superficie, sellar y pintar muros y pilares. Probar el acabado de los maceteros.</li><li>Distribuir el césped y las plantas. Comparar los apliques solares negros de luz cálida hacia arriba y abajo.</li></ol>
         <button className="btn" onClick={onBudget}><Calculator size={16}/>Ver presupuesto</button>
       </section>
       <button className="btn tour-model" onClick={onModel}><Box size={17}/>Caminar por el modelo 3D</button>

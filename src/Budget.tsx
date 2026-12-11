@@ -93,13 +93,13 @@ export function Budget({ value, onChange, pavers }: BudgetProps) {
       </div>
 
       <div className="stage-select" aria-label="Alcance del presupuesto">
-        <button className="btn" aria-pressed={wallsOnly} onClick={() => setWallsOnly(true)}>Primera etapa</button>
-        <button className="btn" aria-pressed={!wallsOnly} onClick={() => setWallsOnly(false)}>Proyecto completo</button>
+        <button className="btn" aria-pressed={wallsOnly} onClick={() => setWallsOnly(true)}>Diseño principal</button>
+        <button className="btn" aria-pressed={!wallsOnly} onClick={() => setWallsOnly(false)}>Con alternativas futuras</button>
       </div>
-      {wallsOnly && <p className="muted budget-summary">Paredes, herramientas y maceteros. Las compras ya registradas también cuentan para el saldo. El piso se cotizará al terminar la pintura.</p>}
+      {wallsOnly && <p className="muted budget-summary">Las partidas adquiridas conservan los precios de referencia disponibles. Ingresa los importes reales y selecciona «Comprado» para sumarlos al pago registrado.</p>}
       <dl className="budget-metrics">
         <div><dt>Proyectado</dt><dd>{formatMoney(totals.projected)}</dd></div>
-        <div><dt>Comprado</dt><dd>{formatMoney(totals.paid)}</dd></div>
+        <div><dt>Pago registrado</dt><dd>{formatMoney(totals.paid)}</dd></div>
         <div>
           <dt>{totals.remaining !== null && totals.remaining < 0 ? 'Exceso sobre el objetivo' : 'Saldo nominal'}</dt>
           <dd>{formatMoney(totals.remaining === null ? null : Math.abs(totals.remaining))}</dd>
@@ -132,7 +132,7 @@ export function Budget({ value, onChange, pavers }: BudgetProps) {
           <tbody>
             {lines.map(line => {
               const controlledCount = line.name === paverBudgetName && pavers
-              const detail = line.note === 'pagado factura'
+              const detail = line.status==='comprado' && line.note.startsWith('adquirido') ? '' : line.note === 'pagado factura'
                 ? 'Factura registrada en el presupuesto original'
                 : line.note.split('; ')[1] ?? (line.note.startsWith('pendiente ') ? line.note : '')
 

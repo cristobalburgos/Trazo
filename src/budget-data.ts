@@ -2,6 +2,7 @@ import source from '../config/presupuesto.csv?raw'
 import patio from '../config/patio.json'
 
 export const budgetStatuses = {
+  adquirido: 'Adquirido · falta importe real',
   seleccionado: 'Seleccionado',
   comprado: 'Comprado',
   estimado: 'Estimado',
@@ -99,13 +100,14 @@ export function parseBudgetState(input: unknown): BudgetState {
   const budget = createBudget()
   const saved = objectRecord(input)
   const savedItems = objectRecord(saved.items)
+  const aliases:Record<string,string>={"Látex exterior Tipo 1 blanco puro": "Pintura blanca Tipo 1", "Búho Nocturno EZ4382": "Búho Nocturno EZ 4382", "Uniseal antibacterial y antihongos": "Uniseal Megalón", "Cuarzo Latina Tipo 2": "Cuarzo tipo 2", "Supremo Elastomérico blanco": "Supremo Elastomérico Megalón", "Pegablok Tipo N": "Pegablok N", "Evans gris oscuro SE301": "Evans gris oscuro"}
   const savedTakeoff = objectRecord(saved.takeoff)
   budget.target = nonnegativeOrDefault(saved.target, budget.target)
   for (const [name, item] of Object.entries(budget.items)) {
-    const savedItem = objectRecord(savedItems[name])
+    const savedItem = objectRecord(savedItems[name] ?? savedItems[aliases[name]])
     item.quantity = nonnegativeOrDefault(savedItem.quantity, item.quantity)
     item.unitPrice = nonnegativeOrDefault(savedItem.unitPrice, item.unitPrice)
-    if (isBudgetStatus(savedItem.status)) item.status = savedItem.status
+    if (isBudgetStatus(savedItem.status) && (savedItems[name] || savedItem.status==='comprado')) item.status = savedItem.status
   }
   for (const key of Object.keys(budget.takeoff) as Array<keyof Takeoff>) {
     budget.takeoff[key] = nonnegativeOrDefault(savedTakeoff[key], budget.takeoff[key])
@@ -133,7 +135,7 @@ export function stageBudgetLines(value: BudgetState, paverCount: number | undefi
 
 export function calculateBudget(value: BudgetState, paverCount?: number, wallsOnly = false) {
   const byStatusCents: Record<BudgetStatus, number> = {
-    seleccionado: 0, comprado: 0, estimado: 0, previsto: 0, pendiente: 0, opcional: 0,
+    adquirido: 0, seleccionado: 0, comprado: 0, estimado: 0, previsto: 0, pendiente: 0, opcional: 0,
   }
   let unpriced = 0
   let optional = 0

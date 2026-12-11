@@ -11,6 +11,7 @@ export type SceneOptions = {
   night: boolean
   finish:string
   cloth:string
+  paintedPots:boolean
   lampType:string
   lights: boolean
   pebbles: boolean
@@ -232,12 +233,13 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     world.add(sun, sun.target)
   }
 
-  const gravel = material('#ffffff', 'gravel', { bumpScale: 0.014, roughness: 1 })
+  const gravel = material('#959ea6', 'gravel', { bumpScale: 0.014, roughness: 1 })
   const edgeGravel = material('#cfd5d4', 'gravel', { bumpScale: 0.011 })
   const house = material('#e8e6df', 'plaster', { bumpScale: 0.005 })
   const gray = material('#898a83', 'cement', { bumpScale: 0.018 })
   const wallWhite = warmWalls ? '#eee6d6' : patioConfig.materials.walls.previewHex
   const stucco = material(before ? '#e9e7db' : wallWhite, before ? 'weathered' : 'plaster', { bumpScale: before ? 0.011 : 0.006 })
+  stucco.normalScale.setScalar(before?.19:.52)
   const paintedPillar = before ? stucco : material(whitePillars ? wallWhite : patioConfig.materials.pillars.previewHex, 'plaster', { bumpScale: 0.005 })
   const coping = material(before ? '#d3d0c3' : wallWhite, 'plaster', { bumpScale: 0.004 })
   const lowerWall = material(before ? '#adad9d' : '#deded7', before ? 'weathered' : 'plaster', { bumpScale: 0.006 })
@@ -439,7 +441,7 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   leafGeometry.computeVertexNormals()
   const green = material('#ffffff', undefined, { side: THREE.DoubleSide, vertexColors: true, roughness: 0.7 })
   const wood = material('#6c6450', 'cement')
-  const pots = ['#8d5c46', '#705a49', '#ae9d8b', '#534933'].map(color => material(before ? color : patioConfig.materials.pots.previewHex, 'paver', { bumpScale: 0.018 }))
+  const pots = ['#8d5c46', '#705a49', '#ae9d8b', '#534933'].map(color => material(before || !options.paintedPots ? color : patioConfig.materials.pots.previewHex, 'paver', { bumpScale: 0.018 }))
   const matrix = new THREE.Object3D()
   const leafColor = new THREE.Color()
   const setLeaf = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: number, lean: number, angle: number, size: number, hue: number) => {
@@ -613,7 +615,17 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     const thickness=bed.garden?.thickness??.055
     const radius=Math.min(stone.radius,thickness*.65,bedWidth*.22,bedDepth*.22)
     const baseHeight=Math.max(.0001,thickness-radius*.9)
-    const base=material(stone.color, 'gravel')
+    if(bed.border && bed.border!=='Sin borde'){
+      const blocks=bed.border==='Bloques bajos'
+      const parts=blocks?19:1
+      const length=(bedWidth-.1)/parts
+      const borderMaterial=material(blocks?'#989893':'#bcbcb7','cement')
+      const height=blocks?.075:.05
+      for(let i=0;i<parts;i++){
+        box(length-(blocks?.006:0),height,.06,(i-(parts-1)/2)*length,height/2,-bedDepth/2-.03,borderMaterial,holder)
+      }
+    }
+    const base=material(stone.color, 'plaster')
     box(bedWidth,baseHeight,bedDepth,0,baseHeight/2,0,base,holder)
     const pebbleMat = material(stone.color, undefined, { roughness: 0.96 })
     const stoneGeo = new THREE.IcosahedronGeometry(1, stone.rounded?2:0)
@@ -677,6 +689,21 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   } else if (!before && lights) {
     for (const {x,z,id} of items.filter(i=>i.kind==='lamp')) {
       const holder=entities.get(id)!
+      if(options.lampType==='Solar bidireccional') {
+        const casing=material('#202222',undefined,{roughness:.62})
+        const y=Math.min(1.40,backWallHeight-.52)
+        box(.17,.23,.11,0,y,0,casing,holder)
+        for(const side of [-1,1]) {
+          box(.125,.012,.075,0,y+side*.118,-.008,glow,holder)
+          if(night) {
+            const beam=new THREE.SpotLight('#ffcd91',16,3.4,.57,.42,2)
+            beam.position.set(0,y+side*.13,-.055)
+            beam.target.position.set(0,y+side*.98,.16)
+            holder.add(beam,beam.target)
+          }
+        }
+        continue
+      }
       const h=options.lampType==='Aplique'?1.45:options.lampType==='Baliza'?.48:.16
       box(0.09, options.lampType==='Aplique'?.18:h, 0.09, 0, options.lampType==='Aplique'?h-.09:h/2, 0, metal,holder)
       box(0.044, 0.036, 0.047, 0, h, 0, glow,holder)

@@ -47,7 +47,7 @@
     "width": 0.3,
     "height": 0.08,
     "count": 12,
-    "countStatus": "propuesta, no compra confirmada",
+    "countStatus": "solo alternativa futura",
     "gap": 0.15,
     "weightPerSquareMeterKg": 170,
     "pricePerUnitUsd": null,
@@ -74,7 +74,7 @@
       "grainSizeMm": null
     },
     "pots": {
-      "name": "Evans gris oscuro sobre maceteros existentes",
+      "name": "Maceteros existentes; renovación opcional Evans gris oscuro SE301",
       "previewHex": "#606368",
       "compatibility": "pendiente prueba adherencia"
     },
@@ -83,9 +83,27 @@
       "purpose": "franja ornamental opcional"
     },
     "lights": {
-      "enabled": false,
+      "enabled": true,
+      "type": "Dos apliques solares negros bidireccionales en el muro del fondo",
       "colorTemperatureK": 2700,
-      "status": "opcional, no cotizado"
+      "rangeK": [
+        2700,
+        3000
+      ],
+      "status": "propuesta pendiente de cotización"
+    },
+    "texture": "Supremo Elastomérico blanco y cuarzo Latina Tipo 2",
+    "sealer": "Uniseal antibacterial y antihongos",
+    "repairs": [
+      "Pegablok Tipo N",
+      "Enlumax"
+    ],
+    "strip": {
+      "width": 7.5,
+      "depth": 0.468,
+      "thickness": 0.033,
+      "finish": "Chispa existente pintada de blanco",
+      "border": "Borde bajo de concreto propuesto, con extremos libres"
     }
   },
   "budgetUsd": {

@@ -8,7 +8,7 @@ describe('presupuesto', () => {
   it('vincula los datos del CSV y separa la inversión prevista del pago confirmado', () => {
     const budget = createBudget()
     expect(calculateBudget(budget)).toMatchObject({
-      projected: 141.83, paid: 5.39, remaining: 58.17, unpriced: 4, optional: 3,
+      projected: 133.14, paid: 5.39, remaining: 66.86, unpriced: 6, optional: 5,
     })
     expect(budgetLines(budget).find(line => line.name === paverBudgetName)).toMatchObject({
       quantity: 12, unitPrice: null, subtotalCents: null,
@@ -17,9 +17,9 @@ describe('presupuesto', () => {
 
   it('actualiza el presupuesto según la cantidad del plano y conserva la cotización vacía', () => {
     const budget = createBudget()
-    expect(calculateBudget(budget, 14).projected).toBe(141.83)
+    expect(calculateBudget(budget, 14).projected).toBe(133.14)
     budget.items[paverBudgetName].unitPrice = 2.5
-    expect(calculateBudget(budget, 14)).toMatchObject({ projected: 176.83, remaining: 23.17 })
+    expect(calculateBudget(budget, 14)).toMatchObject({ projected: 168.14, remaining: 31.86 })
     budget.items[paverBudgetName].status = 'comprado'
     expect(calculateBudget(budget, 14).paid).toBe(40.39)
   })
@@ -28,7 +28,7 @@ describe('presupuesto', () => {
     const budget = createBudget()
     budget.items[meshBudgetName] = { quantity: 20, unitPrice: 0, status: 'seleccionado' }
     expect(budgetLines(budget).find(line => line.name === meshBudgetName)?.subtotalCents).toBe(0)
-    expect(calculateBudget(budget).unpriced).toBe(3)
+    expect(calculateBudget(budget).unpriced).toBe(5)
   })
 
   it('restaura ediciones válidas y conserva valores base de los campos ausentes o inválidos', () => {

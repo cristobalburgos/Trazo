@@ -12,6 +12,7 @@ export type Item = {
   z: number
   width: number
   depth: number
+  border?: 'Concreto bajo' | 'Bloques bajos' | 'Sin borde'
   garden?: Garden
   scale?: number
   rotation?: number
@@ -335,4 +336,21 @@ export function getIssues(items: Item[], geometry: Geometry): string[] {
       .forEach(other => warnings.push(name + ' se solapa con ' + (other.label ?? other.id).toLowerCase() + '.'))
   })
   return warnings
+}
+
+// La pieza de 4,22 m cabe entera en la posición de los dos cuadrados.
+export function mainLandscape(items: Item[], layout: LayoutKey, doorX: number): Item[] {
+  const locations: Record<string, [number, number]> = {
+    'pot-laurel-1': [.43, 2.15], 'pot-laurel-2': [.46, 4.24], 'pot-laurel-3': [7.41, 4.89],
+    'pot-cactus': [.44, 4.95], 'pot-roseta': [3.37, .53],
+    'pot-fondo': [7.44, 4.24], 'pot-lateral': [.43, 3.77],
+    'turf-secondary': [Math.min(6.68,doorX), .55],
+    'turf-main': [layout==='B'?2.895:layout==='C'?3.24:3.95, 4.02],
+    'turf-cut-2': [layout==='B'?5.005:5.51, 4.02],
+    table: [2.88,4.02],
+  }
+  return items.map(item=>{
+    const position=locations[item.id]
+    return position ? {...item,x:position[0],z:position[1]} : item
+  })
 }

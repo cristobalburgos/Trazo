@@ -93,13 +93,14 @@ export function Plan({ selected,setSelected,garland, geometry, items, snap, edit
           className={`plan-item ${editable ? 'editable' : ''}`} transform={`translate(${item.x} ${item.z}) rotate(${(item.rotation || 0) * 180 / Math.PI})`}
           onPointerDown={event => start(event, item)} onFocus={() => setSelected(item.id)} onKeyDown={event => moveWithKeys(event, item)}>
           <title>{name}</title>
+          {item.border && item.border!=='Sin borde' && <line x1={-item.width/2+.05} x2={item.width/2-.05} y1={-item.depth/2-.03} y2={-item.depth/2-.03} stroke="#70706a" strokeWidth=".06" strokeDasharray={item.border==='Bloques bajos'?'.37 .02':undefined}/>}
           <rect x={-item.width / 2} y={-item.depth / 2} width={item.width} height={item.depth} rx={item.kind === 'pot' ? item.width / 2 : .02}
             fill={item.kind==='bed'?stones[item.garden?.stone??'marble'].color:fills[item.kind]} vectorEffect="non-scaling-stroke" stroke={selected === item.id ? '#c04e0b' : '#34483c'} strokeWidth={selected === item.id ? 3 : 1}/>
         </g>
       })}
       {garland && <g aria-label="Guirnalda en el muro del fondo"><title>Guirnalda en el muro del fondo</title><path d={`M.08 ${depth-.07} H${width-.08}`} stroke="#77552d" strokeWidth=".06"/>{Array.from({length:36},(_,i)=><circle key={i} cx={.12+i*(width-.24)/35} cy={depth-.07} r=".045" fill="#ffce71"/>)}</g>}
     </svg>
-    <div className="plan-legend"><span><i style={{background: fills.turf}}/>Césped</span><span><i style={{background: fills.paver}}/>Losetas</span><span><i style={{background: fills.pot}}/>Macetas</span><span><i style={{background:fills.bed}}/>Jardinera</span><span><i style={{background:fills.lamp}}/>Luces</span><span><i className="hatch"/>Accesos y registros</span>
+    <div className="plan-legend"><span><i style={{background: fills.turf}}/>Césped</span><span><i style={{background: fills.paver}}/>Losetas</span><span><i style={{background: fills.pot}}/>Macetas</span><span><i style={{background:fills.bed}}/>Franja de piedra</span><span><i style={{background:fills.lamp}}/>Luces</span><span><i className="hatch"/>Accesos y registros</span>
       {active && <b>{active.label || labels[active.kind]} · {active.x.toLocaleString('es', {maximumFractionDigits: 2})}, {active.z.toLocaleString('es', {maximumFractionDigits: 2})} m</b>}
     </div>
   </div>

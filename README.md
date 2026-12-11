@@ -26,13 +26,12 @@ Las pruebas de navegador y las capturas se describen en [Pruebas de navegador](d
 
 ## Uso
 
-- **Recorrido**. Abre el sitio en las fotos del patio. Hay seis puntos de vista. En el muro del fondo y en la fachada, alterna **Actual** y **Pintado** para ver una simulación de pintura generada a partir de la foto original. Las otras cuatro estaciones documentan el estado actual. La simulación sirve de referencia de acabado. La luz y el color de pantalla pueden cambiar la percepción del tono.
-- **Primera etapa**. Reparar y pintar paredes y pilares y renovar el acabado de los maceteros existentes. La primera etapa conserva la distribución del piso. El estudio opcional de las alternativas de piso se abre desde **Modelo 3D**. La decisión de ejecutarlo depende del saldo al terminar la pintura.
-
+- **Recorrido**. La pestaña Recorrido reúne las fotos del patio. Hay seis puntos de vista. En el muro del fondo y en la fachada, alterna **Actual** y **Pintado** para ver una simulación de pintura generada a partir de la foto original. Las otras cuatro estaciones documentan el estado actual. La simulación sirve de referencia de acabado. La luz y el color de pantalla pueden cambiar la percepción del tono.
+- **Diseño principal**. La distribución B junta dos cuadrados de 2,11 m y coloca la tira de 2,11 × 0,68 m ante la corredera. Se puede dejar la pieza de 4,22 m entera. La franja reutiliza unos 116 L de chispa en 7,50 × 0,468 × 0,033 m. Se propone comparar un borde bajo de concreto, bloques bajos o ningún borde. El borde simulado mide 7,40 m y deja 5 cm libres en cada extremo. Validar drenaje en sitio. Las losetas y la jardinera adicional están en Alternativas futuras.
 - **Modelo 3D**. Cambia entre antes y después con la misma cámara. Elige una vista predefinida y usa Órbita o Recorrer. En escritorio puedes caminar con las teclas WASD o flechas al enfocar el visor. En móvil, usa las flechas en pantalla y arrastra para mirar.
 - **Plano 2D**. Arrastra césped, losetas, macetas y mesa en las propuestas, o selecciona y mueve con las flechas del teclado. El ajuste de arrastre y la restauración están en **Editor de planta**. Las zonas rayadas mantienen visibles los accesos y el registro. Los avisos señalan elementos fuera de límites o que se solapan.
 - **Medidas**. Edita los valores de visualización. Las cotas de trabajo del rectángulo principal se conservan en `config/patio.json`. La fachada, muros, pasillos y registro usan valores provisionales editables, basados en las relaciones espaciales de las fotografías.
-- **Presupuesto**. Cambia unidades, precios, estados y el objetivo. El punto de partida incluye $141,83 proyectados y $5,39 pagados, con saldo nominal de $58,17 sobre $200. Las partidas sin cotización se identifican como pendientes.
+- **Presupuesto**. Cambia unidades, precios, estados y el objetivo. Se distingue entre importes de referencia y pagos registrados. Falta confirmar el importe de Enlumax y de la pintura de la franja. Las partidas sin cotización se identifican como pendientes.
 
 ## Estudio futuro del piso
 
@@ -56,4 +55,4 @@ El modelo y el plano comparten coordenadas métricas. El recorrido carga seis im
 
 La piedra y el estuco usan texturas locales derivadas de [Gravel Floor](https://polyhaven.com/a/gravel_floor) y [White Plaster 02](https://polyhaven.com/a/white_plaster_02). La iluminación de día usa [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky). Los tres activos son CC0. La cortina del ventanal proviene de un recorte de la fotografía 05 del patio. El recorrido 3D es una reconstrucción de escala y distribución a partir de las cotas y las fotografías.
 
-El primer ajuste de fidelidad consiste en verificar anchos libres de ambos pasillos, offsets de los huecos de fachada y posición del registro respecto a la esquina. Los colores de pantalla, el vecindario, macetas y acabados son aproximaciones visuales. Las luces y la franja blanca arrancan apagadas. La pendiente, estabilidad de la grava y reparación de la mampostería requieren revisión en sitio.
+El primer ajuste de fidelidad consiste en verificar anchos libres de ambos pasillos, offsets de los huecos de fachada y posición del registro respecto a la esquina. Los colores de pantalla, el vecindario, macetas y acabados son aproximaciones visuales. El diseño principal muestra dos apliques solares propuestos y una franja de chispa reutilizada pintada de blanco. La pendiente, estabilidad de la grava y reparación de la mampostería requieren revisión en sitio.

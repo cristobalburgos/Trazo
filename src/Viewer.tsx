@@ -14,7 +14,7 @@ import { loadPhotoMaterials, type PhotoMaterials } from './sceneMaterials'
 import { createWorld, type SceneOptions } from './scene'
 import './Viewer.css'
 
-export type CameraKey = 'aerial' | 'door' | 'back' | 'left' | 'right' | 'laundry'
+export type CameraKey = 'patio' | 'aerial' | 'door' | 'back' | 'left' | 'right' | 'laundry'
 
 interface Editor {
   editable:boolean
@@ -59,6 +59,8 @@ function preset(key: CameraKey, g: Geometry): [Point, Point] {
   const passageLeft = g.leftPassageWidth / 2
   const passageRight = width - g.rightPassageWidth / 2
   switch (key) {
+    case 'patio':
+      return [[width/2, 7.95, depth-.28], [width/2, .45, 2.72]]
     case 'aerial':
       return [[width + 2.9, g.houseHeight + 4.4, depth + 4.6], [width / 2, 1.55, 1.05]]
     case 'door':
@@ -214,7 +216,7 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
     lastPreset = key
     if (!geometry) return
     updateProjection()
-    const [position, target] = preset(walking && key === 'aerial' ? 'door' : key, geometry)
+    const [position, target] = preset(walking && (key === 'aerial'||key==='patio') ? 'door' : key, geometry)
     const [x, y, z] = position
     const [tx, ty, tz] = target
     if (walking && !canStand(x, -z, geometry)) {
@@ -346,6 +348,7 @@ function connectViewer(host: HTMLDivElement, reportFailure: (message: string) =>
     const p=moving.object.position
     p.x=Math.max(0,Math.min(width,snap(intersection.x+moving.offsetX)))
     p.z=Math.max(-Math.max(geometry?.leftPassageLength??0,geometry?.rightPassageLength??0),Math.min(depth,snap(-intersection.z+moving.offsetZ)))
+    if(moving.id.startsWith('solar-')) p.z=5.55
     if(currentWorld?.lampType==='Aplique' && moving.id.startsWith('light-')) {
       const d=Math.min(p.x,width-p.x,depth-p.z)
       if(d===p.x)p.x=.08;else if(d===width-p.x)p.x=width-.08;else p.z=depth-.08
@@ -485,7 +488,7 @@ export function Viewer({ options, camera, reset, onFailure, ...editor }: ViewerP
   }, [options, attempt])
 
   useEffect(() => {
-    if (camera === 'aerial') {
+    if (camera === 'aerial' || camera==='patio') {
       viewer.current?.setWalking(false)
       setWalking(false)
     }
