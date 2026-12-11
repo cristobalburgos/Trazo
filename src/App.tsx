@@ -61,7 +61,7 @@ function readSettings(input: unknown): Settings {
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z)
       ? [[id, { x: within(x, -10, 20, 0), z: within(z, -15, 15, 0) }]] : []
   }))
-  for (const [key, values] of Object.entries({finish:['Verde original','Grafito','Arena'], cloth:['Original','Sin mantel','Lino crudo','Terracota'], lampType:['Estaca','Baliza','Aplique'],entry:['Distribución','Césped','Hormipisos']})) {
+  for (const [key, values] of Object.entries({finish:['Verde original','Grafito','Arena'], cloth:['Original','Sin mantel','Lino crudo','Terracota'], lampType:['Estaca','Baliza','Aplique','Guirnalda de carámbanos'],entry:['Distribución','Césped','Hormipisos']})) {
     if (values.includes(String(raw[key]))) base[key as 'finish'|'cloth'|'lampType'|'entry'] = String(raw[key])
   }
   if (raw.budget) base.budget = parseBudgetState(raw.budget)
@@ -88,7 +88,7 @@ export function App() {
   const items = useMemo(() => getLayout(layout, geometry, count, gap)
     .concat(floorStudy && !before ? [
       ...(pebbles ? [{id:'garden',kind:'bed' as const,label:'Jardinera de piedra blanca',x:3.8,z:5.22,width:2.25,depth:.78}] : []),
-      ...(lights ? [1,2,3].map((n):Item=>({id:'light-'+n,kind:'lamp',label:'Luz '+n,x:1.25+(n-1)*2.6,z:5.12,width:.24,depth:.24})) : [])
+      ...(lights && settings.lampType!=='Guirnalda de carámbanos' ? [1,2,3].map((n):Item=>({id:'light-'+n,kind:'lamp',label:'Luz '+n,x:1.25+(n-1)*2.6,z:5.12,width:.24,depth:.24})) : [])
     ] : [])
     .map(item => {
       if (floorStudy && !before && settings.entry==='Césped' && item.id==='turf-main') return {...item,x:Math.min(7.9-item.width/2,geometry.doorX),z:item.depth/2+.12}
@@ -107,7 +107,7 @@ export function App() {
     }),
   [layout, floorStudy, before, table, pots, geometry, count, gap, moves, proposal, lights, pebbles, settings.entry, settings.lampType])
   const issues = useMemo(() => before || !floorStudy ? [] : getIssues(items, geometry), [items, geometry, before, floorStudy])
-  const options = useMemo(() => ({ geometry, items, finish:before?'Verde original':settings.finish, cloth:before?'Original':settings.cloth, lampType:settings.lampType, before, night, originalFloor: !floorStudy || before, lights: lights && !before && floorStudy, pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
+  const options = useMemo(() => ({ geometry, items, finish:before?'Verde original':settings.finish, cloth:before?'Original':settings.cloth, lampType:settings.lampType, before, night, originalFloor: !floorStudy || before, lights: lights && !before && (floorStudy || settings.lampType==='Guirnalda de carámbanos'), pebbles: pebbles && !before && floorStudy, warmWalls, whitePillars }),
     [settings.finish, settings.cloth, settings.lampType, geometry, items, before, floorStudy, night, lights, pebbles, warmWalls, whitePillars])
   const turfArea = items.filter(item => item.kind === 'turf').reduce((sum, item) => sum + item.width * item.depth, 0)
 
@@ -162,7 +162,7 @@ export function App() {
     } catch { setMessage('No se pudo importar. Elige un JSON exportado por Patio en estudio.') }
   }
 
-  const plan = <Plan items={items} geometry={geometry} editable={!before && floorStudy} snap={snap} onMove={setPosition} />
+  const plan = <Plan garland={options.lights && settings.lampType==='Guirnalda de carámbanos'} items={items} geometry={geometry} editable={!before && floorStudy} snap={snap} onMove={setPosition} />
   return <>
     <header className="topbar">
       <div className="top-inner">
@@ -191,6 +191,7 @@ export function App() {
       </section>
       {message && <p className="status" role="status">{message}<button aria-label="Cerrar mensaje" onClick={() => setMessage('')}>×</button></p>}
 
+      {tab === 'tour' && <button className='btn' onClick={()=>{setSettings(s=>({...s,lights:true,lampType:'Guirnalda de carámbanos',night:true,before:false}));setTab('visual');setFloorStudy(false);setMode('3d');setCamera('door');setReset(n=>n+1)}}>Ver guirnalda de noche</button>}
       {tab === 'tour' && <button className='btn' onClick={editLayout}>Mover elementos y probar luces</button>}
       {tab === 'tour' && <PhotoTour onModel={() => { setTab('visual'); setMode('3d'); setFloorStudy(false); setCamera('back'); setReset(n => n + 1) }} onBudget={() => setTab('budget')} />}
       {tab === 'visual' && <>
@@ -230,8 +231,8 @@ export function App() {
               <label className="field">Mesa<select value={table?settings.finish:'Retirada'} onChange={e=>setSettings(s=>({...s,table:e.target.value!=='Retirada',finish:e.target.value==='Retirada'?s.finish:e.target.value}))}>{['Verde original','Grafito','Arena','Retirada'].map(v=><option key={v}>{v}</option>)}</select></label>
               <label className="field">Mantel<select disabled={!table} value={settings.cloth} onChange={e=>patch('cloth',e.target.value)}>{['Original','Sin mantel','Lino crudo','Terracota'].map(v=><option key={v}>{v}</option>)}</select></label>
               <label><input type="checkbox" checked={pebbles} onChange={e=>patch('pebbles',e.target.checked)}/> Jardinera de piedra blanca</label>
-              <label className="field">Iluminación<select value={lights?settings.lampType:'Apagada'} onChange={e=>setSettings(s=>({...s,lights:e.target.value!=='Apagada',lampType:e.target.value==='Apagada'?s.lampType:e.target.value}))}>{['Apagada','Estaca','Baliza','Aplique'].map(v=><option key={v}>{v}</option>)}</select></label>
-              <p>Arrastra cada luz. Los apliques se fijan al muro más cercano.</p>
+              <label className="field">Iluminación<select aria-label="Iluminación" value={lights?settings.lampType:'Apagada'} onChange={e=>setSettings(s=>({...s,lights:e.target.value!=='Apagada',lampType:e.target.value==='Apagada'?s.lampType:e.target.value}))}>{['Apagada','Estaca','Baliza','Aplique','Guirnalda de carámbanos'].map(v=><option key={v}>{v}</option>)}</select></label>
+              <p>{lights && settings.lampType==='Guirnalda de carámbanos' ? 'Blanco cálido fijo · caídas de 20 a 40 cm a lo largo del muro del fondo.' : 'Arrastra cada luz. Los apliques se fijan al muro más cercano.'}</p>
               <label className="field">Salida de la corredera<select value={settings.entry} onChange={e=>setEntry(e.target.value)}>{['Distribución','Césped','Hormipisos'].map(v=><option key={v}>{v}</option>)}</select></label>
             </section>}
             <section className="panel options-panel">
@@ -261,7 +262,7 @@ export function App() {
                 <summary>Materiales y elementos</summary>
                 <div className="toggle-grid">
                   {([['table', 'Mesa existente'], ['pots', 'Macetas'], ['pebbles', 'Borde de piedra blanca'], ['lights', 'Luces cálidas opcionales'], ['warmWalls', 'Blanco cálido'], ['whitePillars', 'Pilares blancos']] as const).map(([id, label]) =>
-                    <label key={id}><input type="checkbox" disabled={before || (!floorStudy && (id === 'pebbles' || id === 'lights'))} checked={(!floorStudy && (id === 'pebbles' || id === 'lights')) ? false : settings[id]} onChange={event => patch(id, event.target.checked)} /> {label}</label>
+                    <label key={id}><input type="checkbox" disabled={before || (!floorStudy && (id === 'pebbles' || (id === 'lights' && settings.lampType !== 'Guirnalda de carámbanos')))} checked={(!floorStudy && (id === 'pebbles' || (id === 'lights' && settings.lampType !== 'Guirnalda de carámbanos'))) ? false : settings[id]} onChange={event => patch(id, event.target.checked)} /> {label}</label>
                   )}
                 </div>
               </details>

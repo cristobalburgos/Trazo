@@ -618,7 +618,49 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     stones.receiveShadow = true
     world.add(stones)
   }
-  if (!before && lights) {
+  if (!before && lights && options.lampType === 'Guirnalda de carámbanos') {
+    const wire = material('#615243')
+    const bulb = material('#fff1c9', undefined, {emissive:'#ffbb64', emissiveIntensity:night?4:0.12})
+    const points: THREE.Vector3[] = []
+    const wires: number[] = []
+    const z = depth - Math.max(.14, pillarWidth * .45)
+    const top = backWallHeight - .025
+    const count = Math.round((width-.22)/.19)
+    let previous = new THREE.Vector3(.07,top,z)
+    const rand = randomWithSeed(190)
+    for(let i=0;i<count;i++) {
+      const x=.11+i*(width-.22)/(count-1)
+      const y=top-.034*Math.abs(Math.sin(i*Math.PI/8))
+      const length=.2+.2*rand()
+      const shift=(rand()-.5)*.038
+      wires.push(previous.x,previous.y,z,x,y,z, x,y,z,x+shift,y-length,z)
+      previous.set(x,y,z)
+      const drops=Math.ceil(length/.1)
+      for(let j=1;j<=drops;j++) points.push(new THREE.Vector3(x+shift*j/drops,y-length*j/drops,z-.006))
+    }
+    const lineGeometry=new THREE.BufferGeometry()
+    lineGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wires,3))
+    const lineMaterial=new THREE.LineBasicMaterial({color:wire.color})
+    materialSet.add(lineMaterial)
+    world.add(new THREE.LineSegments(lineGeometry,lineMaterial))
+    const bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.014,8,6),bulb,points.length)
+    points.forEach((p,i)=>bulbs.setMatrixAt(i,new THREE.Matrix4().makeTranslation(p.x,p.y,p.z)))
+    world.add(bulbs)
+    if(night) {
+      const halo=canvasAt(64), ctx=halo.getContext('2d')!
+      const gradient=ctx.createRadialGradient(32,32,0,32,32,32)
+      gradient.addColorStop(0,'rgba(255,220,158,.85)')
+      gradient.addColorStop(.28,'rgba(255,183,90,.25)')
+      gradient.addColorStop(1,'rgba(255,160,65,0)')
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64)
+      const tex=new THREE.CanvasTexture(halo)
+      textureSet.add(tex)
+      const glowMaterial=new THREE.PointsMaterial({size:.095,map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})
+      materialSet.add(glowMaterial)
+      world.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(points),glowMaterial))
+      for(const fraction of [.16,.5,.84]) lampLight(world,width*fraction,top-.25,z-.19,3.5)
+    }
+  } else if (!before && lights) {
     for (const {x,z} of items.filter(i=>i.kind==='lamp')) {
       const h=options.lampType==='Aplique'?1.45:options.lampType==='Baliza'?.48:.16
       box(0.09, options.lampType==='Aplique'?.18:h, 0.09, x, options.lampType==='Aplique'?h-.09:h/2, z, metal)
@@ -639,7 +681,7 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     scene.background = previousBackground
     const geometries = new Set<THREE.BufferGeometry>([leafGeometry])
     world.traverse(object => {
-      if (object instanceof THREE.Mesh) geometries.add(object.geometry)
+      if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Points) geometries.add(object.geometry)
       if (object instanceof THREE.InstancedMesh) object.dispose()
       if (object instanceof THREE.DirectionalLight) object.shadow.dispose()
     })

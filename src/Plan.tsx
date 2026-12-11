@@ -8,6 +8,7 @@ const fills = { bed:'#e6dec9', lamp:'#d99827', turf: '#6f8956', paver: '#bcbab1'
 const labels = { bed:'Jardinera', lamp:'Luz', turf: 'Césped', paver: 'Loseta', pot: 'Maceta', table: 'Mesa' }
 
 type Props = {
+  garland:boolean
   geometry: Geometry
   items: Item[]
   snap: number
@@ -15,7 +16,7 @@ type Props = {
   onMove: (id: string, x: number, z: number) => void
 }
 
-export function Plan({ geometry, items, snap, editable, onMove }: Props) {
+export function Plan({ garland, geometry, items, snap, editable, onMove }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<{ id: string; pointer: number; dx: number; dz: number } | null>(null)
   const [selected, setSelected] = useState('')
@@ -92,6 +93,7 @@ export function Plan({ geometry, items, snap, editable, onMove }: Props) {
             fill={fills[item.kind]} stroke={selected === item.id ? '#f7d59a' : '#34483c'} strokeWidth={selected === item.id ? .07 : .025}/>
         </g>
       })}
+      {garland && <g aria-label="Guirnalda en el muro del fondo"><title>Guirnalda en el muro del fondo</title><path d={`M.08 ${depth-.07} H${width-.08}`} stroke="#77552d" strokeWidth=".06"/>{Array.from({length:36},(_,i)=><circle key={i} cx={.12+i*(width-.24)/35} cy={depth-.07} r=".045" fill="#ffce71"/>)}</g>}
     </svg>
     <div className="plan-legend"><span><i style={{background: fills.turf}}/>Césped</span><span><i style={{background: fills.paver}}/>Losetas</span><span><i style={{background: fills.pot}}/>Macetas</span><span><i style={{background:fills.bed}}/>Jardinera</span><span><i style={{background:fills.lamp}}/>Luces</span><span><i className="hatch"/>Accesos y registros</span>
       {active && <b>{active.label || labels[active.kind]} · {active.x.toLocaleString('es', {maximumFractionDigits: 2})}, {active.z.toLocaleString('es', {maximumFractionDigits: 2})} m</b>}
