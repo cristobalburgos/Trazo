@@ -30,7 +30,7 @@ it('el catálogo coloca 48 modelos a escala en metros con origen y licencia', ()
     expect([a.width, a.depth, a.height]).toEqual([m.width, m.depth, m.height])
     expect(a.model).toEqual(k)
   }
-  expect(surfaces.length).toBe(28)
+  expect(surfaces.length).toBe(37)
   // Los ventiladores salen colgados del techo de 2,70 m.
   const fan = insert(blank(), 'model:ceilingFanWood', [0, 0], [0, 0]).pieces[0]
   expect((fan.sill ?? 0) + fan.height).toBeCloseTo(2.7)
