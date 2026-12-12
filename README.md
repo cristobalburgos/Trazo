@@ -92,13 +92,28 @@ node docs/verify-patio-light.mjs
 node docs/verify-visual.mjs
 ```
 
+## Publicación en GitHub Pages
+
+Cada push a `main` ejecuta [el workflow de Pages](.github/workflows/pages.yml): instala dependencias, corre `npm test`, compila con la base `/Trazo/` y publica `dist/` en https://cristobalburgos.github.io/Trazo/. Los cambios hechos desde cualquier herramienta llegan al sitio al fusionarse en `main`. También se puede lanzar a mano desde la pestaña Actions.
+
+La versión publicada no incluye las fotos de la casa: compila con `VITE_TRAZO_FOTOS=0`, borra `dist/recorrido` y el workflow falla si quedan fotos o carpetas de referencias. El recorrido fotográfico solo se ve en local. Las rutas de `public/` pasan por `asset()` en [src/asset.ts](src/asset.ts) para funcionar bajo el subdirectorio.
+
+Para probar la versión publicada en local:
+
+```sh
+VITE_TRAZO_FOTOS=0 npm run build -- --base=/Trazo/ && rm -rf dist/recorrido
+npx vite preview --base=/Trazo/
+```
+
+Los datos de cada proyecto siguen guardándose en el navegador de quien lo abre (IndexedDB). El sitio no comparte proyectos entre equipos.
+
 ## Guía para continuar el desarrollo
 
 - [Estado del proyecto](docs/PROJECT_STATUS.md) recoge pruebas, límites y cambios por fase. Consulta la [hoja de ruta](docs/ROADMAP.md) antes de ampliar el alcance.
 - [Arquitectura](docs/ARCHITECTURE.md), [decisiones técnicas](docs/DECISIONS.md) y [comparativa de proyectos abiertos](docs/FEATURE_MATRIX.md) explican cómo se integraron los módulos.
 - El [editor](src/studio/Studio.tsx) utiliza el [modelo compartido](src/studio/model.ts), el [plano SVG](src/studio/Drawing.tsx) y la [vista Three.js](src/studio/Viewport.tsx). La [persistencia](src/studio/repository.ts) conserva los datos locales.
 - El ejemplo usa el [levantamiento visual](docs/LEVANTAMIENTO.md), la [configuración](config/patio.json) y el [presupuesto de referencia](config/presupuesto.csv). Verifica las dimensiones provisionales antes de construir. La [guía del patio original](docs/PATIO_V7.md) describe la interfaz histórica.
-- Para contribuir, trabaja en una rama, verifica los cambios y actualiza el estado del proyecto. GitHub conserva el código y el historial. La publicación del sitio es un paso separado.
+- Para contribuir, trabaja en una rama, verifica los cambios y actualiza el estado del proyecto. GitHub conserva el código y el historial. Al fusionar en `main`, el sitio se publica solo.
 
 ## Licencias y material de ejemplo
 
