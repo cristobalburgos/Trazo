@@ -7,16 +7,30 @@ import { ground } from './land'
 const terrain = ground
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
+import { stairMesh } from './stairMeshes'
 import { ceilingFinish } from './ceilings'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as T from 'three'
+import {
+  Copy,
+  EyeOff,
+  FlipHorizontal2,
+  Lock,
+  LockOpen,
+  Move,
+  Replace,
+  RotateCw,
+  RotateCwSquare,
+  Trash2,
+} from 'lucide-react'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { Sky } from 'three/addons/objects/Sky.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createWorld } from '../scene'
 import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
 import { type Item } from '../model'
-import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop } from './model'
+import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop, fmt } from './model'
 import { bounds, type EditorProps, snapPoint } from './actions'
 
 type Props = EditorProps & {
@@ -29,8 +43,27 @@ type Props = EditorProps & {
   grid: boolean
   browse?: boolean
   cutaway?: boolean
+  gizmo?: Gizmo
+  tools?: ObjectTools
+}
+export type Gizmo = 'translate' | 'rotate'
+export type ObjectTools = {
+  setGizmo: (g: Gizmo) => void
+  turn: () => void
+  duplicate: () => void
+  mirror: () => void
+  replace: () => void
+  hide: () => void
+  lock: () => void
+  erase: () => void
 }
 const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].includes(a.kind)
+// Piezas con altura editable (campo Elevación del inspector): la flecha vertical del gizmo la cambia.
+export const lifts = (a: Piece) =>
+  !!(a.zone || a.flora || a.light || a.host || ['beam', 'floor', 'asset', 'ceiling', 'slats'].includes(a.kind))
+export const turns = (a: Piece) => !a.host && !a.zone && a.light?.type !== 'wall'
+// Giro alrededor del eje vertical leído del cuaternión, sin los saltos de los ángulos de Euler.
+const yaw = (q: T.Quaternion) => 2 * Math.atan2(q.y, q.w)
 export function architecture(p: Project) {
   const root = new T.Group()
   // Luces reales de los cielos; las demás empotradas solo brillan.
@@ -107,6 +140,10 @@ export function architecture(p: Project) {
     if (a.model) continue
     if (a.kind === 'ceiling') {
       ceilingMesh(g, a, p.night, budget)
+      continue
+    }
+    if (a.kind === 'stair') {
+      stairMesh(g, a)
       continue
     }
     if (a.kind === 'slats') {
@@ -218,6 +255,20 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   const controls = new OrbitControls(camera, canvas)
   controls.maxPolarAngle = Math.PI * 0.495
   controls.minDistance = 0.3
+  // Gizmo de objetos: flechas para mover y anillo para girar la pieza seleccionada.
+  const gizmo = new TransformControls(camera, canvas)
+  const handles = gizmo.getHelper()
+  handles.name = 'gizmo'
+  gizmo.setSize(0.9)
+  gizmo.showXY = false
+  gizmo.showYZ = false
+  scene.add(handles)
+  // El gizmo se ancla sobre la pieza (no en su base) para que el cuerpo siga pudiendo arrastrarse.
+  const pivot = new T.Object3D()
+  pivot.name = 'gizmo-pivot'
+  scene.add(pivot)
+  let target: T.Object3D | undefined
+  let held: { id: string; pos: T.Vector3; quat: T.Quaternion; objPos: T.Vector3; objQuat: T.Quaternion } | undefined
   // La rueda acerca hacia el cursor: acercarse al techo sube el centro de giro y deja mirar hacia arriba.
   controls.zoomToCursor = true
   // Órbita libre hacia abajo para mirar techos y cielos, sin que la cámara atraviese el suelo.
@@ -247,11 +298,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   const sunward = (sky: Heaven, patio: boolean) => {
     const az = (sky.azimuth * Math.PI) / 180,
       alt = (sky.altitude * Math.PI) / 180
-    return new T.Vector3(
-      Math.cos(alt) * Math.sin(az),
-      Math.sin(alt),
-      Math.cos(alt) * Math.cos(az) * (patio ? 1 : -1),
-    )
+    return new T.Vector3(Math.cos(alt) * Math.sin(az), Math.sin(alt), Math.cos(alt) * Math.cos(az) * (patio ? 1 : -1))
   }
   function environment(sky: Heaven, patio: boolean): T.Texture | null {
     const kind = sky.hdri ?? 'foto'
@@ -287,17 +334,64 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         try {
           cutaways()
           renderer.render(scene, camera)
+          place()
         } catch {
           fail()
         }
       })
   }
   const tour = walker(camera, controls.target, canvas, () => read().p, render)
+  const box3 = new T.Box3(),
+    tip = new T.Vector3()
+  // Barra flotante: se sitúa sobre la pieza seleccionada en cada fotograma.
+  function place() {
+    const bar = host.querySelector<HTMLElement>('.objbar')
+    if (!bar) return
+    const obj = read().id ? scene.getObjectByName('piece/' + read().id) : undefined
+    if (!obj || walking()) {
+      bar.style.visibility = 'hidden'
+      return
+    }
+    box3.setFromObject(obj)
+    if (box3.isEmpty()) box3.setFromCenterAndSize(obj.getWorldPosition(tip), new T.Vector3(0.2, 0.2, 0.2))
+    box3.getCenter(tip)
+    tip.y = box3.max.y
+    tip.project(camera)
+    // Si el gizmo está visible, la barra va por encima de sus flechas y su anillo.
+    if (gizmo.object && target === obj) {
+      const origin = pivot.position.clone(),
+        factor =
+          origin.distanceTo(camera.position) *
+          Math.min((1.9 * Math.tan((Math.PI * camera.fov) / 360)) / camera.zoom, 7),
+        up = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion)
+      const ring = origin.addScaledVector(up, ((factor * gizmo.size) / 4) * 0.7).project(camera)
+      if (ring.z <= 1 && ring.y > tip.y) tip.copy(ring)
+    }
+    const w = host.clientWidth,
+      h = host.clientHeight
+    if (tip.z > 1) {
+      bar.style.visibility = 'hidden'
+      return
+    }
+    const x = Math.min(Math.max(((tip.x + 1) / 2) * w, bar.offsetWidth / 2 + 6), w - bar.offsetWidth / 2 - 6),
+      y = Math.min(Math.max(((1 - tip.y) / 2) * h - 18, bar.offsetHeight + 8), h - 8)
+    bar.style.visibility = ''
+    bar.style.transform = `translate(${Math.round(x - bar.offsetWidth / 2)}px, ${Math.round(y - bar.offsetHeight)}px)`
+  }
   const walking = () => read().camera === 'walk' && !read().mini
   const snapshot = () => {
     const v = camera.position,
       t = controls.target
-    return { x: v.x, y: v.y, z: -v.z, tx: t.x, ty: t.y, tz: -t.z, fov: camera.fov, zoom: read().zoom }
+    return {
+      x: v.x,
+      y: v.y,
+      z: -v.z,
+      tx: t.x,
+      ty: t.y,
+      tz: -t.z,
+      fov: camera.fov,
+      zoom: read().zoom,
+    }
   }
   const bridge: Bridge = {
     step: tour.step,
@@ -369,7 +463,96 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     camera.updateProjectionMatrix()
     if (walking()) tour.enable(true)
     else controls.update()
+    sync()
     render()
+  }
+  gizmo.addEventListener('change', render)
+  gizmo.addEventListener('dragging-changed', (e) => {
+    controls.enabled = !e.value && !walking()
+  })
+  gizmo.addEventListener('mouseDown', () => {
+    const o = target
+    if (o && gizmo.object)
+      held = {
+        id: read().id,
+        pos: pivot.position.clone(),
+        quat: pivot.quaternion.clone(),
+        objPos: o.position.clone(),
+        objQuat: o.quaternion.clone(),
+      }
+  })
+  gizmo.addEventListener('objectChange', () => {
+    const o = target
+    if (!held || !o) return
+    // La pieza sigue al ancla: mismo desplazamiento y mismo giro sobre su propio eje vertical.
+    o.position.copy(held.objPos).add(pivot.position).sub(held.pos)
+    o.quaternion.copy(pivot.quaternion).multiply(held.quat.clone().invert()).multiply(held.objQuat)
+    if (gizmo.mode === 'translate') {
+      const p = read().p,
+        a = p.pieces.find((x) => x.id === held!.id)
+      if (a) shift(a, o.position.x - held.pos.x, -(o.position.z - held.pos.z))
+    }
+    outline?.update()
+    more.forEach((m) => m.update())
+  })
+  gizmo.addEventListener('mouseUp', () => {
+    const o = target,
+      h = held
+    held = undefined
+    if (!o || !h) return
+    const dx = pivot.position.x - h.pos.x,
+      dz = -(pivot.position.z - h.pos.z),
+      dy = pivot.position.y - h.pos.y,
+      dr = yaw(pivot.quaternion) - yaw(h.quat)
+    pivot.position.copy(h.pos)
+    pivot.quaternion.copy(h.quat)
+    o.position.copy(h.objPos)
+    o.quaternion.copy(h.objQuat)
+    const { p, step } = read(),
+      a = p.pieces.find((x) => x.id === h.id)
+    if (a) shift(a, 0, 0)
+    outline?.update()
+    render()
+    if (!a) return
+    let next = a
+    if (gizmo.mode === 'translate') {
+      if (Math.hypot(dx, dz) > 1e-4) next = move(p, a, snapPoint(p, [a.x + dx, a.z + dz], step))
+      if (Math.abs(dy) > 1e-4 && lifts(a))
+        next = {
+          ...next,
+          sill: Math.max(0, Math.round(((a.sill ?? 0) + dy) * 1000) / 1000),
+        }
+    } else if (Math.abs(dr) > 1e-4) {
+      const r = a.rotation - dr
+      next = { ...a, rotation: Math.atan2(Math.sin(r), Math.cos(r)) }
+    }
+    if (next !== a) read().edit(next)
+  })
+  function sync() {
+    const { p, id, browse, mini, selected, gizmo: mode } = read()
+    const a = p.pieces.find((x) => x.id === id)
+    const obj = a && scene.getObjectByName('piece/' + id)
+    if (gizmo.dragging) return
+    if (!a || !obj || browse || mini || walking() || a.locked || legacy(a) || a.zone) {
+      if (gizmo.object) gizmo.detach()
+      target = undefined
+      return
+    }
+    const rotate = mode === 'rotate' && turns(a) && selected.length <= 1
+    gizmo.setMode(rotate ? 'rotate' : 'translate')
+    gizmo.setSpace('world')
+    gizmo.showX = !rotate
+    gizmo.showZ = !rotate
+    gizmo.showY = rotate || lifts(a)
+    gizmo.setTranslationSnap(null)
+    gizmo.setRotationSnap(Math.PI / 12)
+    obj.updateWorldMatrix(true, true)
+    box3.setFromObject(obj)
+    obj.getWorldPosition(pivot.position)
+    if (!box3.isEmpty()) pivot.position.y = box3.max.y
+    obj.getWorldQuaternion(pivot.quaternion)
+    target = obj
+    if (gizmo.object !== pivot) gizmo.attach(pivot)
   }
   const more: T.BoxHelper[] = []
   function unmark() {
@@ -405,6 +588,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       outline.renderOrder = 20
       scene.add(outline)
     }
+    sync()
     render()
   }
   function build() {
@@ -422,15 +606,17 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       }))
     const ceilings = p.pieces
       .filter((o) => o.kind === 'ceiling')
-      .map((o) => ({ top: (o.sill ?? 0) + o.height, obj: root.getObjectByName('piece/' + o.id) }))
+      .map((o) => ({
+        top: (o.sill ?? 0) + o.height,
+        obj: root.getObjectByName('piece/' + o.id),
+      }))
       .filter((c): c is { top: number; obj: T.Object3D } => !!c.obj)
     cutaways = () => {
       const interior = !p.patio && (read().camera === 'interior' || (read().mini && p.pieces.some((o) => o.model)))
       // Muros automáticos: al girar, los muros entre la cámara y el centro bajan a un zócalo para ver dentro.
       const auto = interior || (!!read().cutaway && !read().mini && !walking() && !rendering)
       for (const { w, objs } of walls) {
-        const distance = (x: number, z: number) =>
-          (x - w.x) * Math.sin(w.rotation) + (z - w.z) * Math.cos(w.rotation)
+        const distance = (x: number, z: number) => (x - w.x) * Math.sin(w.rotation) + (z - w.z) * Math.cos(w.rotation)
         const between = distance(camera.position.x, -camera.position.z) * distance(bounds2.x, bounds2.z) < 0
         const low = auto && between
         const [own, ...hosted] = objs
@@ -445,7 +631,12 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       // En vista Interior los techos que quedan bajo la cámara se ocultan para ver el recinto.
       for (const c of ceilings) c.obj.visible = !(interior && camera.position.y > c.top)
     }
-    const ctx = { cache, active: () => !disposed && root.parent === scene, notify: mark, warn: read().warn }
+    const ctx = {
+      cache,
+      active: () => !disposed && root.parent === scene,
+      notify: mark,
+      warn: read().warn,
+    }
     for (const item of p.pieces) {
       const obj = root.getObjectByName('piece/' + item.id)
       if (!obj) continue
@@ -467,8 +658,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
             ...p.patio.geometry,
             backWallHeight:
               p.pieces.find((o) => o.patioWall?.role === 'fondo')?.height ?? p.patio.geometry.backWallHeight,
-            houseHeight:
-              p.pieces.find((o) => o.patioWall?.role === 'fachada')?.height ?? p.patio.geometry.houseHeight,
+            houseHeight: p.pieces.find((o) => o.patioWall?.role === 'fachada')?.height ?? p.patio.geometry.houseHeight,
           },
           compact: read().mini,
           items: p.pieces.filter(legacy) as Item[],
@@ -494,7 +684,12 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       sun.castShadow = true
       sun.shadow.mapSize.set(1024, 1024)
       sun.shadow.normalBias = 0.018
-      Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 })
+      Object.assign(sun.shadow.camera, {
+        left: -10,
+        right: 10,
+        top: 10,
+        bottom: -10,
+      })
       sun.shadow.camera.updateProjectionMatrix()
       root.add(sun, sun.target, new T.HemisphereLight(0xf4f8ff, 0xeae5db, p.night ? 0.6 : 1.95))
       if (grid) {
@@ -518,7 +713,11 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       env = read().mini && p.patio ? null : environment(sky, !!p.patio)
     if (!p.patio || kind !== 'foto') {
       // El cielo físico sale muy brillante del shader; se compensa para igualarlo al HDRI.
-      const look = { foto: [1.35, 1, 0.04], fisico: [0.3, 0.16, 0], estudio: [1, 1, 0] }[kind]
+      const look = {
+        foto: [1.35, 1, 0.04],
+        fisico: [0.3, 0.16, 0],
+        estudio: [1, 1, 0],
+      }[kind]
       scene.environment = env
       scene.environmentIntensity *= look[1]
       scene.backgroundIntensity = look[0]
@@ -529,11 +728,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       scene.background = new T.Color(p.patio ? '#d1dbe0' : '#e7ecf1')
     renderer.toneMappingExposure = sky.exposure
     renderer.toneMapping =
-      sky.tone === 'Neutral'
-        ? T.NeutralToneMapping
-        : sky.tone === 'AgX'
-          ? T.AgXToneMapping
-          : T.ACESFilmicToneMapping
+      sky.tone === 'Neutral' ? T.NeutralToneMapping : sky.tone === 'AgX' ? T.AgXToneMapping : T.ACESFilmicToneMapping
     scene.environmentIntensity *= sky.hdr ? sky.ambient : 0
     if (!sky.hdr && scene.background instanceof T.Texture) scene.background = new T.Color('#d3dfeb')
     scene.traverse((o) => {
@@ -564,7 +759,17 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     }
     mark()
   }
-  let drag: { a: Piece; obj: T.Object3D; start: V; old: T.Vector3; x: number; y: number; next?: Piece } | undefined
+  let drag:
+    | {
+        a: Piece
+        obj: T.Object3D
+        start: V
+        old: T.Vector3
+        x: number
+        y: number
+        next?: Piece
+      }
+    | undefined
   const ray = new T.Raycaster(),
     ground = new T.Plane(new T.Vector3(0, 1, 0), 0)
   function hit(e: PointerEvent | DragEvent): V {
@@ -589,12 +794,22 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     }
     // Solo navegar: el clic queda para OrbitControls, sin seleccionar ni arrastrar.
     if (read().browse) return
+    // Un clic sobre las flechas o el anillo lo maneja el gizmo.
+    if (gizmo.object) {
+      const r = canvas.getBoundingClientRect()
+      gizmo.pointerHover({
+        x: (2 * (e.clientX - r.left)) / r.width - 1,
+        y: 1 - (2 * (e.clientY - r.top)) / r.height,
+        button: 0,
+      } as unknown as PointerEvent)
+      if (gizmo.axis) return
+    }
     let o: T.Object3D | null =
       ray.intersectObjects(scene.children, true).find((i) => {
         if (!(i.object instanceof T.Mesh)) return false
         let parent: T.Object3D | null = i.object
         while (parent) {
-          if (!parent.visible) return false
+          if (!parent.visible || parent === handles) return false
           parent = parent.parent
         }
         return true
@@ -606,7 +821,14 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     if (!a || !o || a.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
     canvas.setPointerCapture(e.pointerId)
     controls.enabled = false
-    drag = { a, obj: o, old: o.position.clone(), start, x: e.clientX, y: e.clientY }
+    drag = {
+      a,
+      obj: o,
+      old: o.position.clone(),
+      start,
+      x: e.clientX,
+      y: e.clientY,
+    }
   }
   function motion(e: PointerEvent) {
     if (!drag || Math.hypot(drag.x - e.clientX, drag.y - e.clientY) < 4) return
@@ -620,12 +842,12 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     render()
   }
   function peers(dx: number, dz: number) {
+    if (drag) shift(drag.a, dx, dz)
+  }
+  // Huecos del muro y otros muebles seleccionados acompañan a la pieza mientras se mueve.
+  function shift(a: Piece, dx: number, dz: number) {
     for (const m of read().p.pieces) {
-      if (
-        m.id === drag?.a.id ||
-        (m.host !== drag?.a.id && (!read().selected.includes(m.id) || m.kind !== 'asset'))
-      )
-        continue
+      if (m.id === a.id || (m.host !== a.id && (!read().selected.includes(m.id) || m.kind !== 'asset'))) continue
       const peer = scene.getObjectByName('piece/' + m.id)
       if (peer) peer.position.set(m.x + dx, peer.position.y, -m.z - dz)
     }
@@ -685,6 +907,9 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       disposed = true
       if (read().bridge.current === bridge) read().bridge.current = null
       tour.dispose()
+      gizmo.detach()
+      gizmo.dispose()
+      pivot.removeFromParent()
       unmark()
       obs.disconnect()
       cancelAnimationFrame(frame)
@@ -730,14 +955,68 @@ export default function Viewport(props: Props) {
       setError(true)
     }
   }, [props.p, props.grid, props.mini])
-  useEffect(() => api.current?.mark(), [props.id, props.selected.join()])
+  useEffect(() => api.current?.mark(), [props.id, props.selected.join(), props.browse, props.gizmo])
   useEffect(() => api.current?.redraw(), [props.cutaway])
   const shot = props.p.shots?.find((s) => s.id === props.camera)
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
+  const a = props.p.pieces.find((o) => o.id === props.id)
   return (
     <div className={'viewport' + (props.browse ? ' browse' : '')} ref={host}>
       {error && <p>3D no disponible. Activa WebGL 2 o continúa en el plano 2D.</p>}
+      {a && props.tools && !props.browse && !props.mini && !error && !legacy(a) && (
+        <ObjectBar a={a} many={props.selected.length > 1} mode={props.gizmo ?? 'translate'} tools={props.tools} />
+      )}
+    </div>
+  )
+}
+
+function ObjectBar({ a, many, mode, tools }: { a: Piece; many: boolean; mode: Gizmo; tools: ObjectTools }) {
+  const b = (title: string, label: ReactNode, on: () => void, active = false) => (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      aria-pressed={active || undefined}
+      className={active ? 'on' : ''}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={on}
+    >
+      {label}
+    </button>
+  )
+  if (a.locked)
+    return (
+      <div className="objbar" style={{ visibility: 'hidden' }}>
+        <span className="dims">{a.label} · bloqueado</span>
+        {b('Desbloquear', <LockOpen />, tools.lock)}
+      </div>
+    )
+  const dims =
+    a.kind === 'wall'
+      ? fmt(a.width) + ' × ' + fmt(a.depth) + ' × ' + fmt(a.height) + ' m'
+      : a.zone
+        ? a.label
+        : fmt(a.width) + ' × ' + fmt(a.depth) + ' × ' + fmt(a.height) + ' m'
+  return (
+    <div className="objbar" style={{ visibility: 'hidden' }} role="toolbar" aria-label="Acciones del objeto">
+      {!a.zone &&
+        b('Mover con flechas · W', <Move />, () => tools.setGizmo('translate'), mode === 'translate' || !turns(a))}
+      {!a.zone &&
+        turns(a) &&
+        !many &&
+        b('Girar con anillo · E', <RotateCw />, () => tools.setGizmo('rotate'), mode === 'rotate')}
+      {turns(a) && b('Girar 90°', <RotateCwSquare />, tools.turn)}
+      {!a.host && b('Duplicar · Ctrl+D', <Copy />, tools.duplicate)}
+      {a.model && !many && b(a.mirror ? 'Quitar espejo' : 'Espejo', <FlipHorizontal2 />, tools.mirror, !!a.mirror)}
+      {a.model && !many && b('Reemplazar modelo', <Replace />, tools.replace)}
+      {a.kind === 'asset' && b('Ocultar', <EyeOff />, tools.hide)}
+      {a.kind === 'asset' && b('Bloquear', <Lock />, tools.lock)}
+      {b('Eliminar · Supr', <Trash2 />, tools.erase)}
+      <span className="dims">
+        {dims}
+        {lifts(a) && !a.zone ? ' · ' + fmt(a.sill ?? 0) + ' m del suelo' : ''}
+      </span>
     </div>
   )
 }

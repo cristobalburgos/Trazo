@@ -6,6 +6,40 @@ import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle } 
 import { add, sub, dist } from './vendor/geometry'
 import { asset } from '../asset'
 import { boards, ceilingOf, ceilingSpots, pergolaCells } from './ceilings'
+import { stairLayout } from './stairs'
+
+// Escalera en planta: peldaños, mesetas y flecha en el sentido de subida.
+function StairPlan({ o, fill }: { o: Piece; fill: string }) {
+  const { treads, path } = stairLayout(o)
+  const tip = path.at(-1)!,
+    prev = path.at(-2)!
+  const dir = Math.atan2(tip[1] - prev[1], tip[0] - prev[0])
+  const head = [-0.5, 0.5].map((s) => [tip[0] - 0.16 * Math.cos(dir + s), tip[1] - 0.16 * Math.sin(dir + s)].join(' '))
+  return (
+    <g>
+      {treads.map((t, i) => (
+        <rect
+          key={i}
+          x={t.u0}
+          y={t.v0}
+          width={t.u1 - t.u0}
+          height={t.v1 - t.v0}
+          fill={fill}
+          stroke="#3c4654"
+          strokeWidth={t.landing ? 0.018 : 0.01}
+        />
+      ))}
+      <path
+        d={'M' + path.map((q) => q.join(' ')).join('L') + 'M' + head[0] + 'L' + tip.join(' ') + 'L' + head[1]}
+        fill="none"
+        stroke="#1d2533"
+        strokeWidth=".025"
+        pointerEvents="none"
+      />
+      <circle cx={path[0][0]} cy={path[0][1]} r=".05" fill="#1d2533" pointerEvents="none" />
+    </g>
+  )
+}
 
 // Techo en planta: contorno discontinuo (está por encima del plano de corte), dirección de las
 // tablillas o retícula y luces empotradas. Solo el contorno captura clics para no tapar el piso.
@@ -30,9 +64,20 @@ function CeilingPlan({ o, fill }: { o: Piece; fill: string }) {
   return (
     <g>
       <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={fill} opacity=".16" pointerEvents="none" />
-      {!!lines.length && <path d={lines.join('')} stroke={fill} strokeWidth=".012" opacity=".55" pointerEvents="none" />}
+      {!!lines.length && (
+        <path d={lines.join('')} stroke={fill} strokeWidth=".012" opacity=".55" pointerEvents="none" />
+      )}
       {spots.map(([x, z], i) => (
-        <circle key={i} cx={x} cy={-z} r=".07" fill={spec.lit ? '#ffd27a' : '#fff'} stroke="#5b4a33" strokeWidth=".012" pointerEvents="none" />
+        <circle
+          key={i}
+          cx={x}
+          cy={-z}
+          r=".07"
+          fill={spec.lit ? '#ffd27a' : '#fff'}
+          stroke="#5b4a33"
+          strokeWidth=".012"
+          pointerEvents="none"
+        />
       ))}
       <rect
         x={-w / 2}
@@ -162,6 +207,8 @@ function Symbol({
         </>
       ) : k === 'ceiling' ? (
         <CeilingPlan o={o} fill={fill} />
+      ) : k === 'stair' ? (
+        <StairPlan o={o} fill={fill} />
       ) : k === 'pot' || o.flora ? (
         <g transform={'scale(' + w + ')'} filter="url(#shade)">
           <Shrub n={n} />
@@ -300,8 +347,7 @@ export function Drawing({
     e.currentTarget.setPointerCapture(e.pointerId)
     if (tool.startsWith('zona:') && e.button === 0) {
       if (points.length >= 3 && dist(raw, points[0]) * scale < 13) finishZone()
-      else if (points.length < 96 && (!points.length || dist(pt, points.at(-1)!) > 0.005))
-        setPoints([...points, pt])
+      else if (points.length < 96 && (!points.length || dist(pt, points.at(-1)!) > 0.005)) setPoints([...points, pt])
       hover(pt)
       return
     }
@@ -314,7 +360,7 @@ export function Drawing({
       select(key, e.shiftKey || e.ctrlKey || e.metaKey)
       if (item?.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
       drag.current = { handle, pt: raw, item, screen: [e.clientX, e.clientY], pan: key ? undefined : pan }
-    } else if (['room', 'wall', 'floor', 'measure', 'beam', 'ceiling', 'slats', 'panel'].includes(tool)) {
+    } else if (['room', 'wall', 'floor', 'measure', 'beam', 'ceiling', 'slats', 'panel', 'stair'].includes(tool)) {
       if (!start) {
         begin(pt)
         hover(pt)
@@ -422,11 +468,11 @@ export function Drawing({
         ? Math.min(0.9, (a.sill ?? 0) / 250)
         : a.kind === 'ceiling'
           ? 4
-        : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed'
-          ? 1
-          : a.host
-            ? 3
-            : 2
+          : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed'
+            ? 1
+            : a.host
+              ? 3
+              : 2
   return (
     <svg
       className="drawing"
@@ -686,7 +732,7 @@ export function Drawing({
               </g>
             </g>
           )}
-        {p.patio && !mini && !p.pieces.some(o=>o.zone) && !tool.startsWith("zona:") && (
+        {p.patio && !mini && !p.pieces.some((o) => o.zone) && !tool.startsWith('zona:') && (
           <>
             {label(3.95, 2.11, 'Patio principal', font * 1.2, '#283640')}
             {label(3.95, 2.11 - font * 1.55, '45,11 m²', font, '#485868')}

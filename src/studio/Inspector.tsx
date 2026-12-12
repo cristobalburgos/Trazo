@@ -1,3 +1,4 @@
+import { StairFields } from './StairFields'
 import { OutdoorFields, outdoorTitle } from './Outside'
 import { defaultAsset, catalog } from './finishes'
 import { PaintBucket } from 'lucide-react'
@@ -74,12 +75,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
   const picker = p.patio && (
     <div>
       <h4>Muros del patio</h4>
-      <select
-        aria-label="Muros del patio"
-        className="nameinput"
-        value={id}
-        onChange={(e) => select(e.target.value)}
-      >
+      <select aria-label="Muros del patio" className="nameinput" value={id} onChange={(e) => select(e.target.value)}>
         <option value="">Selecciona un muro o vano</option>
         {p.pieces
           .filter((o) => o.kind === 'wall' || o.host)
@@ -111,7 +107,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
   )
   if (tool !== 'select' && tool !== 'hand' && tool !== 'measure') {
     const block = tool.startsWith('zona:') || tool === 'floor' || tool === 'room' || tool === 'ceiling',
-      linear = ['wall', 'beam', 'slats', 'panel'].includes(tool)
+      linear = ['wall', 'beam', 'slats', 'panel', 'stair'].includes(tool)
     return (
       <div className="props">
         <h3>
@@ -137,14 +133,23 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
                 (k === 'w' && (block || linear)) ||
                 (k === 'd' && block) ||
                 ((k === 'h' || k === 't') && ((linear && tool !== 'slats' && tool !== 'panel') || tool === 'room')) ||
+                (k === 'h' && tool === 'stair') ||
                 (k === 'h' && tool === 'ceiling'),
             )
+            .filter((k) => !(k === 't' && tool === 'stair'))
             .map((k) => (
               <Field
                 key={k}
                 {...u}
                 label={
-                  { x: 'Origen X', z: 'Origen Z', w: 'Largo', d: 'Fondo', h: tool === 'ceiling' ? 'Altura libre + 0,1' : 'Altura', t: 'Espesor' }[k]
+                  {
+                    x: 'Origen X',
+                    z: 'Origen Z',
+                    w: 'Largo',
+                    d: 'Fondo',
+                    h: tool === 'ceiling' ? 'Altura libre + 0,1' : tool === 'stair' ? 'Altura total' : 'Altura',
+                    t: 'Espesor',
+                  }[k]
                 }
                 n={cfg[k]}
                 on={(v) => set({ ...cfg, [k]: v })}
@@ -182,8 +187,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
     const patch = (changes: Partial<Piece>) => {
       const next = { ...a, ...changes }
 
-      if (next.garden)
-        next.garden = { ...next.garden, width: next.width, depth: next.depth, thickness: next.height }
+      if (next.garden) next.garden = { ...next.garden, width: next.width, depth: next.depth, thickness: next.height }
       edit(next)
     }
     const field = (key: 'x' | 'z' | 'width' | 'height' | 'depth' | 'offset' | 'sill', label: string) => (
@@ -198,7 +202,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         )}
         {a.model && (
           <div className="origin">
-            {catalog[a.model] ? catalog[a.model].source + ' · CC0' : 'Archivo personal'}
+            {catalog[a.model] ? catalog[a.model].source + ' · ' + catalog[a.model].license : 'Archivo personal'}
             <button
               onClick={() => {
                 const { width, height, depth } = defaultAsset(p.resources, a.model!)
@@ -209,7 +213,8 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </button>
           </div>
         )}
-        {['zone', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind) && paintBtn}
+        {['zone', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats', 'stair'].includes(a.kind) &&
+          paintBtn}
         {rename(a.label, (label) => patch({ label }))}
         {fixed ? (
           <p className="note">
@@ -217,10 +222,20 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
           </p>
         ) : (
           <div className="fields">
-            {field('width', wall ? 'Longitud' : 'Ancho')}
-            {!a.host && field('depth', wall ? 'Espesor' : 'Fondo')}
+            {field('width', wall ? 'Longitud' : a.kind === 'stair' ? 'Largo' : 'Ancho')}
+            {!a.host &&
+              field('depth', wall ? 'Espesor' : a.kind === 'stair' && a.stair?.type === 'recta' ? 'Ancho' : 'Fondo')}
             {!['pot', 'table'].includes(a.kind) &&
-              field('height', a.kind === 'bed' || a.zone ? 'Espesor' : a.kind === 'ceiling' ? 'Canto' : 'Altura')}
+              field(
+                'height',
+                a.kind === 'bed' || a.zone
+                  ? 'Espesor'
+                  : a.kind === 'ceiling'
+                    ? 'Canto'
+                    : a.kind === 'stair'
+                      ? 'Altura total'
+                      : 'Altura',
+              )}
             {(a.zone ||
               a.flora ||
               a.light ||
@@ -231,6 +246,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         )}
         <OutdoorFields a={a} edit={edit} unit={unit} />
         <CeilingFields a={a} patch={patch} u={u} />
+        <StairFields a={a} patch={patch} u={u} />
         <h4>Posición</h4>
         <div className="fields">
           {a.host ? (
@@ -277,7 +293,19 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </div>
           </details>
         )}
-        {['plant', 'fixture', 'wall', 'door', 'window', 'floor', 'column', 'beam', 'ceiling', 'slats'].includes(a.kind) && (
+        {[
+          'plant',
+          'fixture',
+          'wall',
+          'door',
+          'window',
+          'floor',
+          'column',
+          'beam',
+          'ceiling',
+          'slats',
+          'stair',
+        ].includes(a.kind) && (
           <label className="row">
             {a.kind === 'ceiling' ? 'Color de estructura' : 'Color'}
             <input
@@ -294,10 +322,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
           (['finish', 'cloth'] as const).map((k) => (
             <label className="row" key={k}>
               {k === 'finish' ? 'Pintura' : 'Mantel'}
-              <select
-                value={p.patio![k]}
-                onChange={(e) => save({ ...p, patio: { ...p.patio!, [k]: e.target.value } })}
-              >
+              <select value={p.patio![k]} onChange={(e) => save({ ...p, patio: { ...p.patio!, [k]: e.target.value } })}>
                 {(k === 'finish'
                   ? ['Grafito', 'Arena', 'Verde original']
                   : ['Lino crudo', 'Terracota', 'Sin mantel', 'Original']
@@ -368,8 +393,8 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
           {picker}
           {!!p.patio.skippedOpenings && (
             <p className="note">
-              Al convertir el patio se omitieron {p.patio.skippedOpenings} vanos de referencia por falta de espacio
-              o por coincidir con otro vano. Revisa la fachada.
+              Al convertir el patio se omitieron {p.patio.skippedOpenings} vanos de referencia por falta de espacio o
+              por coincidir con otro vano. Revisa la fachada.
             </p>
           )}
           <h4>Materiales del patio</h4>
@@ -393,8 +418,8 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
               <ChevronDown />
             </summary>
             <p className="note">
-              Las medidas del levantamiento son provisionales. Selecciona cada muro o vano para ajustarlo y
-              comprueba las cotas en obra.
+              Las medidas del levantamiento son provisionales. Selecciona cada muro o vano para ajustarlo y comprueba
+              las cotas en obra.
             </p>
             {geometryFields
               .filter((f) => ['laundryLength', 'drainZ', 'pillarWidth'].includes(f.key))

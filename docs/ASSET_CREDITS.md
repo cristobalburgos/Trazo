@@ -81,3 +81,9 @@ All textures from [ambientCG](https://ambientcg.com/) — CC0 1.0 Universal (Pub
 Generated in this repository (CC0, no photographs): `pvc-caoba.webp`, `pvc-roble.webp`, `pvc-nogal.webp` — continuous wood grain for PVC ceilings and fluted panels, made with `python3 -I docs/tools/pvc-wood.py public/surfaces`. Integer-frequency waves keep them seamless on both axes.
 
 Distributed as WebP at the original pixel dimensions, encoded with `cwebp -q 82 -m 6 -metadata none`. Source artwork and licenses are unchanged.
+
+------------------------------
+
+Modelos propios de Trazo
+
+laundryTubGranite, laundrySinkCabinet, dryer, ceilingFanWood y ceilingFanIndustrial se generan con primitivas de Three.js en docs/tools/models.js (node docs/tools/models.mjs). Son parte del repositorio, con su misma licencia MIT, sin activos de terceros.

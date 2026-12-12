@@ -82,7 +82,7 @@ export function capture(
   screen.add(quad)
   try {
     scene.traverse((o) => {
-      if (o.visible && (o instanceof T.BoxHelper || o instanceof T.GridHelper)) {
+      if (o.visible && (o instanceof T.BoxHelper || o instanceof T.GridHelper || o.name === 'gizmo')) {
         hidden.push(o)
         o.visible = false
       }

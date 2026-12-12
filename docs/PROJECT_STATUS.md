@@ -85,3 +85,24 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 - Formato: Project sigue en v3. Las piezas añaden los campos opcionales `ceiling` y `screen`; los documentos anteriores no cambian.
 - Validación: 58 pruebas (ceilings.test.ts nuevo), compilación correcta y docs/verify-ceilings.mjs más verify-studio, verify-interiors, verify-commands, verify-visual y verify-outside en Chromium, sin errores de consola. No se probó hardware móvil físico.
 - Pendiente: techos inclinados o a dos aguas, techos poligonales, ventiladores de techo y un editor de revestimiento por zonas con patrones.
+
+## Gizmo y barra flotante en 3D
+
+12 de diciembre de 2026. Primer punto de la comparación con Coohom: manipular objetos en la vista 3D sin pasar por el plano.
+
+- Al seleccionar una pieza en 3D aparece un gizmo (TransformControls de Three.js) anclado sobre la pieza: flechas X y Z para moverla en planta y flecha vertical para su Elevación cuando la pieza la admite. Con W se mueve y con E se gira con un anillo vertical en pasos de 15°. El cuerpo de la pieza se sigue pudiendo arrastrar como antes.
+- Barra flotante sobre la pieza: Mover, Girar, Girar 90°, Duplicar, Espejo y Reemplazar modelo (solo modelos), Ocultar, Bloquear, Eliminar, y medidas con la altura al suelo.
+- Reemplazar modelo abre Objetos; el siguiente modelo elegido sustituye al seleccionado conservando posición, giro y elevación. Esc cancela.
+- Espejo añade el campo opcional `mirror` a la pieza (Project sigue en v3). El gizmo no sale en las imágenes de Renderizar ni en Solo navegar, Recorrido o proyectos publicados en solo lectura.
+- Validación: 60 pruebas, compilación correcta, docs/verify-gizmo.mjs nuevo más verify-browse, verify-studio, verify-interiors, verify-walls, verify-visual y verify-ceilings en Chromium, sin errores de consola.
+
+## Escaleras
+
+- Pieza `stair` en Construir > Estructura. Se dibuja con dos puntos en el sentido de subida (un clic deja una recta de 3 m) o por medidas con Altura total. Tipos recta, en L y en U, giro a izquierda o derecha, ancho de paso, estilo macizo o de peldaños abiertos con zancas, y pasamanos con barrotes.
+- Contrahuellas de unos 17,5 cm repartidas para terminar exactamente en la altura total; el inspector muestra peldaños, contrahuella, huella y avisa si 2C + H sale de 60 a 66 cm. En planta se dibujan peldaños, meseta y flecha de subida.
+- Formato: campo opcional `stair` (Project sigue en v3). Pruebas en stairs.test.ts y docs/verify-stairs.mjs. Aún no conecta plantas: eso llega con las plantas múltiples.
+
+## Lavandería y ventiladores de techo
+
+- Cinco modelos propios generados con primitivas de Three.js (docs/tools/models.js, `node docs/tools/models.mjs`, licencia MIT del repositorio): lavadero de granito con restregadero, lavadero con mueble, secadora, ventilador de techo con luz y ventilador industrial. Categorías nuevas Lavandería y Ventilación; el catálogo pasa de 43 a 48 modelos.
+- El catálogo admite `elevation`: los ventiladores se colocan colgados de un techo de 2,70 m. Prueba docs/verify-laundry-fans.mjs.
