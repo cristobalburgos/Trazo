@@ -436,6 +436,10 @@ export function Drawing({
       viewBox={[left, top, w || 1, d || 1].join(' ')}
       style={{ cursor: tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : 'crosshair' }}
       onPointerDown={down}
+      onMouseDown={(e) => {
+        // La rueda presionada desplaza el plano; sin esto Windows activa su desplazamiento automático.
+        if (e.button === 1) e.preventDefault()
+      }}
       onPointerMove={motion}
       onPointerUp={up}
       onPointerCancel={() => {

@@ -220,6 +220,12 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   controls.minDistance = 0.3
   // La rueda acerca hacia el cursor: acercarse al techo sube el centro de giro y deja mirar hacia arriba.
   controls.zoomToCursor = true
+  // Botón central (rueda presionada) o derecho desplazan; la rueda sigue acercando.
+  controls.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.PAN, RIGHT: T.MOUSE.PAN }
+  // Evita el desplazamiento automático del navegador al presionar la rueda (Windows).
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 1) e.preventDefault()
+  })
   // Órbita libre hacia abajo para mirar techos y cielos, sin que la cámara atraviese el suelo.
   let free = false
   function floorGuard() {

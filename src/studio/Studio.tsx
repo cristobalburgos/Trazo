@@ -975,9 +975,9 @@ export function Studio() {
           {camera === 'walk' && mode !== '2D'
             ? 'Arrastra para mirar · WASD o flechas · Esc para salir'
             : mode !== '2D' && browse
-              ? 'Solo navegar · Arrastra para girar · Clic derecho para desplazar · Rueda para acercar · N para editar'
+              ? 'Solo navegar · Arrastra para girar · Rueda presionada o clic derecho para desplazar · Rueda para acercar · N para editar'
               : mode === '3D' && tool === 'select'
-                ? 'Arrastra piezas para mover · Arrastra el fondo para girar · N para solo navegar'
+                ? 'Arrastra piezas para mover · Arrastra el fondo para girar · Rueda presionada para desplazar · N para solo navegar'
               : hint}
         </span>
         <div style={{ flex: 1 }} />
