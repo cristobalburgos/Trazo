@@ -1,4 +1,4 @@
-# Trazo · Fase 4 · Exteriores y visualización
+# Trazo · Fase 5 en curso · Comandos tipados
 
 11 de diciembre de 2026. Fase 1 conservada en git c6e33c3. El patio sigue siendo el primer ejemplo y conserva su levantamiento, fotos, presupuesto y acabados. No se activaron alternativas de piso. La plantilla Sala y comedor crea un proyecto independiente en el mismo editor.
 
@@ -56,3 +56,14 @@ Las pruebas de navegador verify-studio, verify-interiors, verify-walls, verify-o
 La base de la fase 4 corresponde al commit cb9d2f8. Se conservaron las 14 revisiones desde el visualizador inicial y se añadió una guía de instalación, navegación del código y validación. Se corrigieron los enlaces históricos y se incluyeron dos renders del ejemplo en docs/vistas. La rama principal ignora dist/, la configuración del alojamiento y los archivos locales de referencia. El código de la aplicación y sus recursos de ejecución siguen idénticos a los de la fase 4.
 
 Se verificaron npm ci, las 42 pruebas, npm run build y el guion verify-studio en Chromium. La compilación generó los mismos archivos que la versión publicada. El guion comprobó el patio, la persistencia, la selección y la altura en 3D y la interfaz móvil simulada. Los proyectos personalizados guardados en el navegador requieren una exportación independiente en JSON.
+
+## Fase 5 · Comandos tipados (primer tramo)
+
+12 de diciembre de 2026. Primer paso de la fase 5 según la hoja de ruta: comandos con esquema, validación y vista previa antes de cualquier adaptador MCP o IA.
+
+- `src/studio/commands.ts` define nueve comandos con Zod: addWall, addRoom, addOpening, addModel, movePiece, resizePiece, rename, removePieces y setLighting. Un lote admite hasta 200 comandos. Se aplica sobre una copia del documento con las mismas funciones del editor (line, rectangle, aperture, change y normalized). Si un comando falla, el lote entero se rechaza y el mensaje indica su número.
+- Los comandos de alta aceptan un alias `ref` para encadenar pasos del mismo lote. addRoom crea los alias ref-s, ref-e, ref-n y ref-o para sus cuatro muros. Se respetan los bloqueos y la referencia fija del patio. Eliminar un muro elimina también sus huecos.
+- `plan()` devuelve el proyecto resultante y la lista de piezas añadidas, modificadas y eliminadas. `destructive` se activa cuando hay eliminaciones. `commandJsonSchema()` publica el esquema JSON para el futuro adaptador.
+- Panel Comandos en la barra lateral. Previsualizar muestra el resultado resaltado en el plano y en 3D sin guardar. Mientras hay vista previa, el plano no admite ediciones. Aplicar lo confirma como un único paso del historial. Si el lote elimina piezas, Aplicar exige marcar una casilla de confirmación. En móvil, la barra inferior se desplaza para mostrar el nuevo botón.
+- Validación: 49 pruebas en siete suites, 7 nuevas en commands.test.ts. Compilación correcta con el mismo aviso de tamaño del módulo 3D. En Chromium Linux pasaron docs/verify-commands.mjs, verify-studio y verify-visual, sin errores de consola. No se probó hardware móvil físico.
+- Pendiente en la fase 5: adaptador MCP sobre estos comandos, varias plantas con formato v4, escaleras, curvas, calibración de planos e importación y exportación IFC/DXF.

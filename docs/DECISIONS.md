@@ -10,3 +10,5 @@
 7. En fase 3, calcular las zonas por capa. Conservar tanto el inventario original como las propuestas opcionales. Un precio ausente queda pendiente hasta que se cotice.
 8. En fase 4, reutilizar la escena interactiva para las imágenes de mayor resolución. Almacenar las cámaras en el proyecto y reservar los recursos de renderizado adicionales para la exportación.
 9. En GitHub se mantiene el historial de las cuatro fases. La rama principal deja de versionar las compilaciones y los metadatos del alojamiento. La configuración del editor está en el código y en config/. Publicar el sitio se gestiona por separado.
+
+10. En fase 5, los comandos son una capa pura sobre Project, sin un segundo almacén. Un lote es atómico y se confirma como un solo paso del historial. Las eliminaciones exigen confirmación explícita. El adaptador MCP y la IA se construirán encima de `plan()`, nunca escribiendo directamente en el documento.

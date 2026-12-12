@@ -26,3 +26,9 @@ Node 24 y npm. Desde la raíz, ejecutar `npm ci`, `npm run dev`. Para distribuci
 
 - `landSchema.ts` modela polígonos normalizados en la huella local, vegetación, luminarias y precios. `land.ts` transforma vértices, valida contornos y calcula superficie, perímetro, volumen y costos. `Outside.tsx`, Drawing, Inspector y `landMeshes.ts` comparten el documento. Las hojas se dibujan por instancias. El desnivel es una rampa por zona. La cota del recorrido se obtiene de la superficie superior.
 - `views.ts` valida las cámaras y los parámetros de iluminación opcionales del documento. `walk.ts` gestiona eventos y desplazamientos incrementales. `Visual.tsx` accede a la cámara de Viewport a través de Bridge. `capture.ts` usa la escena WebGL existente con un destino temporal, textura de profundidad, sombreado de contacto opcional y reducción a 16:9. La cámara de edición y el estado del renderer se conservan. Los archivos de salida quedan fuera del historial y de IndexedDB.
+
+## Comandos (fase 5)
+
+- `commands.ts` es la frontera para automatizar. Recibe JSON (texto, lista o `{ commands }`), valida con Zod y aplica cada comando sobre una copia de Project con las funciones de model.ts. Devuelve un Plan con el proyecto resultante y el resumen de cambios. No escribe en IndexedDB ni en el historial.
+- `Commands.tsx` muestra el Plan como vista previa: Studio pasa `draft.project` a Drawing y Viewport en lugar del documento real y resalta las piezas afectadas. Aplicar llama a commit, así que el lote completo queda como un paso de deshacer. Cualquier otra confirmación descarta la vista previa.
+- Un adaptador MCP o un asistente debe producir lotes para `plan()` y presentar el resumen antes de aplicar. `commandJsonSchema()` genera el esquema para describir las herramientas.
