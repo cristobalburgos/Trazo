@@ -12,6 +12,7 @@ La envolvente y los vanos originales se convierten al abrir un patio anterior. L
 
 ## Entregado en fase 2
 
+- Catálogo realista: 75 GLB con materiales fotográficos (Poly Haven CC0 y Wayfair/Khronos), filtros por categoría, subcategoría, estilo y color, miniaturas renderizadas con luz de estudio y plantilla «Sala realista». Los modelos del catálogo usan Meshopt y WebP; los archivos del usuario siguen sin compresión.
 - Catálogo con 43 GLB de Kenney, 6 objetos procedurales de la etapa anterior y sección de modelos propios. Búsqueda por etiquetas y filtro por estancia. Miniaturas de perspectiva y planta obtenidas de los modelos. Los GLB se solicitan solo cuando se usan. La procedencia está en THIRD_PARTY_NOTICES.md y docs/ASSET_CREDITS.md.
 - Plantilla amueblada de 6 × 4 m con 12 objetos, revestimientos, ventana y puerta. Vista Interior que oculta muros cercanos según cámara. Órbita conserva los muros. Esto solo cambia la visualización.
 - Selección y arrastre sobre plano o escena. En el plano hay asas para giro y escala. En el inspector se editan medidas, elevación y posición. Selección múltiple con Mayús y clic sobre muebles, agrupación, duplicación, bloqueo, ocultación, alineación y distribución. Avisos de posibles cruces por huellas y altura. Las piezas ocultas se recuperan desde Elementos.

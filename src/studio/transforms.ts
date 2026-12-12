@@ -105,3 +105,42 @@ export function furnished() {
   p.pieces[2].finishes = { all: sampleFinish('sage', '#98afa2') }
   return p
 }
+
+// Sala con modelos realistas (Poly Haven / Khronos). Misma planta que furnished().
+export function furnishedReal() {
+  let p: Project = { ...sample(), name: 'Sala realista' }
+  const layout: [string, number, number, number, number?][] = [
+    ['rugRectangle', 1.85, 2.2, 0],
+    ['wf_glam_velvet_sofa', 1.85, 3.4, 0],
+    ['coffee_table_round_01', 1.85, 2.2, 0, 0.014],
+    ['ceramic_vase_02', 1.75, 2.15, 0, 0.5],
+    ['modern_arm_chair_01', 0.62, 1.75, 1.1],
+    ['side_table_01', 3.3, 3.55, 0],
+    ['standing_picture_frame_02', 3.25, 3.6, -0.3, 0.55],
+    ['potted_plant_01', 0.38, 3.45, 0],
+    ['round_wooden_table_01', 4.6, 2, 0],
+    ['dining_chair_02', 4.6, 2.92, 0],
+    ['dining_chair_02', 4.6, 1.08, Math.PI],
+    ['dining_chair_02', 3.68, 2, Math.PI / 2],
+    ['dining_chair_02', 5.52, 2, -Math.PI / 2],
+    ['tea_set_01', 4.6, 2, 0.4, 1.005],
+    ['modern_ceiling_lamp_01', 4.6, 2, 0],
+    ['potted_plant_02', 5.5, 3.5, 0],
+    ['modern_wooden_cabinet', 1.85, 0.34, Math.PI],
+    ['ceramic_vase_01', 1.05, 0.34, 0, 0.68],
+    ['wicker_basket_01', 2.6, 0.34, 0.2, 0.68],
+    ['hanging_picture_frame_02', 1.85, 3.96, Math.PI],
+  ]
+  for (const [model, x, z, rotation, sill] of layout) {
+    p = insert(p, `model:${model}`, [x, z], [x, z])
+    Object.assign(p.pieces.at(-1)!, sill === undefined ? { rotation } : { rotation, sill })
+  }
+  for (const item of p.pieces)
+    if (item.model === 'rugRectangle')
+      item.finishes = { all: sampleFinish('floor-carpet-beige', '#e8e4da', 0.94, 0, 0.76) }
+  const r = rooms(p)[0]
+  p.names[r.id] = 'Sala y comedor'
+  p.floors[r.id] = sampleFinish('floor-light-oak', '#ffffff', 0.67, 0, 2)
+  p.pieces[2].finishes = { all: sampleFinish('paint', '#efece6') }
+  return p
+}

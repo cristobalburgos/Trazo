@@ -608,3 +608,14 @@ SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
+
+## Modelos 3D realistas
+
+Poly Haven (https://polyhaven.com), CC0 1.0: 71 modelos de muebles, iluminación, decoración, plantas y cocina.
+
+Khronos glTF Sample Assets, modelos de Wayfair, LLC por Eric Chadwick:
+- Glam Velvet Sofa (2021), CC BY 4.0
+- Specular Silk Pouf (2023), CC BY 4.0
+- Chair Damask Purplegold (2021), CC BY 4.0
+- Sheen Chair (2020), CC0 1.0
+Licencia CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Convertidos a GLB con texturas WebP y geometría Meshopt.
