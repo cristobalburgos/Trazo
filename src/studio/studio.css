@@ -800,6 +800,8 @@
     gap: 1px;
     padding: 2px 4px;
     border-top: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .rail button {
     height: 50px;
