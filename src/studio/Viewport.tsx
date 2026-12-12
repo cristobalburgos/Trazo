@@ -28,6 +28,7 @@ type Props = EditorProps & {
   zoom: number
   grid: boolean
   browse?: boolean
+  cutaway?: boolean
 }
 const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].includes(a.kind)
 export function architecture(p: Project) {
@@ -239,6 +240,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     cleanup: () => void = () => {},
     outline: T.BoxHelper | undefined
   let cutaways = () => {}
+  let rendering = false
   // Entornos generados en local: cielo físico (según el sol) y estudio neutro.
   const pmrem = new T.PMREMGenerator(renderer)
   let generated: { key: string; texture: T.Texture } | undefined
@@ -305,8 +307,16 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       await waiting
       await cache.ready()
       if (disposed) throw Error('El proyecto ha cambiado.')
-      cutaways()
-      return capture(renderer, scene, camera, width, jpg, ao)
+      // Las imágenes salen con los muros completos: ocultarlos es solo una ayuda para editar.
+      rendering = true
+      try {
+        cutaways()
+        return await capture(renderer, scene, camera, width, jpg, ao)
+      } finally {
+        rendering = false
+        cutaways()
+        render()
+      }
     },
   }
   read().bridge.current = bridge
@@ -416,12 +426,22 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       .filter((c): c is { top: number; obj: T.Object3D } => !!c.obj)
     cutaways = () => {
       const interior = !p.patio && (read().camera === 'interior' || (read().mini && p.pieces.some((o) => o.model)))
+      // Muros automáticos: al girar, los muros entre la cámara y el centro bajan a un zócalo para ver dentro.
+      const auto = interior || (!!read().cutaway && !read().mini && !walking() && !rendering)
       for (const { w, objs } of walls) {
         const distance = (x: number, z: number) =>
           (x - w.x) * Math.sin(w.rotation) + (z - w.z) * Math.cos(w.rotation)
         const between = distance(camera.position.x, -camera.position.z) * distance(bounds2.x, bounds2.z) < 0
-        for (const obj of objs) obj.visible = !(interior && between)
+        const low = auto && between
+        const [own, ...hosted] = objs
+        if (own) {
+          own.visible = true
+          own.scale.y = low ? Math.min(1, 0.12 / Math.max(w.height, 0.01)) : 1
+        }
+        for (const obj of hosted) if (obj) obj.visible = !low
       }
+      if (outline) outline.update()
+      for (const o of more) o.update()
       // En vista Interior los techos que quedan bajo la cámara se ocultan para ver el recinto.
       for (const c of ceilings) c.obj.visible = !(interior && camera.position.y > c.top)
     }
@@ -657,6 +677,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     focus,
     mark,
     load,
+    redraw: render,
     zoom: () => {
       resize()
     },
@@ -710,6 +731,7 @@ export default function Viewport(props: Props) {
     }
   }, [props.p, props.grid, props.mini])
   useEffect(() => api.current?.mark(), [props.id, props.selected.join()])
+  useEffect(() => api.current?.redraw(), [props.cutaway])
   const shot = props.p.shots?.find((s) => s.id === props.camera)
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])

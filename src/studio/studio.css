@@ -985,7 +985,8 @@
   }
 }
 /* Solo navegar en 3D */
-.toolrow button.browse {
+.toolrow button.browse,
+.toolrow button.labeled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1000,7 +1001,13 @@
   cursor: grabbing;
 }
 @media (max-width: 800px) {
-  .toolrow button.browse span {
+  .toolrow button.browse span,
+  .toolrow button.labeled span {
+    display: none;
+  }
+}
+@media (max-width: 1250px) {
+  .toolrow button.labeled span {
     display: none;
   }
 }

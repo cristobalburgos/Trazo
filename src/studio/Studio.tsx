@@ -58,6 +58,7 @@ import {
   Globe,
   Eye,
   Rotate3d,
+  BrickWall,
 } from 'lucide-react'
 import {
   type Tool,
@@ -129,6 +130,21 @@ export function Studio() {
       /* sin almacenamiento local */
     }
   }, [browse])
+  // Muros automáticos: los muros que tapan la vista 3D bajan a un zócalo al girar.
+  const [cutaway, setCutaway] = useState(() => {
+    try {
+      return localStorage.getItem('trazo.muros') !== '0'
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('trazo.muros', cutaway ? '1' : '0')
+    } catch {
+      /* sin almacenamiento local */
+    }
+  }, [cutaway])
   const [grid, mesh] = useState(true),
     [snap, align] = useState(true),
     [dims, cotas] = useState(true),
@@ -774,6 +790,7 @@ export function Studio() {
                   grid={grid}
                   zoom={zoom}
                   browse={browse && !mini3}
+                  cutaway={cutaway}
                 />
               </Suspense>
             )}
@@ -807,6 +824,21 @@ export function Studio() {
                 >
                   <Rotate3d />
                   <span>Solo navegar</span>
+                </button>
+                <button
+                  type="button"
+                  className={'labeled walls ' + (cutaway ? 'on' : '')}
+                  title={
+                    cutaway
+                      ? 'Ocultar muros activo · los muros que tapan la vista bajan al girar'
+                      : 'Ocultar muros que tapan la vista al girar'
+                  }
+                  aria-label="Ocultar muros"
+                  aria-pressed={cutaway}
+                  onClick={() => setCutaway(!cutaway)}
+                >
+                  <BrickWall />
+                  <span>Ocultar muros</span>
                 </button>
                 <select value={camera} aria-label="Cámara" onChange={(e) => go(e.target.value)}>
                   <option value="orbit">Órbita</option>
