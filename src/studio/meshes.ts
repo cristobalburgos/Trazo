@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { base, catalog, type Finish } from './finishes'
 import { bytesOf, checkModel, prepare, cache } from './files'
 import type { Piece } from './model'
@@ -21,14 +22,18 @@ function release(obj: T.Object3D) {
     }
   })
 }
-async function parse(data: ArrayBuffer) {
-  checkModel(data)
+// Los modelos del catálogo vienen del propio sitio y llevan geometría comprimida (Meshopt).
+// Los archivos del usuario siguen pasando por checkModel, sin compresión.
+async function parse(data: ArrayBuffer, bundled = false) {
+  if (!bundled) checkModel(data)
   const manager = new T.LoadingManager()
   manager.setURLModifier((url) => {
     if (!/^(data:|blob:)/.test(url)) throw Error('No se permiten recursos externos.')
     return url
   })
-  const { scene, parser } = await new GLTFLoader(manager).parseAsync(data, '')
+  const loader = new GLTFLoader(manager)
+  if (bundled) loader.setMeshoptDecoder(MeshoptDecoder)
+  const { scene, parser } = await loader.parseAsync(data, '')
   const box = new T.Box3().setFromObject(scene, true)
   const size = box.getSize(new T.Vector3()),
     center = box.getCenter(new T.Vector3())
@@ -101,13 +106,14 @@ export function library() {
   const textures = new Map<string, Promise<T.Texture>>()
   function load(key: string) {
     if (!models.has(key)) {
-      const raw = Object.hasOwn(catalog, key)
+      const bundled = Object.hasOwn(catalog, key)
+      const raw = bundled
         ? fetch(asset('/models/' + key + '.glb')).then((r) => {
             if (!r.ok) throw Error('Modelo no disponible.')
             return r.arrayBuffer()
           })
         : bytesOf(key)
-      models.set(key, raw.then(parse))
+      models.set(key, raw.then((data) => parse(data, bundled)))
     }
     return models.get(key)!
   }

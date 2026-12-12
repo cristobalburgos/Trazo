@@ -1,4 +1,1728 @@
 {
+  "sofa_01": {
+    "name": "Sofá clásico tapizado",
+    "width": 1.57,
+    "depth": 0.66,
+    "height": 0.8,
+    "category": "Sala y comedor",
+    "sub": "Sofás",
+    "tags": "salón dos plazas lino",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "Sofa_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Beige",
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "sofa_02": {
+    "name": "Sofá Chesterfield de cuero",
+    "width": 1.81,
+    "depth": 0.82,
+    "height": 0.71,
+    "category": "Sala y comedor",
+    "sub": "Sofás",
+    "tags": "capitoné piel",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "sofa_02"
+    ],
+    "styles": [
+      "Clásico",
+      "Industrial"
+    ],
+    "colors": [
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "sofa_03": {
+    "name": "Sofá estampado con flecos",
+    "width": 2.73,
+    "depth": 0.93,
+    "height": 1.12,
+    "category": "Sala y comedor",
+    "sub": "Sofás",
+    "tags": "cachemir cojines",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "sofa_03",
+      "sofa_03_fringe"
+    ],
+    "styles": [
+      "Vintage",
+      "Clásico"
+    ],
+    "colors": [
+      "Marrón",
+      "Multicolor"
+    ],
+    "realistic": true
+  },
+  "wf_glam_velvet_sofa": {
+    "name": "Sofá curvo de terciopelo",
+    "width": 2.19,
+    "depth": 1.02,
+    "height": 0.79,
+    "category": "Sala y comedor",
+    "sub": "Sofás",
+    "tags": "curvo glam",
+    "source": "Khronos glTF Sample Assets · Wayfair (Eric Chadwick)",
+    "license": "CC-BY 4.0",
+    "slots": [
+      "GlamVelvetSofa_legs",
+      "GlamVelvetSofa_feet",
+      "GlamVelvetSofa_fabric_champagne",
+      "GlamVelvetSofa_fabric_navy",
+      "GlamVelvetSofa_fabric_gray",
+      "GlamVelvetSofa_fabric_black",
+      "GlamVelvetSofa_fabric_palepink"
+    ],
+    "styles": [
+      "Moderno",
+      "Contemporáneo",
+      "Lujo"
+    ],
+    "colors": [
+      "Azul"
+    ],
+    "realistic": true
+  },
+  "armchair_01": {
+    "name": "Butaca clásica tapizada",
+    "width": 0.85,
+    "depth": 0.77,
+    "height": 1.06,
+    "category": "Sala y comedor",
+    "sub": "Sillones",
+    "tags": "sillón bergère",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "Armchair_01"
+    ],
+    "styles": [
+      "Clásico",
+      "Lujo"
+    ],
+    "colors": [
+      "Blanco",
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "modern_arm_chair_01": {
+    "name": "Sillón moderno de cuero",
+    "width": 0.82,
+    "depth": 0.99,
+    "height": 1.02,
+    "category": "Sala y comedor",
+    "sub": "Sillones",
+    "tags": "butaca piel",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "modern_arm_chair_01_legs",
+      "modern_arm_chair_01_pillow"
+    ],
+    "styles": [
+      "Moderno",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Negro",
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "mid_century_lounge_chair": {
+    "name": "Sillón giratorio mid-century",
+    "width": 1.01,
+    "depth": 1.19,
+    "height": 1.17,
+    "category": "Sala y comedor",
+    "sub": "Sillones",
+    "tags": "butaca cuero relax",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "mid_century_lounge_chair"
+    ],
+    "styles": [
+      "Vintage",
+      "Moderno"
+    ],
+    "colors": [
+      "Marrón"
+    ],
+    "realistic": true
+  },
+  "greenchair_01": {
+    "name": "Butaca clásica verde",
+    "width": 0.67,
+    "depth": 0.66,
+    "height": 1.06,
+    "category": "Sala y comedor",
+    "sub": "Sillones",
+    "tags": "sillón tapizado",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "GreenChair_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Verde"
+    ],
+    "realistic": true
+  },
+  "wf_sheen_chair": {
+    "name": "Butaca de terciopelo naranja",
+    "width": 0.83,
+    "depth": 0.57,
+    "height": 0.69,
+    "category": "Sala y comedor",
+    "sub": "Sillones",
+    "tags": "sillón tapizado",
+    "source": "Khronos glTF Sample Assets · Wayfair (Eric Chadwick)",
+    "license": "CC0",
+    "slots": [
+      "fabric Mystere Mango Velvet",
+      "wood Brown",
+      "metal",
+      "label",
+      "fabric Mystere Peacock Velvet",
+      "wood Black"
+    ],
+    "styles": [
+      "Moderno",
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Naranja",
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "wf_chair_damask_purplegold": {
+    "name": "Butaca damasco morado",
+    "width": 0.83,
+    "depth": 0.57,
+    "height": 0.69,
+    "category": "Sala y comedor",
+    "sub": "Sillones",
+    "tags": "sillón tapizado",
+    "source": "Khronos glTF Sample Assets · Wayfair (Eric Chadwick)",
+    "license": "CC-BY 4.0",
+    "slots": [
+      "wood",
+      "metal",
+      "fabric",
+      "label"
+    ],
+    "styles": [
+      "Clásico",
+      "Lujo"
+    ],
+    "colors": [
+      "Morado",
+      "Dorado"
+    ],
+    "realistic": true
+  },
+  "ottoman_01": {
+    "name": "Puf de cuero",
+    "width": 0.89,
+    "depth": 0.62,
+    "height": 0.62,
+    "category": "Sala y comedor",
+    "sub": "Pufs",
+    "tags": "otomana reposapiés",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "Ottoman_01"
+    ],
+    "styles": [
+      "Clásico",
+      "Industrial"
+    ],
+    "colors": [
+      "Marrón"
+    ],
+    "realistic": true
+  },
+  "wf_specular_silk_pouf": {
+    "name": "Puf redondo de seda",
+    "width": 0.61,
+    "depth": 0.61,
+    "height": 0.2,
+    "category": "Sala y comedor",
+    "sub": "Pufs",
+    "tags": "cojín suelo",
+    "source": "Khronos glTF Sample Assets · Wayfair (Eric Chadwick)",
+    "license": "CC-BY 4.0",
+    "slots": [
+      "shot silk"
+    ],
+    "styles": [
+      "Contemporáneo",
+      "Lujo"
+    ],
+    "colors": [
+      "Morado"
+    ],
+    "realistic": true
+  },
+  "modern_coffee_table_01": {
+    "name": "Mesa de centro concreto y madera",
+    "width": 1.2,
+    "depth": 0.6,
+    "height": 0.39,
+    "category": "Sala y comedor",
+    "sub": "Mesas de centro",
+    "tags": "café hormigón",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "modern_coffee_table_01"
+    ],
+    "styles": [
+      "Moderno",
+      "Industrial"
+    ],
+    "colors": [
+      "Gris",
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "modern_coffee_table_02": {
+    "name": "Mesa de centro calada",
+    "width": 1.2,
+    "depth": 1.2,
+    "height": 0.37,
+    "category": "Sala y comedor",
+    "sub": "Mesas de centro",
+    "tags": "café cuadrada",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "modern_coffee_table_02_base",
+      "modern_coffee_table_02_wood"
+    ],
+    "styles": [
+      "Moderno",
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Negro",
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "coffee_table_round_01": {
+    "name": "Mesa de centro redonda de mármol",
+    "width": 1.3,
+    "depth": 1.3,
+    "height": 0.49,
+    "category": "Sala y comedor",
+    "sub": "Mesas de centro",
+    "tags": "café mármol",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "coffee_table_round_01"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista",
+      "Lujo"
+    ],
+    "colors": [
+      "Blanco",
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "industrial_coffee_table": {
+    "name": "Mesa auxiliar industrial",
+    "width": 0.78,
+    "depth": 0.76,
+    "height": 0.64,
+    "category": "Sala y comedor",
+    "sub": "Mesas de centro",
+    "tags": "hierro madera",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "industrial_coffee_table"
+    ],
+    "styles": [
+      "Industrial"
+    ],
+    "colors": [
+      "Negro",
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "side_table_01": {
+    "name": "Mesa auxiliar de madera",
+    "width": 0.55,
+    "depth": 0.45,
+    "height": 0.55,
+    "category": "Sala y comedor",
+    "sub": "Mesas auxiliares",
+    "tags": "lateral repisa",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "side_table_01"
+    ],
+    "styles": [
+      "Escandinavo",
+      "Minimalista"
+    ],
+    "colors": [
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "side_table_tall_01": {
+    "name": "Pedestal alto de madera",
+    "width": 0.38,
+    "depth": 0.38,
+    "height": 0.76,
+    "category": "Sala y comedor",
+    "sub": "Mesas auxiliares",
+    "tags": "columna planta",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "side_table_tall_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "modern_wooden_cabinet": {
+    "name": "Mueble TV de madera listonada",
+    "width": 2.44,
+    "depth": 0.52,
+    "height": 0.68,
+    "category": "Sala y comedor",
+    "sub": "Muebles TV",
+    "tags": "aparador bajo televisión",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "modern_wooden_cabinet"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista"
+    ],
+    "colors": [
+      "Madera oscura",
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "television_02": {
+    "name": "Televisor retro",
+    "width": 0.4,
+    "depth": 0.35,
+    "height": 0.41,
+    "category": "Sala y comedor",
+    "sub": "Electrónica",
+    "tags": "tv tubo",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "television_02"
+    ],
+    "styles": [
+      "Vintage"
+    ],
+    "colors": [
+      "Gris"
+    ],
+    "realistic": true
+  },
+  "dining_chair_02": {
+    "name": "Silla de comedor capitoné",
+    "width": 0.43,
+    "depth": 0.58,
+    "height": 0.97,
+    "category": "Sala y comedor",
+    "sub": "Sillas",
+    "tags": "cuero tapizada",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "dining_chair_02"
+    ],
+    "styles": [
+      "Clásico",
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Marrón",
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "painted_wooden_chair_01": {
+    "name": "Silla de madera blanca",
+    "width": 0.43,
+    "depth": 0.54,
+    "height": 0.96,
+    "category": "Sala y comedor",
+    "sub": "Sillas",
+    "tags": "pintada granja",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "painted_wooden_chair_01"
+    ],
+    "styles": [
+      "Escandinavo",
+      "Rústico"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "chinese_armchair": {
+    "name": "Sillón oriental de madera",
+    "width": 0.85,
+    "depth": 0.79,
+    "height": 1.59,
+    "category": "Sala y comedor",
+    "sub": "Sillas",
+    "tags": "chino",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "chinese_armchair"
+    ],
+    "styles": [
+      "Oriental"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "rockingchair_01": {
+    "name": "Mecedora de madera",
+    "width": 0.71,
+    "depth": 0.83,
+    "height": 0.99,
+    "category": "Sala y comedor",
+    "sub": "Sillas",
+    "tags": "balancín",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "Rockingchair_01"
+    ],
+    "styles": [
+      "Rústico",
+      "Vintage"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "round_wooden_table_01": {
+    "name": "Mesa redonda de pedestal",
+    "width": 1.4,
+    "depth": 1.4,
+    "height": 1.0,
+    "category": "Sala y comedor",
+    "sub": "Mesas de comedor",
+    "tags": "comedor redonda",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "round_wooden_table_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "woodentable_03": {
+    "name": "Cómoda de madera y metal",
+    "width": 1.33,
+    "depth": 0.57,
+    "height": 0.83,
+    "category": "Dormitorio",
+    "sub": "Cómodas",
+    "tags": "cajonera aparador",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "WoodenTable_03"
+    ],
+    "styles": [
+      "Industrial",
+      "Rústico"
+    ],
+    "colors": [
+      "Madera clara",
+      "Gris"
+    ],
+    "realistic": true
+  },
+  "bar_chair_round_01": {
+    "name": "Taburete alto de madera",
+    "width": 0.48,
+    "depth": 0.49,
+    "height": 0.75,
+    "category": "Cocina",
+    "sub": "Taburetes",
+    "tags": "bar barra isla",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "Bar Chair"
+    ],
+    "styles": [
+      "Clásico",
+      "Rústico"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "metal_stool_02": {
+    "name": "Taburete industrial",
+    "width": 0.45,
+    "depth": 0.47,
+    "height": 0.46,
+    "category": "Cocina",
+    "sub": "Taburetes",
+    "tags": "banqueta metal",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "metal_stool_02"
+    ],
+    "styles": [
+      "Industrial"
+    ],
+    "colors": [
+      "Negro",
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "gothicbed_01": {
+    "name": "Cama de madera tallada",
+    "width": 1.49,
+    "depth": 2.04,
+    "height": 1.53,
+    "category": "Dormitorio",
+    "sub": "Camas",
+    "tags": "matrimonial gótica",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "GothicBed_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Madera oscura",
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "old_bed_frame": {
+    "name": "Cama de hierro forjado",
+    "width": 0.91,
+    "depth": 2.0,
+    "height": 1.2,
+    "category": "Dormitorio",
+    "sub": "Camas",
+    "tags": "somier individual metal",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "old_bed_frame"
+    ],
+    "styles": [
+      "Vintage",
+      "Industrial"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "vintage_day_bed": {
+    "name": "Diván de día floral",
+    "width": 1.97,
+    "depth": 0.85,
+    "height": 1.13,
+    "category": "Dormitorio",
+    "sub": "Camas",
+    "tags": "daybed sofá cama",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "vintage_day_bed"
+    ],
+    "styles": [
+      "Vintage",
+      "Rústico"
+    ],
+    "colors": [
+      "Beige",
+      "Multicolor"
+    ],
+    "realistic": true
+  },
+  "classicnightstand_01": {
+    "name": "Velador clásico tallado",
+    "width": 0.57,
+    "depth": 0.42,
+    "height": 0.7,
+    "category": "Dormitorio",
+    "sub": "Veladores",
+    "tags": "mesita de noche",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "ClassicNightstand_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "painted_wooden_nightstand": {
+    "name": "Velador rústico azul",
+    "width": 0.51,
+    "depth": 0.51,
+    "height": 0.62,
+    "category": "Dormitorio",
+    "sub": "Veladores",
+    "tags": "mesita de noche",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "painted_wooden_nightstand"
+    ],
+    "styles": [
+      "Rústico",
+      "Vintage"
+    ],
+    "colors": [
+      "Azul",
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "drawer_cabinet": {
+    "name": "Estantería con cajones",
+    "width": 1.14,
+    "depth": 0.49,
+    "height": 1.88,
+    "category": "Dormitorio",
+    "sub": "Almacenamiento",
+    "tags": "cajonera",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "drawer_cabinet"
+    ],
+    "styles": [
+      "Industrial",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Madera clara",
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "vintage_wooden_drawer_01": {
+    "name": "Cómoda de cajones vintage",
+    "width": 1.72,
+    "depth": 1.01,
+    "height": 1.09,
+    "category": "Dormitorio",
+    "sub": "Cómodas",
+    "tags": "cajonera archivador",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "vintage_wooden_drawer_01"
+    ],
+    "styles": [
+      "Vintage",
+      "Rústico"
+    ],
+    "colors": [
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "wooden_display_shelves_01": {
+    "name": "Estantería de cubos",
+    "width": 1.08,
+    "depth": 0.37,
+    "height": 1.56,
+    "category": "Sala y comedor",
+    "sub": "Estanterías",
+    "tags": "librero cubos",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "wooden_display_shelves_01"
+    ],
+    "styles": [
+      "Escandinavo",
+      "Minimalista"
+    ],
+    "colors": [
+      "Madera clara",
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "steel_frame_shelves_02": {
+    "name": "Estantería alta de acero y madera",
+    "width": 0.59,
+    "depth": 0.5,
+    "height": 2.14,
+    "category": "Sala y comedor",
+    "sub": "Estanterías",
+    "tags": "librero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "steel_frame_shelves_02"
+    ],
+    "styles": [
+      "Industrial",
+      "Moderno"
+    ],
+    "colors": [
+      "Negro",
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "steel_frame_shelves_03": {
+    "name": "Estantería ancha industrial",
+    "width": 2.35,
+    "depth": 0.72,
+    "height": 2.31,
+    "category": "Sala y comedor",
+    "sub": "Estanterías",
+    "tags": "librero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "steel_frame_shelves_03",
+      "steel_frame_shelves_03_drawers"
+    ],
+    "styles": [
+      "Industrial"
+    ],
+    "colors": [
+      "Negro",
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "shelf_01": {
+    "name": "Librero blanco",
+    "width": 1.0,
+    "depth": 0.26,
+    "height": 2.08,
+    "category": "Sala y comedor",
+    "sub": "Estanterías",
+    "tags": "estante",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "Shelf_01"
+    ],
+    "styles": [
+      "Rústico",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "vintage_cabinet_01": {
+    "name": "Aparador vitrina",
+    "width": 2.02,
+    "depth": 0.67,
+    "height": 2.23,
+    "category": "Sala y comedor",
+    "sub": "Aparadores",
+    "tags": "alacena cristalero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "vintage_cabinet_01_a",
+      "vintage_cabinet_01_b",
+      "vintage_cabinet_01_glass"
+    ],
+    "styles": [
+      "Clásico",
+      "Vintage"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "painted_wooden_cabinet": {
+    "name": "Aparador blanco desgastado",
+    "width": 1.2,
+    "depth": 0.62,
+    "height": 1.18,
+    "category": "Cocina",
+    "sub": "Aparadores",
+    "tags": "shabby chic",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "painted_wooden_cabinet"
+    ],
+    "styles": [
+      "Rústico",
+      "Vintage"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "chinese_cabinet": {
+    "name": "Armario oriental",
+    "width": 1.26,
+    "depth": 0.55,
+    "height": 2.87,
+    "category": "Dormitorio",
+    "sub": "Almacenamiento",
+    "tags": "chino ropero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "chinese_cabinet"
+    ],
+    "styles": [
+      "Oriental"
+    ],
+    "colors": [
+      "Madera oscura"
+    ],
+    "realistic": true
+  },
+  "chinese_screen_panels": {
+    "name": "Biombo oriental pintado",
+    "width": 1.29,
+    "depth": 0.38,
+    "height": 1.6,
+    "category": "Decoración",
+    "sub": "Biombos",
+    "tags": "separador",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "chinese_screen_panels"
+    ],
+    "styles": [
+      "Oriental"
+    ],
+    "colors": [
+      "Negro",
+      "Dorado"
+    ],
+    "realistic": true
+  },
+  "metal_office_desk": {
+    "name": "Escritorio metálico",
+    "width": 2,
+    "depth": 0.95,
+    "height": 0.79,
+    "category": "Oficina",
+    "sub": "Escritorios",
+    "tags": "mesa trabajo",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "metal_office_desk"
+    ],
+    "styles": [
+      "Industrial",
+      "Vintage"
+    ],
+    "colors": [
+      "Gris"
+    ],
+    "realistic": true
+  },
+  "desk_lamp_arm_01": {
+    "name": "Lámpara de escritorio articulada",
+    "width": 0.2,
+    "depth": 0.61,
+    "height": 0.89,
+    "category": "Iluminación",
+    "sub": "Lámparas de mesa",
+    "tags": "flexo",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "desk_lamp_arm_01",
+      "desk_lamp_arm_01_light"
+    ],
+    "styles": [
+      "Moderno",
+      "Industrial"
+    ],
+    "colors": [
+      "Naranja"
+    ],
+    "realistic": true
+  },
+  "industrial_pipe_lamp": {
+    "name": "Lámpara de mesa de tubería",
+    "width": 0.18,
+    "depth": 0.26,
+    "height": 0.36,
+    "category": "Iluminación",
+    "sub": "Lámparas de mesa",
+    "tags": "edison",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "industrial_pipe_lamp",
+      "industrial_pipe_lamp_glass"
+    ],
+    "styles": [
+      "Industrial"
+    ],
+    "colors": [
+      "Negro",
+      "Gris"
+    ],
+    "realistic": true
+  },
+  "modern_ceiling_lamp_01": {
+    "name": "Colgante de globo opal",
+    "width": 0.43,
+    "depth": 0.43,
+    "height": 0.95,
+    "category": "Iluminación",
+    "sub": "Colgantes",
+    "tags": "lámpara techo esfera",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "modern_ceiling_lamp_01_glass",
+      "modern_ceiling_globe"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true,
+    "mount": "ceiling",
+    "elevation": 1.75
+  },
+  "chandelier_01": {
+    "name": "Araña clásica de seis brazos",
+    "width": 0.75,
+    "depth": 0.82,
+    "height": 0.8,
+    "category": "Iluminación",
+    "sub": "Colgantes",
+    "tags": "candelabro lámpara techo",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "basecolor_classic_chandelier_1",
+      "lamps_classic_chandelier_1"
+    ],
+    "styles": [
+      "Clásico",
+      "Lujo"
+    ],
+    "colors": [
+      "Dorado",
+      "Blanco"
+    ],
+    "realistic": true,
+    "mount": "ceiling",
+    "elevation": 1.9
+  },
+  "hanging_industrial_lamp": {
+    "name": "Colgante industrial",
+    "width": 0.55,
+    "depth": 0.55,
+    "height": 1.35,
+    "category": "Iluminación",
+    "sub": "Colgantes",
+    "tags": "lámpara techo galpón",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "hanging_industrial_lamp",
+      "hanging_industrial_lamp_glass"
+    ],
+    "styles": [
+      "Industrial"
+    ],
+    "colors": [
+      "Gris"
+    ],
+    "realistic": true,
+    "mount": "ceiling",
+    "elevation": 1.35
+  },
+  "ceiling_fan": {
+    "name": "Ventilador de techo negro",
+    "width": 1.46,
+    "depth": 1.46,
+    "height": 0.52,
+    "category": "Ventilación",
+    "sub": "Ventiladores de techo",
+    "tags": "aspas",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "ceiling_fan"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista"
+    ],
+    "colors": [
+      "Negro"
+    ],
+    "realistic": true,
+    "mount": "ceiling",
+    "elevation": 2.18
+  },
+  "industrial_wall_lamp": {
+    "name": "Aplique tortuga",
+    "width": 0.27,
+    "depth": 0.14,
+    "height": 0.43,
+    "category": "Iluminación",
+    "sub": "Apliques",
+    "tags": "luz pared exterior",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "industrial_wall_lamp",
+      "industrial_wall_lamp_glass"
+    ],
+    "styles": [
+      "Industrial"
+    ],
+    "colors": [
+      "Gris"
+    ],
+    "realistic": true,
+    "mount": "wall",
+    "elevation": 1.8
+  },
+  "ceramic_vase_01": {
+    "name": "Jarrón de cerámica alto",
+    "width": 0.2,
+    "depth": 0.2,
+    "height": 0.4,
+    "category": "Decoración",
+    "sub": "Jarrones",
+    "tags": "florero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "ceramic_vase_01"
+    ],
+    "styles": [
+      "Minimalista",
+      "Moderno"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "ceramic_vase_02": {
+    "name": "Jarrón de cerámica ancho",
+    "width": 0.22,
+    "depth": 0.22,
+    "height": 0.31,
+    "category": "Decoración",
+    "sub": "Jarrones",
+    "tags": "florero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "ceramic_vase_02"
+    ],
+    "styles": [
+      "Minimalista",
+      "Rústico"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "ceramic_vase_04": {
+    "name": "Jarra de cerámica",
+    "width": 0.18,
+    "depth": 0.18,
+    "height": 0.34,
+    "category": "Decoración",
+    "sub": "Jarrones",
+    "tags": "florero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "ceramic_vase_04"
+    ],
+    "styles": [
+      "Minimalista"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "antique_ceramic_vase_01": {
+    "name": "Jarrón de porcelana azul",
+    "width": 0.26,
+    "depth": 0.26,
+    "height": 0.44,
+    "category": "Decoración",
+    "sub": "Jarrones",
+    "tags": "florero",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "antique_ceramic_vase_01"
+    ],
+    "styles": [
+      "Clásico",
+      "Oriental"
+    ],
+    "colors": [
+      "Azul",
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "hanging_picture_frame_01": {
+    "name": "Cuadro con lámina",
+    "width": 0.59,
+    "depth": 0.02,
+    "height": 0.84,
+    "category": "Decoración",
+    "sub": "Cuadros",
+    "tags": "póster marco pared",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "hanging_picture_frame_01_glass",
+      "hanging_picture_frame_01_artwork",
+      "hanging_picture_frame_01"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista"
+    ],
+    "colors": [
+      "Negro",
+      "Gris"
+    ],
+    "realistic": true,
+    "mount": "wall",
+    "elevation": 1.2
+  },
+  "hanging_picture_frame_02": {
+    "name": "Cuadro de paisaje",
+    "width": 0.75,
+    "depth": 0.03,
+    "height": 0.5,
+    "category": "Decoración",
+    "sub": "Cuadros",
+    "tags": "marco pared foto",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "hanging_picture_frame_02_artwork",
+      "hanging_picture_frame_02",
+      "hanging_picture_frame_02_glass"
+    ],
+    "styles": [
+      "Clásico",
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true,
+    "mount": "wall",
+    "elevation": 1.3
+  },
+  "fancy_picture_frame_01": {
+    "name": "Óleo con marco dorado",
+    "width": 0.6,
+    "depth": 0.02,
+    "height": 0.46,
+    "category": "Decoración",
+    "sub": "Cuadros",
+    "tags": "pintura marco pared",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "fancy_picture_frame_01",
+      "fancy_picture_frame_01_canvas"
+    ],
+    "styles": [
+      "Clásico",
+      "Lujo"
+    ],
+    "colors": [
+      "Dorado"
+    ],
+    "realistic": true,
+    "mount": "wall",
+    "elevation": 1.3
+  },
+  "standing_picture_frame_01": {
+    "name": "Portarretrato negro",
+    "width": 0.1,
+    "depth": 0.2,
+    "height": 0.25,
+    "category": "Decoración",
+    "sub": "Cuadros",
+    "tags": "foto mesa",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "standing_picture_frame_01_glass",
+      "standing_picture_frame_01_artwork",
+      "standing_picture_frame_01"
+    ],
+    "styles": [
+      "Moderno"
+    ],
+    "colors": [
+      "Negro"
+    ],
+    "realistic": true
+  },
+  "standing_picture_frame_02": {
+    "name": "Portarretrato blanco",
+    "width": 0.1,
+    "depth": 0.22,
+    "height": 0.27,
+    "category": "Decoración",
+    "sub": "Cuadros",
+    "tags": "foto mesa",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "standing_picture_frame_02_artwork",
+      "standing_picture_frame_02",
+      "standing_picture_frame_02_glass"
+    ],
+    "styles": [
+      "Rústico",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "ornate_mirror_01": {
+    "name": "Espejo de arco dorado",
+    "width": 0.49,
+    "depth": 0.03,
+    "height": 0.74,
+    "category": "Decoración",
+    "sub": "Espejos",
+    "tags": "pared",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "ornate_mirror_01"
+    ],
+    "styles": [
+      "Clásico",
+      "Lujo"
+    ],
+    "colors": [
+      "Dorado"
+    ],
+    "realistic": true,
+    "mount": "wall",
+    "elevation": 1.0
+  },
+  "wall_clock": {
+    "name": "Reloj de pared",
+    "width": 0.32,
+    "depth": 0.05,
+    "height": 0.32,
+    "category": "Decoración",
+    "sub": "Relojes",
+    "tags": "hora",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "wall_clock",
+      "wall_clock_glass"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista"
+    ],
+    "colors": [
+      "Blanco",
+      "Gris"
+    ],
+    "realistic": true,
+    "mount": "wall",
+    "elevation": 1.9
+  },
+  "throw_pillows_01": {
+    "name": "Cojines zigzag",
+    "width": 0.94,
+    "depth": 0.45,
+    "height": 0.45,
+    "category": "Decoración",
+    "sub": "Textiles",
+    "tags": "almohadones sofá",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "throw_pillows_01"
+    ],
+    "styles": [
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Naranja",
+      "Multicolor"
+    ],
+    "realistic": true
+  },
+  "wicker_basket_01": {
+    "name": "Canasto de mimbre",
+    "width": 0.38,
+    "depth": 0.29,
+    "height": 0.12,
+    "category": "Decoración",
+    "sub": "Cestas",
+    "tags": "cesta ratán",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "wicker_basket_01"
+    ],
+    "styles": [
+      "Rústico",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "planter_pot_clay": {
+    "name": "Maceta de barro",
+    "width": 0.27,
+    "depth": 0.26,
+    "height": 0.22,
+    "category": "Plantas",
+    "sub": "Macetas",
+    "tags": "terracota",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "planter_pot_clay"
+    ],
+    "styles": [
+      "Rústico"
+    ],
+    "colors": [
+      "Naranja"
+    ],
+    "realistic": true
+  },
+  "potted_plant_01": {
+    "name": "Ficus en maceta de barro",
+    "width": 0.59,
+    "depth": 0.63,
+    "height": 1.34,
+    "category": "Plantas",
+    "sub": "Plantas de interior",
+    "tags": "árbol interior",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "potted_plant_01_pot",
+      "potted_plant_01_leaves"
+    ],
+    "styles": [
+      "Rústico",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Verde"
+    ],
+    "realistic": true
+  },
+  "potted_plant_02": {
+    "name": "Planta de hoja grande",
+    "width": 0.7,
+    "depth": 0.66,
+    "height": 0.84,
+    "category": "Plantas",
+    "sub": "Plantas de interior",
+    "tags": "interior",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "potted_plant_02_pot",
+      "potted_plant_02_leaves"
+    ],
+    "styles": [
+      "Rústico",
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Verde"
+    ],
+    "realistic": true
+  },
+  "potted_plant_04": {
+    "name": "Suculenta en maceta blanca",
+    "width": 0.17,
+    "depth": 0.18,
+    "height": 0.27,
+    "category": "Plantas",
+    "sub": "Plantas de interior",
+    "tags": "aloe cactus",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "potted_plant_04"
+    ],
+    "styles": [
+      "Moderno",
+      "Minimalista"
+    ],
+    "colors": [
+      "Verde",
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "electric_stove": {
+    "name": "Cocina eléctrica blanca",
+    "width": 0.5,
+    "depth": 0.65,
+    "height": 0.86,
+    "category": "Cocina",
+    "sub": "Electrodomésticos",
+    "tags": "horno estufa",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "electric_stove",
+      "electric_stove_glass"
+    ],
+    "styles": [
+      "Vintage"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "tea_set_01": {
+    "name": "Juego de té de porcelana",
+    "width": 0.92,
+    "depth": 0.48,
+    "height": 0.17,
+    "category": "Cocina",
+    "sub": "Menaje",
+    "tags": "tazas tetera vajilla",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "tea_set_01"
+    ],
+    "styles": [
+      "Clásico"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "wine_bottles_01": {
+    "name": "Botellas de vino",
+    "width": 0.68,
+    "depth": 0.08,
+    "height": 0.33,
+    "category": "Cocina",
+    "sub": "Menaje",
+    "tags": "bebidas",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "wine_bottles_01_glass_orange",
+      "wine_bottles_01_seal_cork",
+      "wine_bottles_01_wine_red",
+      "wine_bottles_01_ftero_vinea_02",
+      "wine_bottles_01_wine_clear",
+      "wine_bottles_01_clearwater",
+      "wine_bottles_01_wine_light_red",
+      "wine_bottles_01_intertwine",
+      "wine_bottles_01_ftero_vinea_01"
+    ],
+    "styles": [
+      "Contemporáneo"
+    ],
+    "colors": [
+      "Multicolor"
+    ],
+    "realistic": true
+  },
+  "wooden_cutting_board": {
+    "name": "Tabla de picar",
+    "width": 0.45,
+    "depth": 0.25,
+    "height": 0.04,
+    "category": "Cocina",
+    "sub": "Menaje",
+    "tags": "madera",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "wooden_cutting_board"
+    ],
+    "styles": [
+      "Rústico"
+    ],
+    "colors": [
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "wooden_bowl_02": {
+    "name": "Cuenco de madera",
+    "width": 0.13,
+    "depth": 0.12,
+    "height": 0.07,
+    "category": "Cocina",
+    "sub": "Menaje",
+    "tags": "bowl",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "wooden_bowl_02"
+    ],
+    "styles": [
+      "Rústico"
+    ],
+    "colors": [
+      "Madera clara"
+    ],
+    "realistic": true
+  },
+  "jug_01": {
+    "name": "Jarra floral de porcelana",
+    "width": 0.28,
+    "depth": 0.17,
+    "height": 0.21,
+    "category": "Cocina",
+    "sub": "Menaje",
+    "tags": "lechera",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "jug_01"
+    ],
+    "styles": [
+      "Vintage"
+    ],
+    "colors": [
+      "Blanco"
+    ],
+    "realistic": true
+  },
+  "outdoor_table_chair_set_01": {
+    "name": "Juego de mesa y silla plegable",
+    "width": 0.74,
+    "depth": 1.72,
+    "height": 0.86,
+    "category": "Exteriores",
+    "sub": "Muebles de exterior",
+    "tags": "terraza bistró jardín",
+    "source": "Poly Haven",
+    "license": "CC0",
+    "slots": [
+      "outdoor_table_chair_set_01_chair",
+      "outdoor_table_chair_set_01_table"
+    ],
+    "styles": [
+      "Rústico",
+      "Escandinavo"
+    ],
+    "colors": [
+      "Madera clara"
+    ],
+    "realistic": true
+  },
   "loungeDesignSofa": {
     "name": "Sofá de diseño",
     "width": 2.12,
@@ -11,7 +1735,11 @@
     "slots": [
       "carpetBlue",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "loungeChairRelax": {
     "name": "Sillón relax",
@@ -26,7 +1754,11 @@
       "metal",
       "carpet",
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "loungeSofaCorner": {
     "name": "Sofá esquinero",
@@ -40,7 +1772,11 @@
     "slots": [
       "carpet",
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "tableCoffee": {
     "name": "Mesa de centro",
@@ -53,7 +1789,11 @@
     "license": "CC0",
     "slots": [
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "tableRound": {
     "name": "Mesa redonda",
@@ -66,7 +1806,11 @@
     "license": "CC0",
     "slots": [
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "chairModernCushion": {
     "name": "Silla moderna",
@@ -80,7 +1824,11 @@
     "slots": [
       "metal",
       "carpetBlue"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "table": {
     "name": "Mesa comedor",
@@ -93,7 +1841,11 @@
     "license": "CC0",
     "slots": [
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "cabinetTelevisionDoors": {
     "name": "Mueble TV",
@@ -107,7 +1859,11 @@
     "slots": [
       "wood",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "televisionModern": {
     "name": "Televisor",
@@ -121,7 +1877,11 @@
     "slots": [
       "metalDark",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "rugRectangle": {
     "name": "Alfombra",
@@ -135,7 +1895,11 @@
     "slots": [
       "carpet",
       "carpetDarker"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bedDouble": {
     "name": "Cama doble",
@@ -151,7 +1915,11 @@
       "wood",
       "metal",
       "carpet"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bedSingle": {
     "name": "Cama individual",
@@ -167,7 +1935,11 @@
       "wood",
       "metal",
       "carpet"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bedBunk": {
     "name": "Litera",
@@ -182,7 +1954,11 @@
       "wood",
       "carpetWhite",
       "carpet"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "cabinetBedDrawer": {
     "name": "Velador",
@@ -197,7 +1973,11 @@
       "wood",
       "_defaultMat",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bookcaseClosedDoors": {
     "name": "Armario alto",
@@ -211,7 +1991,11 @@
     "slots": [
       "wood",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "sideTableDrawers": {
     "name": "Cómoda",
@@ -226,7 +2010,11 @@
       "wood",
       "_defaultMat",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenStove": {
     "name": "Cocina a gas",
@@ -243,7 +2031,11 @@
       "metalDark",
       "carpetWhite",
       "glass"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenFridge": {
     "name": "Refrigeradora",
@@ -259,7 +2051,11 @@
       "metalDark",
       "metal",
       "glass"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenSink": {
     "name": "Fregadero",
@@ -277,7 +2073,11 @@
       "metalLight",
       "_defaultMat",
       "woodDark"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenCabinetDrawer": {
     "name": "Cajonera",
@@ -292,7 +2092,11 @@
       "metal",
       "wood",
       "woodDark"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenCabinetUpperDouble": {
     "name": "Alacena",
@@ -307,7 +2111,11 @@
       "wood",
       "woodDark",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenMicrowave": {
     "name": "Microondas",
@@ -323,7 +2131,11 @@
       "carpetWhite",
       "metalDark",
       "glass"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "stoolBar": {
     "name": "Taburete",
@@ -337,7 +2149,11 @@
     "slots": [
       "wood",
       "carpet"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "kitchenCoffeeMachine": {
     "name": "Cafetera",
@@ -352,7 +2168,11 @@
       "metalMedium",
       "metal",
       "carpetWhite"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bathroomSink": {
     "name": "Lavamanos",
@@ -367,7 +2187,11 @@
       "_defaultMat",
       "metalLight",
       "carpetWhite"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bathtub": {
     "name": "Bañera",
@@ -382,7 +2206,11 @@
       "carpetWhite",
       "metalLight",
       "metalDark"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "toilet": {
     "name": "Inodoro",
@@ -398,7 +2226,11 @@
       "metalLight",
       "metalDark",
       "_defaultMat"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "shower": {
     "name": "Ducha",
@@ -414,7 +2246,11 @@
       "metalDark",
       "glass",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "washer": {
     "name": "Lavadora",
@@ -432,7 +2268,11 @@
       "metal",
       "glass",
       "_defaultMat"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "desk": {
     "name": "Escritorio",
@@ -446,7 +2286,11 @@
     "slots": [
       "wood",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "chairDesk": {
     "name": "Silla de oficina",
@@ -460,7 +2304,11 @@
     "slots": [
       "metalMedium",
       "carpet"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bookcaseOpen": {
     "name": "Estantería",
@@ -473,7 +2321,11 @@
     "license": "CC0",
     "slots": [
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "laptop": {
     "name": "Portátil",
@@ -488,7 +2340,11 @@
       "metalDark",
       "metal",
       "metalMedium"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "lampRoundFloor": {
     "name": "Lámpara de pie",
@@ -502,7 +2358,11 @@
     "slots": [
       "metal",
       "lamp"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "lampRoundTable": {
     "name": "Lámpara de mesa",
@@ -516,7 +2376,11 @@
     "slots": [
       "metal",
       "lamp"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "pottedPlant": {
     "name": "Planta en maceta",
@@ -531,7 +2395,11 @@
       "wood",
       "woodDark",
       "plant"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "plantSmall2": {
     "name": "Suculenta",
@@ -545,7 +2413,11 @@
     "slots": [
       "wood",
       "plant"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "books": {
     "name": "Libros",
@@ -561,7 +2433,11 @@
       "carpetWhite",
       "plant",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "bench": {
     "name": "Banco",
@@ -574,7 +2450,11 @@
     "license": "CC0",
     "slots": [
       "wood"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "outdoor_tree_palm": {
     "name": "Palmera",
@@ -588,7 +2468,11 @@
     "slots": [
       "woodBark",
       "leafsGreen"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "outdoor_tree_oak": {
     "name": "Roble",
@@ -602,7 +2486,11 @@
     "slots": [
       "leafsGreen",
       "woodBark"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "outdoor_plant_bushDetailed": {
     "name": "Arbusto",
@@ -615,7 +2503,11 @@
     "license": "CC0",
     "slots": [
       "grass"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "outdoor_pot_large": {
     "name": "Macetero",
@@ -629,7 +2521,11 @@
     "slots": [
       "wood",
       "woodBarkDark"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "laundryTubGranite": {
     "name": "Lavadero de granito",
@@ -644,7 +2540,11 @@
       "concreto",
       "granito",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "laundrySinkCabinet": {
     "name": "Lavadero con mueble",
@@ -661,7 +2561,11 @@
       "poceta",
       "fondo",
       "metal"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "dryer": {
     "name": "Secadora",
@@ -677,7 +2581,11 @@
       "panel",
       "metal",
       "vidrio"
-    ]
+    ],
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "ceilingFanWood": {
     "name": "Ventilador de techo con luz",
@@ -693,7 +2601,11 @@
       "aspas",
       "luz"
     ],
-    "elevation": 2.26
+    "elevation": 2.26,
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   },
   "ceilingFanIndustrial": {
     "name": "Ventilador de techo industrial",
@@ -708,6 +2620,10 @@
       "estructura",
       "aspas"
     ],
-    "elevation": 2.19
+    "elevation": 2.19,
+    "styles": [
+      "Básico"
+    ],
+    "colors": []
   }
 }
