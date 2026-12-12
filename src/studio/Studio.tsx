@@ -11,6 +11,8 @@ import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
 import { selection, transform, duplicateSet, furnished } from './transforms'
 import { unpack } from './files'
+import { Publish, PublishedList, usePublished } from './Publish'
+import { fetchPublished, remember } from './publish'
 import { lazy, Suspense, useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   Box,
@@ -53,6 +55,8 @@ import {
   Trash2,
   FilePlus2,
   Layers,
+  Globe,
+  Eye,
   Rotate3d,
 } from 'lucide-react'
 import {
@@ -94,6 +98,7 @@ const menus = [
   'Eliminar muro',
   'Cambiar nombre',
   'Cantidades y precios',
+  'Publicar',
 ]
 const modes: Mode[] = ['2D', '3D', 'Dividida']
 export function Studio() {
@@ -135,6 +140,9 @@ export function Studio() {
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)
+  // Proyecto publicado abierto en solo lectura (slug del enlace ?p=); no se guarda en este navegador.
+  const [viewing, setViewing] = useState<string | null>(null)
+  const [publicList] = usePublished(dialog === 1)
   useEffect(() => {
     if (panel !== 11 || !left) setDraft(null)
   }, [panel, left])
@@ -214,6 +222,8 @@ export function Studio() {
           setRecent([p])
           persist(p)
         }
+        const slug = new URLSearchParams(location.search).get('p')
+        if (slug) viewShared(slug)
       })
       .catch(() => {
         if (live) {
@@ -230,7 +240,15 @@ export function Studio() {
   }, [])
   const liveProject = useRef(p)
   liveProject.current = p
+  function save() {
+    if (viewing) warn('Proyecto publicado en solo lectura. Pulsa “Editar una copia” para guardarlo.')
+    else persist(p, true)
+  }
   function commit(next: Project) {
+    if (viewing) {
+      warn('Proyecto publicado en solo lectura. Pulsa “Editar una copia” para cambiarlo.')
+      return
+    }
     if (p !== liveProject.current) {
       warn('El proyecto cambió durante la carga. Repite la importación.')
       return
@@ -250,17 +268,48 @@ export function Studio() {
     setRecent((old) => [value, ...old.filter((r) => r.id !== next.id)])
     persist(value)
   }
+  function clearLink() {
+    if (location.search.includes('p=')) window.history.replaceState(null, '', location.pathname)
+  }
   function open(next: Project) {
     history.clear()
     setPoints([])
     select('')
     setTool('select')
+    setViewing(null)
+    clearLink()
     update(next)
     modal(-1)
     show(0)
     view('2D')
     look(!next.patio && next.pieces.some((o) => o.model) ? 'interior' : 'orbit')
     recenter()
+  }
+  async function viewShared(slug: string) {
+    try {
+      const doc = await fetchPublished(slug)
+      history.clear()
+      setPoints([])
+      select('')
+      setTool('select')
+      setDraft(null)
+      setViewing(slug)
+      setP(doc)
+      modal(-1)
+      view('3D')
+      look(!doc.patio && doc.pieces.some((o) => o.model) ? 'interior' : 'orbit')
+      recenter()
+      if (new URLSearchParams(location.search).get('p') !== slug) window.history.replaceState(null, '', '?p=' + slug)
+    } catch (e) {
+      clearLink()
+      warn((e as Error).message)
+    }
+  }
+  function editCopy() {
+    const copyId = uid()
+    if (viewing) remember(copyId, viewing)
+    open({ ...p, id: copyId })
+    warn('Copia guardada en este navegador. Ya puedes editarla.')
   }
   function recenter() {
     magnify(1)
@@ -414,7 +463,7 @@ export function Studio() {
         key = e.key.toLowerCase()
       if (ctrl && ['s', 'z', 'y', 'd'].includes(key)) {
         e.preventDefault()
-        if (key === 's') persist(p, true)
+        if (key === 's') save()
         else if (key === 'd') duplicate()
         else travel(key === 'z' && !e.shiftKey)
       } else if (['Delete', 'Backspace'].includes(e.key)) {
@@ -531,13 +580,13 @@ export function Studio() {
           <PenLine />
         </button>
         <span className="saved">
-          <CloudCheck />
-          {status}
+          {viewing ? <Eye /> : <CloudCheck />}
+          {viewing ? 'Solo lectura' : status}
         </span>
         <div className="headtools">
           {btn('Nuevo proyecto', <FilePlus2 />, () => modal(0))}
           {btn('Abrir proyecto', <FolderOpen />, () => modal(1))}
-          {btn('Guardar · Ctrl+S', <Save />, () => persist(p, true))}
+          {btn('Guardar · Ctrl+S', <Save />, save)}
           <i />
           {btn('Deshacer · Ctrl+Z', <Undo2 />, () => travel(true), false, !history.canUndo)}
           {btn('Rehacer · Ctrl+Y', <Redo2 />, () => travel(false), false, !history.canRedo)}
@@ -553,6 +602,15 @@ export function Studio() {
             <span>Renderizar</span>
           </button>
           {btn('Configuración', <Settings2 />, () => modal(2))}
+          <button
+            className="publish-trigger"
+            aria-label="Publicar"
+            title="Publicar en el sitio para que cualquiera lo vea"
+            onClick={() => modal(9)}
+          >
+            <Globe />
+            <span>Publicar</span>
+          </button>
           <button className="import" onClick={() => input.current?.click()}>
             <Upload />
             Importar
@@ -678,6 +736,16 @@ export function Studio() {
           </aside>
         )}
         <main className={'stage ' + (mode === 'Dividida' ? 'split' : '')}>
+          {viewing && (
+            <div className="float readonly" role="status">
+              <Eye />
+              <span>Proyecto publicado · solo lectura</span>
+              <button className="primary" onClick={editCopy}>
+                Editar una copia
+              </button>
+              {btn('Salir del proyecto publicado', <X />, () => open(recent[0] ?? migrate()))}
+            </div>
+          )}
           <div className={'view plan2 ' + (mini2 ? 'mini' : '')}>
             <Drawing
               {...shared}
@@ -973,13 +1041,15 @@ export function Studio() {
                         {r.name}
                         <small>{new Date(r.updated).toLocaleString('es-EC')}</small>
                       </span>
-                      {p.id === r.id && <Check />}
+                      {!viewing && p.id === r.id && <Check />}
                     </button>
                     {btn('Duplicar ' + r.name, <Copy />, () =>
                       open({ ...r, id: uid(), name: r.name.slice(0, 80) + ' · copia' }),
                     )}
                   </div>
                 ))}
+                <h4>Publicados en el sitio</h4>
+                <PublishedList list={publicList} view={viewShared} warn={warn} />
               </>
             )}
             {dialog === 2 && (
@@ -1045,6 +1115,7 @@ export function Studio() {
                 onBudget={() => modal(5)}
               />
             )}
+            {dialog === 9 && <Publish p={p} viewing={viewing} view={viewShared} warn={warn} />}
             {dialog === 8 && <Estimate p={p} save={commit} legacy={() => modal(5)} />}
             {dialog === 5 && p.patio && (
               <Budget
