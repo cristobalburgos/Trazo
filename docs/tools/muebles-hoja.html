@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Hoja de miniaturas de los muebles paramétricos (revisión visual).
+     npx vite --port 4214 y abrir /docs/tools/muebles-hoja.html?t=sofaCurve,bed (vacío = un ejemplo por tipo y forma) -->
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; font: 12px system-ui; background: #f4f3f0 }
+  #g { display: grid; grid-template-columns: repeat(6, 240px); gap: 6px; padding: 6px }
+  figure { margin: 0; background: #fff; text-align: center }
+  img { width: 240px; height: 200px; display: block }
+  figcaption { padding: 2px 4px 6px; height: 28px; overflow: hidden }
+</style>
+<div id="g"></div>
+<script type="module">
+  import { fixturePresets } from '/src/studio/fixtures.ts'
+  import { fixtureThumb } from '/src/studio/fixtureMeshes.ts'
+  import { piece } from '/src/studio/model.ts'
+  const params = new URLSearchParams(location.search)
+  const want = params.get('t')
+  const types = want ? want.split(',') : null
+  const seen = new Set()
+  const list = fixturePresets.filter((f) => {
+    if (types && !types.includes(f.spec.type)) return false
+    const k = f.spec.type + ':' + f.spec.variant + (params.has('todo') ? ':' + f.spec.fabric + f.spec.top + f.spec.front + f.spec.metal : '')
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  }).slice(0, 60)
+  for (const f of list) {
+    const url = await fixtureThumb(f.key, { ...piece('asset', f.name, 0, 0, f.width, f.depth, f.height), furniture: f.spec })
+    const fig = document.createElement('figure')
+    fig.innerHTML = `<img src="${url}"><figcaption>${f.name}</figcaption>`
+    document.getElementById('g').append(fig)
+  }
+  document.body.dataset.done = '1'
+</script>

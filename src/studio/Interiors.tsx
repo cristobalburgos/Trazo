@@ -1,4 +1,4 @@
-import { useState, useRef, type ReactNode } from 'react'
+import { useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   Upload,
   Search,
@@ -30,7 +30,8 @@ import {
   type Finish,
   type Media,
 } from './finishes'
-import { type Piece, type Project, type Tool, fmt, uid } from './model'
+import { type Piece, type Project, type Tool, fmt, uid, piece } from './model'
+import { fixturePresets, fixturePreset } from './fixtures'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
 import { tools, Thumb } from './LibraryPanel'
@@ -51,9 +52,12 @@ const normalize = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+const VINTAGE = 'Clásico y vintage'
 export const catalogStyles = [
   'Todos',
   'Moderno',
+  'Minimalista cálido',
+  'Japandi',
   'Contemporáneo',
   'Minimalista',
   'Escandinavo',
@@ -79,6 +83,38 @@ export const catalogColors: Record<string, string> = {
   Naranja: '#e07a3a',
   Dorado: '#c9a23f',
   Multicolor: 'conic-gradient(#e07a3a, #c9a23f, #5b7f4a, #2f5d9a, #6d3f8f, #e07a3a)',
+}
+// Miniatura de un mueble paramétrico: se renderiza cuando el recuadro entra en pantalla.
+function LazyFixture({ id }: { id: string }) {
+  const [src, setSrc] = useState('')
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let alive = true
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      const f = fixturePreset(id)
+      if (!f) return
+      void import('./fixtureMeshes')
+        .then(({ fixtureThumb }) =>
+          fixtureThumb(id, { ...piece('asset', f.name, 0, 0, f.width, f.depth, f.height), furniture: f.spec }),
+        )
+        .then((url) => alive && setSrc(url))
+        .catch(() => {})
+    })
+    io.observe(el)
+    return () => {
+      alive = false
+      io.disconnect()
+    }
+  }, [id])
+  return (
+    <span ref={ref} className="fxthumb">
+      {src ? <img draggable={false} src={src} alt="" /> : <i className="fxload" />}
+    </span>
+  )
 }
 export function Objects({
   p,
@@ -114,25 +150,41 @@ export function Objects({
       styles: [] as string[],
       colors: [] as string[],
       realistic: false,
+      fx: false,
     }))
-  // Primero los modelos realistas; los del kit básico quedan al final.
-  const bundled = Object.entries(catalog)
-    .map(([key, m]) => ({ ...m, key, sub: m.sub || '', path: asset('/thumbs/' + key + '.webp') }))
-    .sort((a, b) => Number(!!b.realistic) - Number(!!a.realistic))
-  const items = [...custom, ...bundled]
-  const choices = ['Todos', ...new Set(items.map((m) => m.category)), 'Básicos']
+  // Orden: diseños propios modernos, modelos realistas modernos, y al final lo clásico y el kit básico.
+  // «Todos» muestra lo actual; lo clásico y vintage y los básicos tienen su propia categoría.
+  const bundled = Object.entries(catalog).map(([key, m]) => ({
+    ...m,
+    key,
+    sub: m.sub || '',
+    category: m.realistic || !m.source.startsWith('Kenney') ? m.category : 'Básicos',
+    path: asset('/thumbs/' + key + '.webp'),
+    fx: false,
+  }))
+  const made = fixturePresets.map((f) => ({ ...f, path: '', realistic: true, fx: true }))
+  const real = bundled.filter((m) => m.realistic)
+  const items = [
+    ...custom,
+    ...made,
+    ...real.filter((m) => m.category !== VINTAGE),
+    ...bundled.filter((m) => !m.realistic && m.category !== 'Básicos'),
+    ...real.filter((m) => m.category === VINTAGE),
+    ...bundled.filter((m) => m.category === 'Básicos'),
+  ]
+  const choices = ['Todos', ...new Set(items.map((m) => m.category).filter((c) => c !== VINTAGE && c !== 'Básicos')), VINTAGE, 'Básicos']
   const subs = cat === 'Todos' ? [] : [...new Set(items.filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
   const matches = (text: string) => normalize(text).includes(normalize(q))
   const shown = items.filter(
     (m) =>
-      (cat === 'Todos' || cat === m.category) &&
+      (cat === 'Todos' ? q || (m.category !== VINTAGE && m.category !== 'Básicos') : cat === m.category) &&
       (!sub || m.sub === sub) &&
       (style === 'Todos' || m.styles.includes(style)) &&
       (!color || m.colors.includes(color)) &&
       matches([m.name, m.tags, m.category, m.sub, ...m.styles, ...m.colors].join(' ')),
   )
   const basics =
-    ['Todos', 'Básicos'].includes(cat) && !color && ['Todos', 'Básico'].includes(style)
+    (cat === 'Básicos' || (cat === 'Todos' && q)) && !color && ['Todos', 'Básico'].includes(style)
       ? tools
           .slice(4)
           .flatMap((g) => g[1])
@@ -250,9 +302,15 @@ export function Objects({
         <div className="tiles products">
           {shown.map((m) =>
             tile(
-              `model:${m.key}`,
+              m.fx ? `fx:${m.key}` : `model:${m.key}`,
               m.name,
-              m.path ? <img loading="lazy" draggable={false} src={m.path} alt="" /> : <Box />,
+              m.fx ? (
+                <LazyFixture id={m.key} />
+              ) : m.path ? (
+                <img loading="lazy" draggable={false} src={m.path} alt="" />
+              ) : (
+                <Box />
+              ),
               fmt(m.width) + ' × ' + fmt(m.depth) + ' m',
               m.realistic,
             ),
@@ -268,7 +326,7 @@ export function Objects({
 export function canPaint(a?: Piece, id = '') {
   return (
     id.startsWith('r-') ||
-    (!!a && ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind))
+    (!!a && !a.furniture && ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind))
   )
 }
 const slotNames: Record<string, string> = {

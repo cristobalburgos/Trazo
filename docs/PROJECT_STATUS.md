@@ -129,3 +129,12 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 - Formato: Project sigue en v3 con el campo opcional `underlay` (src/studio/underlay.ts). No sale en 3D, en las imágenes de Renderizar ni en la lista de texturas, y nunca se publica: Publicar quita el plano y su imagen.
 - Los PDF se leen con pdfjs-dist (Apache-2.0, empaquetado en local y cargado solo al importar un PDF).
 - Validación: 69 pruebas (underlay.test.ts nuevo), compilación correcta, docs/verify-underlay.mjs más verify-studio, verify-interiors, verify-walls, verify-gizmo, verify-publish, verify-patterns, verify-catalog, verify-ceilings, verify-stairs, verify-visual, verify-browse, verify-middle-pan, verify-commands y verify-outside en Chromium, sin errores de consola.
+## Muebles paramétricos modernos (línea 2026)
+
+12 de diciembre de 2026. Cristobal pidió un catálogo actual, no retro: diseños propios de Trazo generados con Three.js a partir de una especificación, sin copiar marcas ni activos.
+
+- Campo opcional `furniture` en piezas `asset` (Project sigue en v3), herramienta `fx:<clave>`. src/studio/fixtures.ts define 38 tipos y ~1650 variantes; fixtureMeshes.ts (cocina, closets, baño) y modernMeshes.ts (sala, comedor, dormitorio, electrónica, electrohogar, luces) construyen la geometría a la medida de la pieza; FixturePlan.tsx dibuja el símbolo en planta y FixtureFields.tsx los ajustes (forma, frente, panel, tirador, encimera, tapiz, metal).
+- Acabados: chapas de roble, nogal, roble ahumado y fresno; mármoles, granito, terrazo y travertino; bouclé, lino, terciopelo y cuero; frentes lisos, acanalados, de listones, shaker y vitrina con perfil fino. Texturas en public/fixtures (CC0, ver ASSET_CREDITS), miniaturas del catálogo renderizadas en el navegador al verse.
+- El catálogo abre con lo moderno: los modelos clásicos o antiguos pasan a la categoría «Clásico y vintage» y el kit low-poly a «Básicos»; ambos salen al buscar o al elegir su categoría.
+- Plantillas nuevas: Sala moderna (reemplaza a Sala realista), Cocina realista, Baño realista y Dormitorio moderno.
+- Validación: 69 pruebas (fixtures.test.ts nuevo), compilación correcta y los 18 recorridos de navegador, incluido docs/verify-fixtures.mjs nuevo. docs/tools/muebles-hoja.html muestra todas las variantes de un tipo para revisión visual.

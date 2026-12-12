@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { ceilingSpec, screenSpec } from './ceilings'
 import { stairSpec } from './stairs'
 import { underlaySchema, type Underlay } from './underlay'
+import { fixtureSpec } from './fixtures'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
 import { readSettings } from '../legacy'
 import { parseBudgetState, type BudgetState } from '../budget-data'
@@ -97,6 +98,8 @@ const shape = z.object({
   ceiling: ceilingSpec.optional(),
   stair: stairSpec.optional(),
   screen: screenSpec.optional(),
+  // Mueble paramétrico propio (cocina, closet, baño): ver fixtures.ts.
+  furniture: fixtureSpec.optional(),
 })
 export type Piece = z.infer<typeof shape>
 type Patio = {
@@ -146,6 +149,7 @@ export type Tool =
   | 'calibrate'
   | 'underlay'
   | `model:${string}`
+  | `fx:${string}`
   | `new:${string}`
 export const angle = (p: Piece) => (-p.rotation * 180) / Math.PI
 export const center = (p: Piece): V => [p.x, p.z]
@@ -311,7 +315,7 @@ export function normalized(p: Project): Project {
       Math.max(Math.abs(a.x), Math.abs(a.z)) > 1000
     )
       throw Error('Revisa las medidas. El máximo por pieza es de 200 m.')
-    if (a.kind === 'asset' && !a.asset && !a.model) throw Error('Modelo inválido.')
+    if (a.kind === 'asset' && !a.asset && !a.model && !a.furniture) throw Error('Modelo inválido.')
     if (
       a.model &&
       (a.kind !== 'asset' || a.asset || !defaultAsset(p.resources, a.model) || p.resources[a.model]?.type === 'image')
@@ -320,7 +324,8 @@ export function normalized(p: Project): Project {
     if (a.kind === 'asset' && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
       throw Error('La elevación debe estar entre 0 y 200 m.')
     if (a.kind !== 'asset' && (a.group || a.locked || a.hidden)) throw Error('Selección incompatible.')
-    if ((a.ceiling && a.kind !== 'ceiling') || (a.screen && a.kind !== 'slats') || (a.stair && a.kind !== 'stair'))
+    if ((a.ceiling && a.kind !== 'ceiling') || (a.screen && a.kind !== 'slats') || (a.stair && a.kind !== 'stair') ||
+      (a.furniture && (a.kind !== 'asset' || a.model || a.asset)))
       throw Error('Acabado incompatible.')
     Object.values(a.finishes || {}).forEach(validateFinish)
     if (

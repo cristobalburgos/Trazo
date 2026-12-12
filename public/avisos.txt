@@ -619,3 +619,7 @@ Khronos glTF Sample Assets, modelos de Wayfair, LLC por Eric Chadwick:
 - Chair Damask Purplegold (2021), CC BY 4.0
 - Sheen Chair (2020), CC0 1.0
 Licencia CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Convertidos a GLB con texturas WebP y geometría Meshopt.
+
+## Texturas de muebles paramétricos
+
+Poly Haven y ambientCG, CC0 1.0 (dominio público): chapas de madera, mármoles, granito, terrazo, azulejo y telas (Fabric016, Fabric019).

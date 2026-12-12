@@ -1,3 +1,4 @@
+import { FixturePlan } from "./FixturePlan"
 import { localRing, ring, reshape } from './land'
 import { catalog, base, materialHint, type Media } from './finishes'
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
@@ -217,6 +218,8 @@ function Symbol({
           />
           <circle r=".04" fill="#fff" />
         </g>
+      ) : o.furniture ? (
+        <FixturePlan o={o} selected={selected} />
       ) : picture ? (
         <>
           <rect x={x} y={y} width={w} height={d} fill="transparent" />

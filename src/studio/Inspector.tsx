@@ -1,4 +1,6 @@
 import { StairFields } from './StairFields'
+import { FixtureFields } from './FixtureFields'
+import { fixturePreset } from './fixtures'
 import { OutdoorFields, outdoorTitle } from './Outside'
 import { defaultAsset, catalog } from './finishes'
 import { PaintBucket } from 'lucide-react'
@@ -113,6 +115,8 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         <h3>
           {tool.startsWith('model:')
             ? defaultAsset(p.resources, tool.slice(6))?.name
+            : tool.startsWith('fx:')
+              ? fixturePreset(tool.slice(3))?.name
             : outdoorTitle(tool) || tools.flatMap((g) => g[1]).find((x) => x[0] === tool)?.[1]}
         </h3>
         <p className="note">
@@ -247,6 +251,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         <OutdoorFields a={a} edit={edit} unit={unit} />
         <CeilingFields a={a} patch={patch} u={u} />
         <StairFields a={a} patch={patch} u={u} />
+        <FixtureFields a={a} patch={patch} />
         <h4>Posición</h4>
         <div className="fields">
           {a.host ? (
