@@ -105,6 +105,7 @@ node docs/verify-visual.mjs
 node docs/verify-commands.mjs
 node docs/verify-publish.mjs
 node docs/verify-browse.mjs
+node docs/verify-ceilings.mjs
 ```
 
 ## Publicación en GitHub Pages

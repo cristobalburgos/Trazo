@@ -17,6 +17,7 @@ import {
 } from './model'
 import { dist, distToSegment } from './vendor/geometry'
 import { presets } from '../catalog'
+import { ceilingDefaults, ceilingFinish, panelDefaults, panelFinish, screenDefaults, suggestedLights } from './ceilings'
 export function bounds(p: Project) {
   const pts: V[] = p.pieces.filter((o) => !p.patio || (!o.patioWall && !o.glazing)).flatMap(corners)
   if (p.patio) pts.push([-0.2, -0.84], [8.1, 5.95])
@@ -54,7 +55,33 @@ export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
         '#d9c5ab',
       ),
     ]
-  else if (t === 'column') next = [piece('column', 'Columna', ...a, 0.25, 0.25, h, '#989da4')]
+  else if (t === 'ceiling') {
+    const w = Math.max(0.3, Math.abs(a[0] - b[0])),
+      d = Math.max(0.3, Math.abs(a[1] - b[1]))
+    next = [
+      {
+        ...piece('ceiling', 'Techo', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, w, d, 0.15, '#2c2e30'),
+        sill: Math.max(0.3, h - 0.1),
+        ceiling: { ...ceilingDefaults, lights: suggestedLights(w, d) },
+        finishes: { all: ceilingFinish() },
+      },
+    ]
+  } else if (t === 'slats' || t === 'panel') {
+    const w = line(a, dist(a, b) < 0.1 ? [a[0] + 1.2, a[1]] : b, 2.4, t === 'panel' ? 0.03 : 0.05)
+    next = [
+      t === 'slats'
+        ? { ...w, kind: 'slats', label: 'Celosía', color: '#1f2123', sill: 0, screen: { ...screenDefaults } }
+        : {
+            ...w,
+            kind: 'slats',
+            label: 'Panel acanalado',
+            color: '#6b4a32',
+            sill: 0,
+            screen: { ...panelDefaults },
+            finishes: { all: panelFinish() },
+          },
+    ]
+  } else if (t === 'column') next = [piece('column', 'Columna', ...a, 0.25, 0.25, h, '#989da4')]
   else if (t === 'door' || t === 'window' || t === 'opening') {
     const near = (w: Piece) => distToSegment(a, at(w, 0), at(w, w.width))
     const wall = p.pieces.filter((w) => w.kind === 'wall').sort((x, y) => near(x) - near(y))[0]

@@ -98,6 +98,23 @@ it('publica un esquema JSON para adaptadores', () => {
     'rename',
     'removePieces',
     'setLighting',
+    'addCeiling',
+    'addSlats',
   ])
     expect(s).toContain(op)
+})
+
+it('añade techos y celosías con comandos', () => {
+  const r = plan(blank(), [
+    { op: 'addRoom', from: [0, 0], to: [5, 4] },
+    { op: 'addCeiling', from: [0, 0], to: [5, 4], height: 2.5, style: 'reticula', finish: 'pvc-roble', lights: 6, ref: 'cielo' },
+    { op: 'addSlats', from: [1, 0.3], to: [3, 0.3], backing: true },
+    { op: 'resizePiece', id: 'cielo', sill: 2.4 },
+  ])
+  const c = r.project.pieces.find((a) => a.kind === 'ceiling')!
+  expect(c.sill).toBe(2.4)
+  expect(c.ceiling).toMatchObject({ style: 'reticula', lights: 6 })
+  expect(c.finishes?.all.key).toBe('pvc-roble')
+  expect(r.project.pieces.find((a) => a.kind === 'slats')?.screen?.backing).toBe(true)
+  expect(() => plan(blank(), [{ op: 'addCeiling', from: [0, 0], to: [0.1, 3] }])).toThrow(/30 cm/)
 })

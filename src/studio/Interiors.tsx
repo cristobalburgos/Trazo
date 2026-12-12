@@ -74,7 +74,7 @@ export function Objects({
   )
   const basics = ['Todos', 'Básicos'].includes(cat)
     ? tools
-        .slice(3)
+        .slice(4)
         .flatMap((g) => g[1])
         .filter(([, title]) => matches(title))
     : []
@@ -169,7 +169,7 @@ export function Objects({
 export function canPaint(a?: Piece, id = '') {
   return (
     id.startsWith('r-') ||
-    (!!a && ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind))
+    (!!a && ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind))
   )
 }
 const slotNames: Record<string, string> = {

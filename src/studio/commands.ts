@@ -16,6 +16,7 @@ import {
   round,
 } from './model'
 import { dist } from './vendor/geometry'
+import { insert } from './actions'
 
 // Fase 5 · comandos tipados.
 // Un lote de comandos se valida con Zod, se aplica sobre una copia del documento y devuelve
@@ -78,6 +79,28 @@ export const commandSchema = z.discriminatedUnion('op', [
       ref: ref.optional(),
     })
     .describe('Coloca un modelo del catálogo o de la biblioteca del proyecto'),
+  z
+    .object({
+      op: z.literal('addCeiling'),
+      from: point,
+      to: point,
+      height: metres(0.3, 200).optional().describe('Altura de la cara inferior del cielo. Por defecto 2,6 m'),
+      style: z.enum(['tablillas', 'liso', 'reticula']).optional(),
+      finish: z.enum(['pvc-caoba', 'pvc-roble', 'pvc-nogal', 'floor-light-oak', 'floor-walnut']).optional(),
+      lights: z.number().int().min(0).max(24).optional().describe('Luces empotradas'),
+      ref: ref.optional(),
+    })
+    .describe('Techo o cielo rectangular entre dos esquinas: deck en tablillas, panel continuo o pérgola'),
+  z
+    .object({
+      op: z.literal('addSlats'),
+      from: point,
+      to: point,
+      height: metres(0.1, 20).optional(),
+      backing: z.boolean().optional().describe('true: panel acanalado con fondo; false: celosía calada'),
+      ref: ref.optional(),
+    })
+    .describe('Celosía de listones verticales o panel acanalado entre dos puntos'),
   z
     .object({
       op: z.literal('movePiece'),
@@ -265,6 +288,28 @@ export function plan(source: Project, input: unknown): Plan {
           }
           p = { ...p, pieces: [...p.pieces, o] }
           alias(i, c.ref, o.id)
+          break
+        }
+        case 'addCeiling': {
+          if (Math.abs(c.from[0] - c.to[0]) < 0.3 || Math.abs(c.from[1] - c.to[1]) < 0.3)
+            throw new CommandError(i, 'el techo debe medir al menos 30 cm por lado.')
+          const o = insert(p, 'ceiling', c.from as V, c.to as V).pieces.at(-1)!
+          const next: Piece = {
+            ...o,
+            sill: c.height ?? o.sill,
+            ceiling: { ...o.ceiling!, style: c.style ?? 'tablillas', lights: c.lights ?? o.ceiling!.lights },
+            finishes: c.finish ? { all: { ...o.finishes!.all, key: c.finish } } : o.finishes,
+          }
+          p = { ...p, pieces: [...p.pieces, next] }
+          alias(i, c.ref, next.id)
+          break
+        }
+        case 'addSlats': {
+          if (dist(c.from, c.to) < 0.1) throw new CommandError(i, 'la celosía debe medir al menos 10 cm.')
+          const o = insert(p, c.backing ? 'panel' : 'slats', c.from as V, c.to as V).pieces.at(-1)!
+          const next = { ...o, height: c.height ?? o.height }
+          p = { ...p, pieces: [...p.pieces, next] }
+          alias(i, c.ref, next.id)
           break
         }
         case 'movePiece': {

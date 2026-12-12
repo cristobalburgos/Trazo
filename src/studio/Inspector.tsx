@@ -8,6 +8,7 @@ import { bounds } from './actions'
 import { tools } from './LibraryPanel'
 import { geometryFields } from '../model'
 import { asset } from '../asset'
+import { CeilingFields } from './CeilingFields'
 export function Field({
   label,
   n,
@@ -109,8 +110,8 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
     />
   )
   if (tool !== 'select' && tool !== 'hand' && tool !== 'measure') {
-    const block = tool.startsWith('zona:') || tool === 'floor' || tool === 'room',
-      linear = tool === 'wall' || tool === 'beam'
+    const block = tool.startsWith('zona:') || tool === 'floor' || tool === 'room' || tool === 'ceiling',
+      linear = ['wall', 'beam', 'slats', 'panel'].includes(tool)
     return (
       <div className="props">
         <h3>
@@ -135,13 +136,16 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
                 k === 'z' ||
                 (k === 'w' && (block || linear)) ||
                 (k === 'd' && block) ||
-                ((k === 'h' || k === 't') && (linear || tool === 'room')),
+                ((k === 'h' || k === 't') && ((linear && tool !== 'slats' && tool !== 'panel') || tool === 'room')) ||
+                (k === 'h' && tool === 'ceiling'),
             )
             .map((k) => (
               <Field
                 key={k}
                 {...u}
-                label={{ x: 'Origen X', z: 'Origen Z', w: 'Largo', d: 'Fondo', h: 'Altura', t: 'Espesor' }[k]}
+                label={
+                  { x: 'Origen X', z: 'Origen Z', w: 'Largo', d: 'Fondo', h: tool === 'ceiling' ? 'Altura libre + 0,1' : 'Altura', t: 'Espesor' }[k]
+                }
                 n={cfg[k]}
                 on={(v) => set({ ...cfg, [k]: v })}
               />
@@ -205,7 +209,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </button>
           </div>
         )}
-        {['zone', 'wall', 'floor', 'beam', 'column', 'door', 'window'].includes(a.kind) && paintBtn}
+        {['zone', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind) && paintBtn}
         {rename(a.label, (label) => patch({ label }))}
         {fixed ? (
           <p className="note">
@@ -216,12 +220,17 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             {field('width', wall ? 'Longitud' : 'Ancho')}
             {!a.host && field('depth', wall ? 'Espesor' : 'Fondo')}
             {!['pot', 'table'].includes(a.kind) &&
-              field('height', a.kind === 'bed' || a.zone ? 'Espesor' : 'Altura')}
-            {(a.zone || a.flora || a.light || a.host || a.kind === 'beam' || a.kind === 'floor' || a.kind === 'asset') &&
-              field('sill', 'Elevación')}
+              field('height', a.kind === 'bed' || a.zone ? 'Espesor' : a.kind === 'ceiling' ? 'Canto' : 'Altura')}
+            {(a.zone ||
+              a.flora ||
+              a.light ||
+              a.host ||
+              ['beam', 'floor', 'asset', 'ceiling', 'slats'].includes(a.kind)) &&
+              field('sill', a.kind === 'ceiling' ? 'Altura del cielo' : 'Elevación')}
           </div>
         )}
         <OutdoorFields a={a} edit={edit} unit={unit} />
+        <CeilingFields a={a} patch={patch} u={u} />
         <h4>Posición</h4>
         <div className="fields">
           {a.host ? (
@@ -268,13 +277,15 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             </div>
           </details>
         )}
-        {['plant', 'fixture', 'wall', 'door', 'window', 'floor', 'column', 'beam'].includes(a.kind) && (
+        {['plant', 'fixture', 'wall', 'door', 'window', 'floor', 'column', 'beam', 'ceiling', 'slats'].includes(a.kind) && (
           <label className="row">
-            Color
+            {a.kind === 'ceiling' ? 'Color de estructura' : 'Color'}
             <input
               type="color"
               value={a.color}
-              onChange={(e) => patch({ color: e.target.value, finishes: undefined })}
+              onChange={(e) =>
+                patch({ color: e.target.value, finishes: a.kind === 'ceiling' ? a.finishes : undefined })
+              }
             />
           </label>
         )}

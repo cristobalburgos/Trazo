@@ -71,3 +71,17 @@ Se verificaron npm ci, las 42 pruebas, npm run build y el guion verify-studio en
 ## Corrección · pisos superpuestos
 
 Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpadeaban sin mostrar cuál estaba encima. Ahora cada piso tiene Elevación en el inspector (0 a 200 m) y, a igual elevación, el último dibujado queda 3 mm por encima de los anteriores con los que se solapa, igual que en el plano. El plano ordena los pisos por elevación. Sigue habiendo una sola planta: la elevación sirve para tarimas, desniveles o entrepisos sueltos, no sustituye a las plantas múltiples de la fase 5.
+
+## Techos, cielos y celosías
+
+12 de diciembre de 2026. Nueva sección Techos y revestimientos en Construir, pensada para terrazas cubiertas y pérgolas con acabado de madera.
+
+- Techo o cielo (pieza `ceiling`): se dibuja como un rectángulo. Altura del cielo (cara inferior, por defecto 2,6 m) y canto de la estructura editables. Tres tipos: cielo deck en tablillas con junta (ancho y junta editables, en cualquiera de los dos sentidos), panel continuo con veta, y retícula de pérgola con módulos alternos de panel de madera y lamas de aluminio inclinadas que dejan pasar el cielo. Marco perimetral opcional en el color de estructura.
+- Luces empotradas: de 0 a 24 por techo, repartidas en cuadrícula (en la pérgola, en los paneles de madera), con temperatura de color y encendido. Hasta 16 de ellas por proyecto iluminan de verdad; el resto solo brilla. Se ven en el plano como círculos.
+- Celosía y panel acanalado (pieza `slats`): tramo de dos puntos con listones verticales. Ancho de listón, separación y fondo continuo editables. La celosía sale negra; el panel acanalado, en PVC roble.
+- Texturas nuevas generadas por código (CC0): PVC caoba, PVC roble miel y PVC nogal, en la categoría Madera PVC. La veta sigue la dirección de las tablillas y los listones.
+- En el plano el techo se dibuja con contorno discontinuo y relleno translúcido; solo el contorno captura clics, para no tapar el piso. En la vista Interior se ocultan los techos que quedan bajo la cámara.
+- Comandos `addCeiling` y `addSlats` en el panel Comandos. Costos suma el cielo en m², las luces empotradas por unidad y las celosías en m².
+- Formato: Project sigue en v3. Las piezas añaden los campos opcionales `ceiling` y `screen`; los documentos anteriores no cambian.
+- Validación: 58 pruebas (ceilings.test.ts nuevo), compilación correcta y docs/verify-ceilings.mjs más verify-studio, verify-interiors, verify-commands, verify-visual y verify-outside en Chromium, sin errores de consola. No se probó hardware móvil físico.
+- Pendiente: techos inclinados o a dos aguas, techos poligonales, ventiladores de techo y un editor de revestimiento por zonas con patrones.
