@@ -88,6 +88,14 @@ Modelos propios de Trazo
 
 laundryTubGranite, laundrySinkCabinet, dryer, ceilingFanWood y ceilingFanIndustrial se generan con primitivas de Three.js en docs/tools/models.js (node docs/tools/models.mjs). Son parte del repositorio, con su misma licencia MIT, sin activos de terceros.
 
+# Muebles paramétricos de Trazo
+
+La geometría de cocinas, closets, baños, sala, comedor, dormitorio, electrónica, electrohogar y luces (src/studio/fixtures.ts, fixtureMeshes.ts, modernMeshes.ts) es diseño propio del repositorio, con licencia MIT, sin marcas ni modelos de terceros. Las texturas de public/fixtures son CC0 1.0:
+
+- Poly Haven (copia `zuujis-cc0/polyhaven-textures-*`): ash_veneer, european_walnut_veneer_04, black_oak_veneer, grey_lati_veneer, long_white_tiles.
+- ambientCG (copia `zuujis-cc0/ambientcg-materials-*`): Marble019, Marble016, Granite003A, Terrazzo009, Fabric019 (bouclé) y Fabric016 (lino). Las telas se pasaron a gris para teñirlas con `docs/tools/texturas-2026.py`.
+- travertine: generado por `docs/tools/texturas-2026.py`, sin fuente externa.
+
 # Modelos realistas (catálogo de Objetos)
 
 75 modelos con materiales fotográficos (madera, tela, cuero, metal, cerámica). Se convirtieron desde glTF de 1K a GLB con texturas WebP (1024 px; 512 px en objetos pequeños) y geometría comprimida con Meshopt, mediante `docs/tools/modelos-convertir.mjs` y `docs/tools/modelos-ajustar.mjs`. Las miniaturas (perspectiva y planta) se renderizan con `docs/tools/thumbs-realistas.mjs`.

@@ -8,6 +8,7 @@ const terrain = ground
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
 import { stairMesh } from './stairMeshes'
+import { fixtureMesh, onFixtureTexture } from './fixtureMeshes'
 import { ceilingFinish } from './ceilings'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as T from 'three'
@@ -121,6 +122,10 @@ export function architecture(p: Project) {
     }
     if (a.light) {
       lighting(a, g, true)
+      continue
+    }
+    if (a.furniture) {
+      fixtureMesh(g, a)
       continue
     }
     if (a.model) continue
@@ -825,7 +830,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     const start = hit(e)
     const { tool, put, step, p } = read()
     if (tool.startsWith('zona:')) return
-    if (tool.startsWith('model:') || tool.startsWith('new:') || /^(flora|luz):/.test(tool)) {
+    if (tool.startsWith('model:') || tool.startsWith('fx:') || tool.startsWith('new:') || /^(flora|luz):/.test(tool)) {
       e.stopImmediatePropagation()
       const location = snapPoint(p, start, step)
       put(tool, location, location)
@@ -920,7 +925,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     e.preventDefault()
     const t = e.dataTransfer?.getData('trazo') as Tool
     if (!t || read().mini) return
-    if (!t.startsWith('model:') && !t.startsWith('new:')) {
+    if (!t.startsWith('model:') && !t.startsWith('fx:') && !t.startsWith('new:')) {
       read().warn('Dibuja los elementos de construcción en el plano 2D.')
       return
     }
@@ -946,6 +951,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       .catch(fail)
   }
   resize()
+  // Las texturas de los muebles paramétricos llegan después: se vuelve a dibujar.
+  const stopTextures = onFixtureTexture(() => mark())
   return {
     build,
     focus,
@@ -957,6 +964,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     },
     dispose() {
       disposed = true
+      stopTextures()
       if (read().bridge.current === bridge) read().bridge.current = null
       tour.dispose()
       rig.dispose()

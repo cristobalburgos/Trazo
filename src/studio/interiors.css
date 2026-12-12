@@ -342,3 +342,34 @@
   border-color: var(--blue);
   color: white;
 }
+
+/* Miniaturas generadas de los muebles paramétricos. */
+.products .fxthumb {
+  display: block;
+  width: 100%;
+  height: 96px;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 60%, #ffffff 0, #f2f3f5 75%);
+}
+.products .fxthumb img {
+  width: 100%;
+  height: 96px;
+  object-fit: contain;
+  filter: none;
+  background: none;
+}
+.products .fxload {
+  display: block;
+  margin: 38px auto 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #d5dbe3;
+  border-top-color: #6b8ff0;
+  animation: fxspin 0.9s linear infinite;
+}
+@keyframes fxspin {
+  to {
+    transform: rotate(360deg);
+  }
+}

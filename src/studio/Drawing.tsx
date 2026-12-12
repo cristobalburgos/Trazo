@@ -7,6 +7,7 @@ import { add, sub, dist } from './vendor/geometry'
 import { asset } from '../asset'
 import { boards, ceilingOf, ceilingSpots, pergolaCells } from './ceilings'
 import { stairLayout } from './stairs'
+import { FixturePlan } from './FixturePlan'
 
 // Escalera en planta: peldaños, mesetas y flecha en el sentido de subida.
 function StairPlan({ o, fill }: { o: Piece; fill: string }) {
@@ -190,6 +191,8 @@ function Symbol({
           />
           <circle r=".04" fill="#fff" />
         </g>
+      ) : o.furniture ? (
+        <FixturePlan o={o} selected={selected} />
       ) : picture ? (
         <>
           <rect x={x} y={y} width={w} height={d} fill="transparent" />

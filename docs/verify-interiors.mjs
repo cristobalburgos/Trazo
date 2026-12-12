@@ -66,7 +66,7 @@ try {
   console.log('3D placement and movement OK')
   await click('2D')
   await val('Buscar objetos').fill('sofá')
-  assert.equal(await p.locator('.products button').count(), 8)
+  assert.ok((await p.locator('.products button').count()) >= 8)
   await val('Buscar objetos').fill('')
   await p.locator('[data-pick]').filter({ hasText: 'Sofá de diseño' }).click()
   const handle = await p.locator('[data-handle=resize]').boundingBox()

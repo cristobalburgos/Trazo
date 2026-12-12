@@ -9,7 +9,7 @@ import { Trees } from 'lucide-react'
 import { makeZone, zones } from './land'
 import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
-import { selection, transform, duplicateSet, furnished, furnishedReal, groupChange } from './transforms'
+import { selection, transform, duplicateSet, furnished, furnishedReal, kitchenReal, bathReal, bedroomReal, groupChange } from './transforms'
 import { defaultAsset } from './finishes'
 import type { ObjectTools } from './Viewport'
 import { unpack } from './files'
@@ -383,12 +383,19 @@ export function Studio() {
     setPoints([])
     if (camera === 'walk' && t !== 'select') look('orbit')
     // Colocar algo desde la biblioteca es editar: se sale de solo navegar.
-    if (t.startsWith('model:') || t.startsWith('new:') || /^(luz|flora):/.test(t)) setBrowse(false)
+    if (t.startsWith('model:') || t.startsWith('fx:') || t.startsWith('new:') || /^(luz|flora):/.test(t)) setBrowse(false)
     setTool(t)
     select('')
-    if (mode === '3D' && t !== 'select' && !t.startsWith('model:') && !t.startsWith('new:') && !/^(luz|flora):/.test(t))
+    if (
+      mode === '3D' &&
+      t !== 'select' &&
+      !t.startsWith('model:') &&
+      !t.startsWith('fx:') &&
+      !t.startsWith('new:') &&
+      !/^(luz|flora):/.test(t)
+    )
       view('2D')
-    if (t.startsWith('model:') && innerWidth > 800) rightShow(true)
+    if ((t.startsWith('model:') || t.startsWith('fx:')) && innerWidth > 800) rightShow(true)
     if (innerWidth <= 980) leftShow(false)
     if (innerWidth <= 800) rightShow(false)
   }
@@ -619,7 +626,10 @@ export function Studio() {
     ['En blanco', 'Dibuja desde cero', blank],
     ['Estudio', '6 × 4 m · Con puerta y ventana', sample],
     ['Sala y comedor', '6 × 4 m · 12 objetos editables', furnished],
-    ['Sala realista', '6 × 4 m · Muebles con materiales reales', furnishedReal],
+    ['Sala moderna', '6 × 4 m · Sofá curvo, travertino y nogal', furnishedReal],
+    ['Cocina realista', '6 × 4 m · Isla en cascada y muebles de nogal', kitchenReal],
+    ['Baño realista', '4 × 2,8 m · Tina, ducha y vanitorio', bathReal],
+    ['Dormitorio moderno', '4 × 3,6 m · Cama tapizada y closet acanalado', bedroomReal],
     ['Patio residencial', '7,90 × 5,71 m · Proyecto original', patioProject],
   ] as const
   const hint = tool.startsWith('zona:')

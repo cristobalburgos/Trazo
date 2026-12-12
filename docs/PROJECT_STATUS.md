@@ -118,3 +118,13 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 
 - Cinco modelos propios generados con primitivas de Three.js (docs/tools/models.js, `node docs/tools/models.mjs`, licencia MIT del repositorio): lavadero de granito con restregadero, lavadero con mueble, secadora, ventilador de techo con luz y ventilador industrial. Categorías nuevas Lavandería y Ventilación; el catálogo pasa de 43 a 48 modelos.
 - El catálogo admite `elevation`: los ventiladores se colocan colgados de un techo de 2,70 m. Prueba docs/verify-laundry-fans.mjs.
+
+## Muebles paramétricos modernos (línea 2026)
+
+12 de diciembre de 2026. Cristobal pidió un catálogo actual, no retro: diseños propios de Trazo generados con Three.js a partir de una especificación, sin copiar marcas ni activos.
+
+- Campo opcional `furniture` en piezas `asset` (Project sigue en v3), herramienta `fx:<clave>`. src/studio/fixtures.ts define 38 tipos y ~1650 variantes; fixtureMeshes.ts (cocina, closets, baño) y modernMeshes.ts (sala, comedor, dormitorio, electrónica, electrohogar, luces) construyen la geometría a la medida de la pieza; FixturePlan.tsx dibuja el símbolo en planta y FixtureFields.tsx los ajustes (forma, frente, panel, tirador, encimera, tapiz, metal).
+- Acabados: chapas de roble, nogal, roble ahumado y fresno; mármoles, granito, terrazo y travertino; bouclé, lino, terciopelo y cuero; frentes lisos, acanalados, de listones, shaker y vitrina con perfil fino. Texturas en public/fixtures (CC0, ver ASSET_CREDITS), miniaturas del catálogo renderizadas en el navegador al verse.
+- El catálogo abre con lo moderno: los modelos clásicos o antiguos pasan a la categoría «Clásico y vintage» y el kit low-poly a «Básicos»; ambos salen al buscar o al elegir su categoría.
+- Plantillas nuevas: Sala moderna (reemplaza a Sala realista), Cocina realista, Baño realista y Dormitorio moderno.
+- Validación: 69 pruebas (fixtures.test.ts nuevo), compilación correcta y los 18 recorridos de navegador, incluido docs/verify-fixtures.mjs nuevo. docs/tools/muebles-hoja.html muestra todas las variantes de un tipo para revisión visual.

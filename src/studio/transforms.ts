@@ -1,4 +1,5 @@
-import { type Project, type Piece, uid, corners, sample, rooms } from './model'
+import { type Project, type Piece, uid, corners, sample, rooms, blank, rectangle, aperture, type Tool } from './model'
+import type { FixtureSpec } from './fixtures'
 import { insert } from './actions'
 import { sampleFinish } from './finishes'
 export function selection(p: Project, ids: string[]) {
@@ -108,39 +109,123 @@ export function furnished() {
 
 // Sala con modelos realistas (Poly Haven / Khronos). Misma planta que furnished().
 export function furnishedReal() {
-  let p: Project = { ...sample(), name: 'Sala realista' }
-  const layout: [string, number, number, number, number?][] = [
-    ['rugRectangle', 1.85, 2.2, 0],
-    ['wf_glam_velvet_sofa', 1.85, 3.4, 0],
-    ['coffee_table_round_01', 1.85, 2.2, 0, 0.014],
-    ['ceramic_vase_02', 1.75, 2.15, 0, 0.5],
-    ['modern_arm_chair_01', 0.62, 1.75, 1.1],
-    ['side_table_01', 3.3, 3.55, 0],
-    ['standing_picture_frame_02', 3.25, 3.6, -0.3, 0.55],
-    ['potted_plant_01', 0.38, 3.45, 0],
-    ['round_wooden_table_01', 4.6, 2, 0],
-    ['dining_chair_02', 4.6, 2.92, 0],
-    ['dining_chair_02', 4.6, 1.08, Math.PI],
-    ['dining_chair_02', 3.68, 2, Math.PI / 2],
-    ['dining_chair_02', 5.52, 2, -Math.PI / 2],
-    ['tea_set_01', 4.6, 2, 0.4, 1.005],
-    ['modern_ceiling_lamp_01', 4.6, 2, 0],
-    ['potted_plant_02', 5.5, 3.5, 0],
-    ['modern_wooden_cabinet', 1.85, 0.34, Math.PI],
-    ['ceramic_vase_01', 1.05, 0.34, 0, 0.68],
-    ['wicker_basket_01', 2.6, 0.34, 0.2, 0.68],
-    ['hanging_picture_frame_02', 1.85, 3.96, Math.PI],
-  ]
-  for (const [model, x, z, rotation, sill] of layout) {
-    p = insert(p, `model:${model}`, [x, z], [x, z])
-    Object.assign(p.pieces.at(-1)!, sill === undefined ? { rotation } : { rotation, sill })
-  }
+  // Sala y comedor de 6 × 4 m con piezas modernas propias (línea 2026).
+  let p: Project = { ...sample(), name: 'Sala moderna' }
+  p = place(p, [
+    ['model:rugRectangle', 1.65, 2.0, -Math.PI / 2],
+    ['fx:fx_tvUnit_wood-walnut_acanalado', 0.285, 2.0, -Math.PI / 2],
+    ['fx:fx_tv_65_0', 0.1, 2.0, -Math.PI / 2, { sill: 1.0 }],
+    ['fx:fx_sofaCurve_boucle-crema_1', 2.95, 2.0, Math.PI / 2],
+    ['fx:fx_coffeeTable_travertine_0', 1.65, 2.0, 0],
+    ['fx:fx_armchair_terciopelo-salvia_0', 1.95, 3.3, 0.35],
+    ['fx:fx_shelving_1_wood-walnut_negro', 0.75, 3.735, 0],
+    ['fx:fx_floorLamp_1_laton', 3.25, 3.55, 0],
+    ['fx:fx_diningTable_travertine_0', 4.85, 2.0, -Math.PI / 2],
+    ['fx:fx_diningChair_boucle-arena_0_wood-walnut', 5.6, 1.5, Math.PI / 2],
+    ['fx:fx_diningChair_boucle-arena_0_wood-walnut', 5.6, 2.5, Math.PI / 2],
+    ['fx:fx_diningChair_boucle-arena_0_wood-walnut', 4.1, 1.5, -Math.PI / 2],
+    ['fx:fx_diningChair_boucle-arena_0_wood-walnut', 4.1, 2.5, -Math.PI / 2],
+    ['fx:fx_diningChair_boucle-arena_0_wood-walnut', 4.85, 3.3, 0],
+    ['fx:fx_diningChair_boucle-arena_0_wood-walnut', 4.85, 0.7, Math.PI],
+    ['fx:fx_pendant_0_laton', 4.85, 1.6, 0],
+    ['fx:fx_pendant_0_laton', 4.85, 2.4, 0],
+    ['fx:fx_sideboard_wood-walnut_acanalado', 4.85, 0.305, Math.PI, { width: 1.6 }],
+    ['model:potted_plant_02', 5.55, 3.55, 0],
+  ])
   for (const item of p.pieces)
-    if (item.model === 'rugRectangle')
-      item.finishes = { all: sampleFinish('floor-carpet-beige', '#e8e4da', 0.94, 0, 0.76) }
+    if (item.model === 'rugRectangle') item.finishes = { all: sampleFinish('floor-carpet-beige', '#ece6da', 0.94, 0, 0.76) }
   const r = rooms(p)[0]
   p.names[r.id] = 'Sala y comedor'
-  p.floors[r.id] = sampleFinish('floor-light-oak', '#ffffff', 0.67, 0, 2)
-  p.pieces[2].finishes = { all: sampleFinish('paint', '#efece6') }
+  p.floors[r.id] = sampleFinish('floor-light-oak', '#ffffff', 0.6, 0, 2)
+  return p
+}
+// Dormitorio principal de 4 × 3,6 m: cama tapizada, veladores, closet corredizo y TV.
+export function bedroomReal() {
+  const pieces = rectangle([0, 0], [4, 3.6])
+  pieces.push(aperture(pieces[0], 'door', [3.5, 0]), aperture(pieces[1], 'window', [4, 1.9]))
+  let p: Project = { ...blank('Dormitorio moderno'), pieces }
+  p = place(p, [
+    ['fx:fx_bed_boucle-arena_1', 2.0, 2.45, 0],
+    ['fx:fx_nightstand_wood-walnut_acanalado', 0.8, 3.325, 0],
+    ['fx:fx_nightstand_wood-walnut_acanalado', 3.2, 3.325, 0],
+    ['fx:fx_tableLamp_0_laton', 0.8, 3.3, 0],
+    ['fx:fx_tableLamp_0_laton', 3.2, 3.3, 0],
+    ['fx:fx_closetSliding_wood-walnut_acanalado_gola_0', 0.4, 1.35, -Math.PI / 2],
+    ['fx:fx_tvUnit_greige_acanalado', 2.0, 0.285, Math.PI, { width: 1.6 }],
+    ['fx:fx_tv_55_0', 2.0, 0.1, Math.PI, { sill: 1.05 }],
+    ['fx:fx_armchair_boucle-crema_0', 3.35, 2.0, Math.PI / 2],
+    ['model:potted_plant_04', 2.6, 0.3, 0, { sill: 0.59 }],
+  ])
+  const r = rooms(p)[0]
+  p.names[r.id] = 'Dormitorio'
+  p.floors[r.id] = sampleFinish('floor-light-oak', '#ffffff', 0.6, 0, 2)
+  return p
+}
+
+type Spot = [tool: Tool, x: number, z: number, rotation: number, extra?: Omit<Partial<Piece>, 'furniture'> & { furniture?: Partial<FixtureSpec> }]
+function place(p: Project, spots: Spot[]) {
+  for (const [tool, x, z, rotation, extra] of spots) {
+    const n = p.pieces.length
+    p = insert(p, tool, [x, z], [x, z])
+    if (p.pieces.length === n) throw Error('Pieza desconocida: ' + tool)
+    const a = p.pieces.at(-1)!
+    Object.assign(a, { rotation }, extra, extra?.furniture ? { furniture: { ...a.furniture, ...extra.furniture } } : {})
+  }
+  return p
+}
+// Cocina de 6 × 4 m con muebles paramétricos: nogal abajo, blanco arriba, isla en cascada.
+export function kitchenReal() {
+  let p: Project = { ...sample(), name: 'Cocina realista' }
+  const back = 3.925,
+    low = back - 0.3,
+    up = back - 0.175
+  const lo = (t: string): Tool => `fx:fx_${t}_wood-walnut_liso_gola`
+  p = place(p, [
+    ['fx:fx_fridgeTower_wood-walnut_liso_gola', 0.425, back - 0.31, 0],
+    ['fx:fx_ovenTower_wood-walnut_liso_gola', 1.075, low, 0],
+    [lo('drawerBase'), 1.675, low, 0],
+    [lo('baseCabinet'), 2.2625, low, 0, { width: 0.575 }],
+    [lo('sinkBase'), 3, low, 0],
+    [lo('cooktopBase'), 3.75, low, 0],
+    [lo('baseCabinet'), 4.45, low, 0],
+    [lo('drawerBase'), 5.15, low, 0],
+    [lo('baseCabinet'), 5.6875, low, 0, { width: 0.475 }],
+    ['fx:fx_wallCabinet_blanco-mate_liso_gola', 1.775, up, 0],
+    ['fx:fx_wallCabinet_wood-walnut_vidrio_negro', 4.45, up, 0],
+    ['fx:fx_wallCabinet_wood-walnut_vidrio_negro', 5.25, up, 0],
+    ['fx:fx_island_wood-walnut_liso_gola', 3.2, 1.6, 0, { furniture: { variant: 1 } }],
+    ['fx:fx_barStool_boucle-arena_0_laton', 2.65, 2.33, 0],
+    ['fx:fx_barStool_boucle-arena_0_laton', 3.2, 2.33, 0],
+    ['fx:fx_barStool_boucle-arena_0_laton', 3.75, 2.33, 0],
+    ['model:wooden_cutting_board', 1.65, low, 0.15, { sill: 0.9 }],
+    ['model:ceramic_vase_01', 5.2, low - 0.05, 0.4, { sill: 0.9 }],
+    ['model:wooden_bowl_02', 3.0, 1.55, 0, { sill: 0.92 }],
+    ['model:wine_bottles_01', 4.85, up + 0.02, 0, { sill: 1.47 }],
+    ['model:potted_plant_04', 5.7, low, 0, { sill: 0.9 }],
+    ['fx:fx_pendant_0_laton', 2.75, 1.6, 0],
+    ['fx:fx_pendant_0_laton', 3.65, 1.6, 0],
+  ])
+  const r = rooms(p)[0]
+  p.names[r.id] = 'Cocina'
+  p.floors[r.id] = sampleFinish('floor-light-oak', '#ffffff', 0.6, 0, 2)
+  return p
+}
+// Baño principal de 4 × 2,8 m: tina, ducha, vanitorio doble con espejo e inodoro.
+export function bathReal() {
+  const pieces = rectangle([0, 0], [4, 2.8])
+  pieces.push(aperture(pieces[0], 'door', [3, 0]), aperture(pieces[2], 'window', [0.95, 2.8]))
+  let p: Project = { ...blank('Baño realista'), pieces }
+  p = place(p, [
+    ['fx:fx_bathtub_0_cromo', 0.95, 2.325, 0],
+    ['fx:fx_shower_0_negro', 3.325, 2.275, 0],
+    ['fx:fx_vanity_wood-ash_listones_0', 1.15, 0.325, Math.PI, { width: 1.2 }],
+    ['fx:fx_mirror_1_negro', 1.15, 0.095, Math.PI, { width: 1.0 }],
+    ['fx:fx_toilet_1_negro', 3.595, 1.3, Math.PI / 2],
+    ['model:potted_plant_04', 0.2, 1.6, 0],
+    ['model:wicker_basket_01', 2.4, 0.25, 0],
+  ])
+  const r = rooms(p)[0]
+  p.names[r.id] = 'Baño'
+  p.floors[r.id] = sampleFinish('floor-marble-white', '#ffffff', 0.3, 0, 1)
   return p
 }
