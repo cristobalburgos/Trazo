@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'r
 import { type EditorProps, snapPoint, bounds } from './actions'
 import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle } from './model'
 import { add, sub, dist } from './vendor/geometry'
+import { asset } from '../asset'
 
 function Shrub({ n }: { n: number }) {
   return (
@@ -45,7 +46,7 @@ function Symbol({
   const cut = !!o.host
   const picture = o.model
     ? Object.hasOwn(catalog, o.model)
-      ? '/thumbs/' + o.model + '-plan.webp'
+      ? asset('/thumbs/' + o.model + '-plan.webp')
       : files[o.model]?.thumb
     : undefined
   const coating = o.finishes?.all || o.finishes?.top || o.finishes?.part0 || o.finishes?.part1
@@ -426,7 +427,7 @@ export function Drawing({
           <pattern key={s} id={s} width="1.2" height="1.2" patternUnits="userSpaceOnUse">
             <rect width="1.21" height="1.21" fill={['#d2d6d9', '#88ae58', '#fffdf7'][i]} />
             <image
-              href="/materiales/piedra-color.webp"
+              href={asset('/materiales/piedra-color.webp')}
               transform="scale(.0047)"
               width="256"
               height="256"
