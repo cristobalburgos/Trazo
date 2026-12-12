@@ -693,6 +693,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         {
           ...p.patio,
           editableWalls: true,
+          editableFixtures: !!p.patio.fixtureVersion,
           geometry: {
             ...p.patio.geometry,
             backWallHeight:
