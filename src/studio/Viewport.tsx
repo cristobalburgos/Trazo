@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createWorld } from '../scene'
 import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
 import { type Item } from '../model'
-import { type Piece, type Project, type Tool, type V, rooms, move, ends } from './model'
+import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop } from './model'
 import { bounds, type EditorProps, snapPoint } from './actions'
 
 type Props = EditorProps & {
@@ -186,7 +186,7 @@ export function architecture(p: Project) {
           g.add(m)
         }
       }
-    } else box(g, 0, a.kind === 'floor' ? 0.009 - h / 2 : (a.sill ?? 0) + h / 2, 0, w, h, d, c)
+    } else box(g, 0, a.kind === 'floor' ? floorTop(p, a) - h / 2 : (a.sill ?? 0) + h / 2, 0, w, h, d, c)
   }
   return root
 }

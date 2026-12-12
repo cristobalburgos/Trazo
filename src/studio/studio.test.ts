@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest'
 import { Raycaster, Vector3 } from 'three'
-import { blank, sample, patioProject, change, decode, rooms, normalized } from './model'
+import { blank, sample, patioProject, change, decode, rooms, normalized, floorTop } from './model'
 import { insert } from './actions'
 import { architecture } from './Viewport'
 import { createHistoryManager } from './vendor/historyManager'
@@ -118,4 +118,16 @@ it('inserta una ventana en el muro bajo y conserva los cambios al importar', () 
   const p = insert(patioProject(), 'window', [4, 5.79], [4, 5.79])
   expect(p.pieces.at(-1)?.host).toBe('patio-fondo')
   expect(decode(JSON.parse(JSON.stringify(p)))).toEqual(p)
+})
+it('los pisos superpuestos respetan la elevación y el último queda encima sin coincidir', () => {
+  let p = insert(blank(), 'floor', [0, 0], [3, 3])
+  p = insert(p, 'floor', [1, 1], [4, 4])
+  p = insert(p, 'floor', [10, 10], [12, 12])
+  const [a, b, far] = p.pieces
+  expect(floorTop(p, b)).toBeGreaterThan(floorTop(p, a))
+  expect(floorTop(p, far)).toBeCloseTo(floorTop(p, a))
+  const q = change(p, { ...a, sill: 0.45 })
+  expect(floorTop(q, q.pieces[0])).toBeCloseTo(0.459)
+  expect(floorTop(q, q.pieces[1])).toBeCloseTo(0.009)
+  expect(() => change(p, { ...a, sill: -1 })).toThrow(/elevación/)
 })
