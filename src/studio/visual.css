@@ -106,3 +106,30 @@
     max-width: min(29vw, 132px);
   }
 }
+.commands textarea {
+  min-height: 220px;
+  resize: vertical;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.commands .command-error {
+  color: #b42318;
+}
+.commands ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.commands summary {
+  font-size: 12px;
+  cursor: pointer;
+}
+.commands .danger {
+  color: #b42318;
+  align-items: flex-start;
+}

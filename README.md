@@ -22,7 +22,7 @@ Las dos imágenes se generaron con **Renderizar** en Trazo. Pulsa una imagen par
 | Fase 3 | Vegetación, zonas de terreno, cálculos y precios por proveedor | [02ea9e3](https://github.com/cristobalburgos/Trazo/commit/02ea9e3a03e5b91067ded12d5f6568f216e71ce4) |
 | Fase 4 | Iluminación, recorrido, cámaras y exportación de imágenes HD y Full HD | [cb9d2f8](https://github.com/cristobalburgos/Trazo/commit/cb9d2f85073f0c2002133dbf8e4bc6a0459b5c44) |
 
-La fase 5 está pendiente. Incluye automatización, IA e intercambio avanzado de planos. El editor actual trabaja con una planta y renderizado WebGL 2.
+La fase 5 está en curso. Su primer tramo añade comandos tipados con vista previa. Faltan el adaptador MCP, la IA, varias plantas e intercambio avanzado de planos. El editor actual trabaja con una planta y renderizado WebGL 2.
 
 ## Uso local
 
@@ -71,6 +71,18 @@ Pulsa Renderizar. Elige Día o Noche y ajusta el sol, las luces y la exposición
 
 Elige PNG o JPG, HD o Full HD y pulsa Generar imagen. Descarga la imagen desde la vista previa. Usa HD si el dispositivo tiene poca memoria. Exportar en la barra principal sigue generando una copia editable del proyecto en JSON.
 
+## Comandos
+
+Pulsa Comandos en la barra lateral. Escribe un lote JSON o pulsa Ejemplo y luego Previsualizar. El plano y la vista 3D muestran el resultado resaltado sin guardarlo. Aplicar lo incorpora como un solo paso que se puede deshacer. Si el lote elimina piezas, marca la casilla de confirmación antes de aplicar. Las medidas van en metros, los puntos como `[x, z]` y los giros en grados. Los comandos disponibles y sus campos están en [commands.ts](src/studio/commands.ts).
+
+```json
+{ "commands": [
+  { "op": "addRoom", "from": [0, 0], "to": [4, 3.5], "name": "Dormitorio", "ref": "dorm" },
+  { "op": "addOpening", "kind": "door", "wall": "dorm-s", "offset": 0.8 },
+  { "op": "addModel", "model": "bedDouble", "at": [2, 2.4] }
+] }
+```
+
 ## Validación
 
 Desde la raíz del proyecto, después de instalar las dependencias, ejecuta lo siguiente.
@@ -90,6 +102,7 @@ node docs/verify-walls.mjs
 node docs/verify-outside.mjs
 node docs/verify-patio-light.mjs
 node docs/verify-visual.mjs
+node docs/verify-commands.mjs
 ```
 
 ## Publicación en GitHub Pages

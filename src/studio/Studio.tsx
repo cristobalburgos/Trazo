@@ -1,4 +1,7 @@
 import { Visual, WalkPad } from './Visual'
+import { Commands } from './Commands'
+import type { Plan } from './commands'
+import { SquareTerminal } from 'lucide-react'
 import { Aperture } from 'lucide-react'
 import type { Bridge } from './views'
 import { Outside, Estimate } from './Outside'
@@ -115,6 +118,10 @@ export function Studio() {
     [left, leftShow] = useState(innerWidth > 980),
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
+  const [draft, setDraft] = useState<Plan | null>(null)
+  useEffect(() => {
+    if (panel !== 11 || !left) setDraft(null)
+  }, [panel, left])
   function finishZone() {
     if (!tool.startsWith('zona:')) return
     try {
@@ -221,6 +228,7 @@ export function Studio() {
     }
   }
   function update(next: Project) {
+    setDraft(null)
     const value = { ...next, updated: Date.now() }
     setP(value)
     setRecent((old) => [value, ...old.filter((r) => r.id !== next.id)])
@@ -290,6 +298,10 @@ export function Studio() {
       warn('Distancia · ' + fmt(length(a, b), 3) + ' m')
       return
     }
+    if (draft) {
+      warn('Aplica o descarta la vista previa de comandos.')
+      return
+    }
     try {
       const next = insert(p, t, a, b, h, d)
       commit(next)
@@ -302,6 +314,10 @@ export function Studio() {
     }
   }
   function edit(o: Piece) {
+    if (draft) {
+      warn('Aplica o descarta la vista previa de comandos.')
+      return
+    }
     try {
       const prev = p.pieces.find((a) => a.id === o.id)
       if (prev?.locked || selectedItems.some((a) => a.locked)) {
@@ -316,6 +332,7 @@ export function Studio() {
     }
   }
   function erase(confirm = false) {
+    if (draft) return
     if (!item || selectedItems.some((a) => a.locked)) return
     if (!confirm && selected.length > 1) {
       modal(6)
@@ -408,7 +425,16 @@ export function Studio() {
     window.addEventListener('resize', responsive)
     return () => window.removeEventListener('resize', responsive)
   }, [])
-  const shared = { selected, p, id, edit, step: snap ? step : 0, select: pick, reset, warn }
+  const shared = {
+    selected: draft ? [...draft.added, ...draft.changed].map((a) => a.id) : selected,
+    p: draft?.project ?? p,
+    id: draft ? '' : id,
+    edit,
+    step: snap ? step : 0,
+    select: draft ? () => warn('Aplica o descarta la vista previa de comandos.') : pick,
+    reset,
+    warn,
+  }
   const mini2 = mode === '3D',
     mini3 = mode === '2D'
   const btn = (name: string, icon: ReactNode, click: () => void, on = false, disabled = false) => (
@@ -433,7 +459,7 @@ export function Studio() {
         <small>{title}</small>
       </>,
       () => {
-        if (n > 2 && n !== 6 && n !== 9) modal(n)
+        if (n > 2 && n !== 6 && n !== 9 && n !== 11) modal(n)
         else {
           leftShow(!left || n !== panel)
           if (innerWidth < 980) rightShow(false)
@@ -551,12 +577,24 @@ export function Studio() {
             </>
           )}
           {rail(8, 'Costos', <Calculator />)}
+          {rail(11, 'Comandos', <SquareTerminal />)}
           <div style={{ flex: 1 }} />
           {rail(3, 'Ayuda', <CircleHelp />)}
         </nav>
         {left && (
           <aside className="library side">
-            {panel === 10 ? (
+            {panel === 11 ? (
+              <Commands
+                p={p}
+                draft={draft}
+                preview={setDraft}
+                apply={(next) => {
+                  commit(next.project)
+                  warn('Comandos aplicados. Ctrl+Z para deshacer.')
+                }}
+                close={() => leftShow(false)}
+              />
+            ) : panel === 10 ? (
               <Visual
                 api={bridge}
                 camera={camera}
