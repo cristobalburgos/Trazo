@@ -5,6 +5,59 @@ import { type EditorProps, snapPoint, bounds } from './actions'
 import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle } from './model'
 import { add, sub, dist } from './vendor/geometry'
 import { asset } from '../asset'
+import { boards, ceilingOf, ceilingSpots, pergolaCells } from './ceilings'
+
+// Techo en planta: contorno discontinuo (está por encima del plano de corte), dirección de las
+// tablillas o retícula y luces empotradas. Solo el contorno captura clics para no tapar el piso.
+function CeilingPlan({ o, fill }: { o: Piece; fill: string }) {
+  const { width: w, depth: d } = o,
+    spec = ceilingOf(o)
+  const lines: string[] = []
+  if (spec.style === 'reticula') {
+    const { nx, nz } = pergolaCells(w, d, spec.module)
+    for (let i = 1; i < nx; i++) lines.push('M' + (-w / 2 + (i * w) / nx) + ' ' + -d / 2 + 'v' + d)
+    for (let j = 1; j < nz; j++) lines.push('M' + -w / 2 + ' ' + (-d / 2 + (j * d) / nz) + 'h' + w)
+  } else if (spec.style === 'tablillas') {
+    const span = spec.cross ? w : d
+    const { n, step } = boards(span, spec.board, spec.gap)
+    const every = Math.max(1, Math.ceil(n / 60))
+    for (let i = every; i < n; i += every) {
+      const off = -span / 2 + i * step
+      lines.push(spec.cross ? 'M' + off + ' ' + -d / 2 + 'v' + d : 'M' + -w / 2 + ' ' + off + 'h' + w)
+    }
+  }
+  const spots = ceilingSpots(o)
+  return (
+    <g>
+      <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={fill} opacity=".16" pointerEvents="none" />
+      {!!lines.length && <path d={lines.join('')} stroke={fill} strokeWidth=".012" opacity=".55" pointerEvents="none" />}
+      {spots.map(([x, z], i) => (
+        <circle key={i} cx={x} cy={-z} r=".07" fill={spec.lit ? '#ffd27a' : '#fff'} stroke="#5b4a33" strokeWidth=".012" pointerEvents="none" />
+      ))}
+      <rect
+        x={-w / 2}
+        y={-d / 2}
+        width={w}
+        height={d}
+        fill="none"
+        stroke="transparent"
+        strokeWidth=".18"
+        pointerEvents="stroke"
+      />
+      <rect
+        x={-w / 2}
+        y={-d / 2}
+        width={w}
+        height={d}
+        fill="none"
+        stroke="#5b3a22"
+        strokeWidth=".03"
+        strokeDasharray=".16 .1"
+        pointerEvents="none"
+      />
+    </g>
+  )
+}
 
 function Shrub({ n }: { n: number }) {
   return (
@@ -107,6 +160,8 @@ function Symbol({
           />
           {coating && <rect x={x} y={y} width={w} height={d} fill={fill} opacity=".57" />}
         </>
+      ) : k === 'ceiling' ? (
+        <CeilingPlan o={o} fill={fill} />
       ) : k === 'pot' || o.flora ? (
         <g transform={'scale(' + w + ')'} filter="url(#shade)">
           <Shrub n={n} />
@@ -259,7 +314,7 @@ export function Drawing({
       select(key, e.shiftKey || e.ctrlKey || e.metaKey)
       if (item?.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
       drag.current = { handle, pt: raw, item, screen: [e.clientX, e.clientY], pan: key ? undefined : pan }
-    } else if (['room', 'wall', 'floor', 'measure', 'beam'].includes(tool)) {
+    } else if (['room', 'wall', 'floor', 'measure', 'beam', 'ceiling', 'slats', 'panel'].includes(tool)) {
       if (!start) {
         begin(pt)
         hover(pt)
@@ -365,6 +420,8 @@ export function Drawing({
       ? -1
       : a.kind === 'floor'
         ? Math.min(0.9, (a.sill ?? 0) / 250)
+        : a.kind === 'ceiling'
+          ? 4
         : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed'
           ? 1
           : a.host
@@ -393,7 +450,7 @@ export function Drawing({
         const t = e.dataTransfer.getData('trazo') as Tool
         if (t && !mini) {
           const a = snapPoint(p, coords(e), step)
-          put(t, a, add(a, t === 'wall' || t === 'beam' ? [2, 0] : [3, 2]))
+          put(t, a, add(a, ['wall', 'beam', 'slats', 'panel'].includes(t) ? [2, 0] : [3, 2]))
         }
       }}
     >
@@ -637,7 +694,7 @@ export function Drawing({
         )}
         {start && cursor && (
           <g pointerEvents="none">
-            {tool === 'floor' || tool === 'room' ? (
+            {tool === 'floor' || tool === 'room' || tool === 'ceiling' ? (
               <rect
                 x={Math.min(start[0], cursor[0])}
                 y={Math.min(start[1], cursor[1])}
@@ -653,7 +710,7 @@ export function Drawing({
             {label(
               cursor[0],
               cursor[1] + 0.32,
-              (tool === 'room' || tool === 'floor'
+              (tool === 'room' || tool === 'floor' || tool === 'ceiling'
                 ? sub(cursor, start)
                     .map((n) => fmt(Math.abs(n)))
                     .join(' × ')

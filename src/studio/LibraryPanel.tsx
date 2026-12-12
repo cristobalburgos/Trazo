@@ -27,6 +27,14 @@ export const tools: [string, [Tool, string][]][] = [
       ['beam', 'Viga'],
     ],
   ],
+  [
+    'Techos y revestimientos',
+    [
+      ['ceiling', 'Techo o cielo'],
+      ['slats', 'Celosía'],
+      ['panel', 'Panel acanalado'],
+    ],
+  ],
   ['Mobiliario', ['Mobiliario', 'Banco', 'Mesa'].map((k) => [('new:' + k) as Tool, presets[k].name])],
   ['Exteriores', ['Maceta', 'Luz', 'Separador'].map((k) => [('new:' + k) as Tool, presets[k].name])],
 ]
@@ -84,6 +92,23 @@ export function Thumb({ t }: { t: Tool }) {
         </>
       ) : t === 'beam' ? (
         cuboid(18, 39, 59, 10, 9)
+      ) : t === 'ceiling' ? (
+        <>
+          {cuboid(41, 30, 38, 5, 32, '#a85d36', '#7d4226', '#43464b')}
+          <path stroke="#6e3a20" d="M13 36l38 -15M20 39l38 -15M27 43l38 -15M34 46l38 -15" />
+          {cuboid(14, 34, 3, 30, 3, '#3a3d42', '#2c2e33')}
+          {cuboid(73, 34, 3, 30, 3, '#3a3d42', '#2c2e33')}
+          <circle cx="42" cy="38" r="2" fill="#ffe3a3" />
+        </>
+      ) : t === 'slats' || t === 'panel' ? (
+        <>
+          {t === 'panel' && cuboid(22, 60, 48, -44, 2, '#5a3d28', '#4a3020', '#7a5236')}
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <g key={i}>
+              {cuboid(24 + i * 6, 60 - i * 2.4, 3, -44, 3, t === 'panel' ? '#c99560' : '#34373c', t === 'panel' ? '#9c6c40' : '#1f2124', t === 'panel' ? '#e0b583' : '#4a4e55')}
+            </g>
+          ))}
+        </>
       ) : t === 'column' ? (
         cuboid(44, 18, 12, 45, 13)
       ) : t === 'new:Maceta' ? (
@@ -144,7 +169,7 @@ export function LibraryPanel({ p, panel, tool, activate, select, id, close }: Pr
       .replace(/[\u0300-\u036f]/g, '')
   const matches = (s: string) => normalize(s).includes(normalize(query))
   const groups = tools
-    .slice(panel === 1 ? 3 : 0, panel === 1 ? 5 : 3)
+    .slice(panel === 1 ? 4 : 0, panel === 1 ? 6 : 4)
     .map(([name, arr]) => ({ name, arr: arr.filter(([, l]) => matches(l + ' ' + name)) }))
     .filter((g) => g.arr.length)
   return (

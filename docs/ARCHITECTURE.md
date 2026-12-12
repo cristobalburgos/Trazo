@@ -32,3 +32,7 @@ Node 24 y npm. Desde la raíz, ejecutar `npm ci`, `npm run dev`. Para distribuci
 - `commands.ts` es la frontera para automatizar. Recibe JSON (texto, lista o `{ commands }`), valida con Zod y aplica cada comando sobre una copia de Project con las funciones de model.ts. Devuelve un Plan con el proyecto resultante y el resumen de cambios. No escribe en IndexedDB ni en el historial.
 - `Commands.tsx` muestra el Plan como vista previa: Studio pasa `draft.project` a Drawing y Viewport en lugar del documento real y resalta las piezas afectadas. Aplicar llama a commit, así que el lote completo queda como un paso de deshacer. Cualquier otra confirmación descarta la vista previa.
 - Un adaptador MCP o un asistente debe producir lotes para `plan()` y presentar el resumen antes de aplicar. `commandJsonSchema()` genera el esquema para describir las herramientas.
+
+## Techos y celosías
+
+- `ceilings.ts` define los esquemas opcionales `ceiling` y `screen` de Piece, sus valores por defecto y la geometría pura compartida por plano y 3D (tablillas, módulos de pérgola, posición de luces). `ceilingMeshes.ts` arma cada techo con pocas mallas fusionadas: la madera recibe el acabado del elemento y la estructura, las lamas y las luces van marcadas como trim. `meshes.ts` orienta la veta con `userData.grain` al proyectar las UV.

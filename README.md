@@ -103,6 +103,7 @@ node docs/verify-outside.mjs
 node docs/verify-patio-light.mjs
 node docs/verify-visual.mjs
 node docs/verify-commands.mjs
+node docs/verify-ceilings.mjs
 ```
 
 ## Publicación en GitHub Pages

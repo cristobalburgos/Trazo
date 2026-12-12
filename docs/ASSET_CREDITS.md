@@ -78,4 +78,6 @@ All textures from [ambientCG](https://ambientcg.com/) — CC0 1.0 Universal (Pub
 - `floor-slate.webp` — Rock030 (1K Color)
 - `floor-vinyl.webp` — WoodFloor024 (1K Color)
 
+Generated in this repository (CC0, no photographs): `pvc-caoba.webp`, `pvc-roble.webp`, `pvc-nogal.webp` — continuous wood grain for PVC ceilings and fluted panels, made with `python3 -I docs/tools/pvc-wood.py public/surfaces`. Integer-frequency waves keep them seamless on both axes.
+
 Distributed as WebP at the original pixel dimensions, encoded with `cwebp -q 82 -m 6 -metadata none`. Source artwork and licenses are unchanged.

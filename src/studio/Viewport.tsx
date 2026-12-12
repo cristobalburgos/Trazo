@@ -5,6 +5,8 @@ import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
 import { ground } from './land'
 import { library, paint, attach, disposeMesh } from './meshes'
+import { ceilingMesh, screenMesh } from './ceilingMeshes'
+import { ceilingFinish } from './ceilings'
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -28,6 +30,8 @@ type Props = EditorProps & {
 const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].includes(a.kind)
 export function architecture(p: Project) {
   const root = new T.Group()
+  // Luces reales de los cielos; las demás empotradas solo brillan.
+  const budget = { spots: 16 }
   function group(o: Piece) {
     const g = new T.Group()
     g.name = 'piece/' + o.id
@@ -98,6 +102,14 @@ export function architecture(p: Project) {
       continue
     }
     if (a.model) continue
+    if (a.kind === 'ceiling') {
+      ceilingMesh(g, a, p.night, budget)
+      continue
+    }
+    if (a.kind === 'slats') {
+      screenMesh(g, a)
+      continue
+    }
     if (a.kind === 'wall') {
       for (const sign of [-1, 1]) {
         const end = ends(a)[sign === 1 ? 1 : 0]
@@ -377,6 +389,10 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         w,
         objs: [w, ...p.pieces.filter((o) => o.host === w.id)].map((q) => root.getObjectByName('piece/' + q.id)!),
       }))
+    const ceilings = p.pieces
+      .filter((o) => o.kind === 'ceiling')
+      .map((o) => ({ top: (o.sill ?? 0) + o.height, obj: root.getObjectByName('piece/' + o.id) }))
+      .filter((c): c is { top: number; obj: T.Object3D } => !!c.obj)
     cutaways = () => {
       const interior = !p.patio && (read().camera === 'interior' || (read().mini && p.pieces.some((o) => o.model)))
       for (const { w, objs } of walls) {
@@ -385,13 +401,15 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         const between = distance(camera.position.x, -camera.position.z) * distance(bounds2.x, bounds2.z) < 0
         for (const obj of objs) obj.visible = !(interior && between)
       }
+      // En vista Interior los techos que quedan bajo la cámara se ocultan para ver el recinto.
+      for (const c of ceilings) c.obj.visible = !(interior && camera.position.y > c.top)
     }
     const ctx = { cache, active: () => !disposed && root.parent === scene, notify: mark, warn: read().warn }
     for (const item of p.pieces) {
       const obj = root.getObjectByName('piece/' + item.id)
       if (!obj) continue
       if (item.model) void attach(obj as T.Group, item, ctx)
-      else paint(obj, item.finishes, ctx)
+      else paint(obj, item.finishes ?? (item.kind === 'ceiling' ? { all: ceilingFinish() } : undefined), ctx)
     }
     for (const [key, f] of Object.entries(p.floors)) {
       const floor = root.getObjectByName('piece/' + key)
