@@ -9,7 +9,9 @@ import { Trees } from 'lucide-react'
 import { makeZone, zones } from './land'
 import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
-import { selection, transform, duplicateSet, furnished } from './transforms'
+import { selection, transform, duplicateSet, furnished, groupChange } from './transforms'
+import { defaultAsset } from './finishes'
+import type { Gizmo, ObjectTools } from './Viewport'
 import { unpack } from './files'
 import { Publish, PublishedList, usePublished } from './Publish'
 import { fetchPublished, remember } from './publish'
@@ -156,6 +158,8 @@ export function Studio() {
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)
+  const [gizmo, setGizmo] = useState<Gizmo>('translate'),
+    [swapping, setSwapping] = useState(false)
   // Proyecto publicado abierto en solo lectura (slug del enlace ?p=); no se guarda en este navegador.
   const [viewing, setViewing] = useState<string | null>(null)
   const [publicList] = usePublished(dialog === 1)
@@ -358,19 +362,32 @@ export function Studio() {
     if (s && innerWidth <= 980 && panel === 6) leftShow(true)
   }
   function activate(t: Tool) {
+    // Reemplazar modelo: el siguiente modelo elegido en Objetos sustituye al seleccionado.
+    if (swapping && t.startsWith('model:') && item?.model) {
+      setSwapping(false)
+      const model = t.slice(6),
+        m = defaultAsset(p.resources, model)
+      if (!m) return
+      edit({
+        ...item,
+        model,
+        label: m.name,
+        width: m.width,
+        depth: m.depth,
+        height: m.height,
+        finishes: undefined,
+        mirror: undefined,
+      })
+      return
+    }
+    setSwapping(false)
     setPoints([])
     if (camera === 'walk' && t !== 'select') look('orbit')
     // Colocar algo desde la biblioteca es editar: se sale de solo navegar.
     if (t.startsWith('model:') || t.startsWith('new:') || /^(luz|flora):/.test(t)) setBrowse(false)
     setTool(t)
     select('')
-    if (
-      mode === '3D' &&
-      t !== 'select' &&
-      !t.startsWith('model:') &&
-      !t.startsWith('new:') &&
-      !/^(luz|flora):/.test(t)
-    )
+    if (mode === '3D' && t !== 'select' && !t.startsWith('model:') && !t.startsWith('new:') && !/^(luz|flora):/.test(t))
       view('2D')
     if (t.startsWith('model:') && innerWidth > 800) rightShow(true)
     if (innerWidth <= 980) leftShow(false)
@@ -425,7 +442,10 @@ export function Studio() {
       modal(6)
       return
     }
-    commit({ ...p, pieces: p.pieces.filter((a) => !selected.includes(a.id) && a.host !== id) })
+    commit({
+      ...p,
+      pieces: p.pieces.filter((a) => !selected.includes(a.id) && a.host !== id),
+    })
     select('')
     modal(-1)
   }
@@ -458,9 +478,50 @@ export function Studio() {
       warn((e as Error).message)
     }
   }
+  const tools: ObjectTools = {
+    setGizmo,
+    turn() {
+      if (!item) return
+      if (selected.length > 1 && item.kind === 'asset') {
+        if (selectedItems.some((a) => a.locked)) return
+        commit(transform(p, selected, -Math.PI / 2))
+      } else {
+        const r = item.rotation - Math.PI / 2
+        edit({ ...item, rotation: Math.atan2(Math.sin(r), Math.cos(r)) })
+      }
+    },
+    duplicate,
+    mirror() {
+      if (item?.model) edit({ ...item, mirror: !item.mirror || undefined })
+    },
+    replace() {
+      if (!item?.model) return
+      setSwapping(true)
+      show(1)
+      leftShow(true)
+      warn('Elige en Objetos el modelo que reemplazará a ' + item.label + '. Esc cancela.')
+    },
+    hide() {
+      if (!item || selectedItems.some((a) => a.locked)) return
+      commit(groupChange(p, selected, (a) => ({ ...a, hidden: true })))
+      select('')
+    },
+    lock() {
+      if (!item) return
+      const locked = !item.locked
+      commit(
+        groupChange(p, selected, (a) => ({
+          ...a,
+          locked: locked || undefined,
+        })),
+      )
+    },
+    erase: () => erase(),
+  }
   useEffect(() => {
     const listen = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        setSwapping(false)
         if (camera === 'walk' && dialog === -1) look('orbit')
         modal(-1)
         activate('select')
@@ -500,8 +561,9 @@ export function Studio() {
       } else if (key === 'n' && !ctrl && mode !== '2D') {
         setBrowse(!browse)
         warn(browse ? 'Editar piezas en 3D' : 'Solo navegar · las piezas no se mueven')
-      }
-      else if (key === 'm') activate('wall')
+      } else if (key === 'm') activate('wall')
+      else if (key === 'w' && !ctrl && mode !== '2D') setGizmo('translate')
+      else if (key === 'e' && !ctrl && mode !== '2D') setGizmo('rotate')
     }
     window.addEventListener('keydown', listen)
     return () => window.removeEventListener('keydown', listen)
@@ -790,6 +852,8 @@ export function Studio() {
                   grid={grid}
                   zoom={zoom}
                   browse={browse && !mini3}
+                  gizmo={gizmo}
+                  tools={viewing ? undefined : tools}
                   cutaway={cutaway}
                 />
               </Suspense>
@@ -978,7 +1042,7 @@ export function Studio() {
               ? 'Solo navegar · Arrastra para girar · Rueda presionada o clic derecho para desplazar · Rueda para acercar · N para editar'
               : mode === '3D' && tool === 'select'
                 ? 'Arrastra piezas para mover · Arrastra el fondo para girar · Rueda presionada para desplazar · N para solo navegar'
-              : hint}
+                : hint}
         </span>
         <div style={{ flex: 1 }} />
         <select aria-label="Unidades" value={unit} onChange={(e) => units(e.target.value)}>
@@ -1076,7 +1140,11 @@ export function Studio() {
                       {!viewing && p.id === r.id && <Check />}
                     </button>
                     {btn('Duplicar ' + r.name, <Copy />, () =>
-                      open({ ...r, id: uid(), name: r.name.slice(0, 80) + ' · copia' }),
+                      open({
+                        ...r,
+                        id: uid(),
+                        name: r.name.slice(0, 80) + ' · copia',
+                      }),
                     )}
                   </div>
                 ))}
@@ -1105,36 +1173,36 @@ export function Studio() {
                   </select>
                 </label>
                 <p className="note">
-                  El plano muestra cotas en metros. Tus cambios se guardan en este navegador. Exporta una copia
-                  JSON para usarla en otro dispositivo.
+                  El plano muestra cotas en metros. Tus cambios se guardan en este navegador. Exporta una copia JSON
+                  para usarla en otro dispositivo.
                 </p>
               </>
             )}
             {dialog === 3 && (
               <p>
                 En Objetos, elige un modelo y pulsa el suelo en 2D o 3D. Mayús + clic permite seleccionar varios
-                muebles. En Materiales puedes cambiar un acabado o importar una textura. Para GLTF incluye los
-                archivos BIN e imágenes locales en la misma selección.
+                muebles. En Materiales puedes cambiar un acabado o importar una textura. Para GLTF incluye los archivos
+                BIN e imágenes locales en la misma selección.
               </p>
             )}
             {dialog === 3 && (
               <>
                 <p>
-                  Elige una herramienta de Construcción y marca dos puntos en el plano. Para una puerta o ventana,
-                  pulsa sobre un muro. Los recintos cerrados generan su piso automáticamente.
+                  Elige una herramienta de Construcción y marca dos puntos en el plano. Para una puerta o ventana, pulsa
+                  sobre un muro. Los recintos cerrados generan su piso automáticamente.
                 </p>
                 <p>
-                  Selecciona una pieza en 2D o 3D para cambiar sus medidas. Las flechas mueven 1 cm y Mayús +
-                  flecha, 10 cm. Usa V para seleccionar, M para muro y Esc para cancelar.
+                  Selecciona una pieza en 2D o 3D para cambiar sus medidas. Las flechas mueven 1 cm y Mayús + flecha, 10
+                  cm. Usa V para seleccionar, M para muro y Esc para cancelar.
                 </p>
                 <p>
-                  Selecciona los muros del patio en 2D, 3D o en el inspector. Las ventanas altas se editan en 3D o
-                  desde Muros del patio. Verifica las medidas en obra.
+                  Selecciona los muros del patio en 2D, 3D o en el inspector. Las ventanas altas se editan en 3D o desde
+                  Muros del patio. Verifica las medidas en obra.
                 </p>
                 <p className="note">
                   En Exteriores, marca las esquinas del terreno y cierra la zona. Ajusta los puntos y la pendiente.
-                  Costos calcula cantidades. Renderizar abre la iluminación, las cámaras, el recorrido y la
-                  exportación de imágenes.
+                  Costos calcula cantidades. Renderizar abre la iluminación, las cámaras, el recorrido y la exportación
+                  de imágenes.
                 </p>
               </>
             )}
@@ -1150,10 +1218,7 @@ export function Studio() {
             {dialog === 9 && <Publish p={p} viewing={viewing} view={viewShared} warn={warn} />}
             {dialog === 8 && <Estimate p={p} save={commit} legacy={() => modal(5)} />}
             {dialog === 5 && p.patio && (
-              <Budget
-                value={p.patio.budget}
-                onChange={(budget) => commit({ ...p, patio: { ...p.patio!, budget } })}
-              />
+              <Budget value={p.patio.budget} onChange={(budget) => commit({ ...p, patio: { ...p.patio!, budget } })} />
             )}
             {dialog === 6 && (
               <>
@@ -1179,14 +1244,7 @@ export function Studio() {
                   }
                 }}
               >
-                <input
-                  className="nameinput"
-                  name="name"
-                  required
-                  autoFocus
-                  maxLength={100}
-                  defaultValue={p.name}
-                />
+                <input className="nameinput" name="name" required autoFocus maxLength={100} defaultValue={p.name} />
                 <button className="primary">Guardar nombre</button>
               </form>
             )}

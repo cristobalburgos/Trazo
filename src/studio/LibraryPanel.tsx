@@ -25,6 +25,7 @@ export const tools: [string, [Tool, string][]][] = [
     [
       ['column', 'Columna'],
       ['beam', 'Viga'],
+      ['stair', 'Escalera'],
     ],
   ],
   [
@@ -92,6 +93,12 @@ export function Thumb({ t }: { t: Tool }) {
         </>
       ) : t === 'beam' ? (
         cuboid(18, 39, 59, 10, 9)
+      ) : t === 'stair' ? (
+        <>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <g key={i}>{cuboid(18 + i * 8, 66 - i * 3.2, 22, -(6 + i * 6), 8, '#e3ddd2', '#b3aa9b', '#f6f2ea')}</g>
+          ))}
+        </>
       ) : t === 'ceiling' ? (
         <>
           {cuboid(41, 30, 38, 5, 32, '#a85d36', '#7d4226', '#43464b')}
@@ -105,7 +112,16 @@ export function Thumb({ t }: { t: Tool }) {
           {t === 'panel' && cuboid(22, 60, 48, -44, 2, '#5a3d28', '#4a3020', '#7a5236')}
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <g key={i}>
-              {cuboid(24 + i * 6, 60 - i * 2.4, 3, -44, 3, t === 'panel' ? '#c99560' : '#34373c', t === 'panel' ? '#9c6c40' : '#1f2124', t === 'panel' ? '#e0b583' : '#4a4e55')}
+              {cuboid(
+                24 + i * 6,
+                60 - i * 2.4,
+                3,
+                -44,
+                3,
+                t === 'panel' ? '#c99560' : '#34373c',
+                t === 'panel' ? '#9c6c40' : '#1f2124',
+                t === 'panel' ? '#e0b583' : '#4a4e55',
+              )}
             </g>
           ))}
         </>
