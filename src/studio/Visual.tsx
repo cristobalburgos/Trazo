@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { uid, type Project } from './model'
 import { Field } from './Inspector'
-import { natural, type Bridge, type Sky, type Shot } from './views'
+import { natural, skies, type Bridge, type Sky, type Shot } from './views'
 import './visual.css'
 
 type Api = { current: Bridge | null }
@@ -268,6 +268,29 @@ export function Visual({
           <label className="row">
             Entorno HDR
             <input type="checkbox" checked={sky.hdr} onChange={(e) => set({ hdr: e.target.checked })} />
+          </label>
+          <label className="row">
+            Cielo
+            <select
+              value={sky.hdri ?? 'foto'}
+              disabled={!sky.hdr}
+              onChange={(e) => set({ hdri: e.target.value as Sky['hdri'] })}
+            >
+              {Object.entries(skies).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="row">
+            Cielo de fondo
+            <input
+              type="checkbox"
+              checked={sky.backdrop ?? true}
+              disabled={!sky.hdr || p.night || sky.hdri === 'estudio'}
+              onChange={(e) => set({ backdrop: e.target.checked })}
+            />
           </label>
           <label className="row">
             Sombras solares
