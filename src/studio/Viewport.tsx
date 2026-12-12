@@ -4,6 +4,7 @@ import { capture } from './capture'
 import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
 import { ground } from './land'
+const terrain = ground
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
 import { ceilingFinish } from './ceilings'
@@ -216,6 +217,22 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   const controls = new OrbitControls(camera, canvas)
   controls.maxPolarAngle = Math.PI * 0.495
   controls.minDistance = 0.3
+  // La rueda acerca hacia el cursor: acercarse al techo sube el centro de giro y deja mirar hacia arriba.
+  controls.zoomToCursor = true
+  // Órbita libre hacia abajo para mirar techos y cielos, sin que la cámara atraviese el suelo.
+  let free = false
+  function floorGuard() {
+    if (free) return
+    const c = camera.position,
+      t = controls.target,
+      d = c.distanceTo(t)
+    if (!d) return
+    const floor = Math.max(0, terrain(read().p, [c.x, -c.z])) + 0.15
+    controls.maxPolarAngle = Math.min(
+      Math.PI * 0.97,
+      Math.max(Math.PI * 0.495, Math.acos(T.MathUtils.clamp((floor - t.y) / d, -1, 1))),
+    )
+  }
   let frame = 0,
     disposed = false,
     photos: PhotoMaterials | null = null,
@@ -294,6 +311,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   }
   read().bridge.current = bridge
   controls.addEventListener('change', render)
+  controls.addEventListener('start', floorGuard)
+  controls.addEventListener('change', floorGuard)
   const resize = () => {
     const w = host.clientWidth,
       h = host.clientHeight
@@ -316,7 +335,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     camera.fov = 48
     const s = p.shots?.find((a) => a.id === key)
     controls.enabled = !walking()
-    controls.maxPolarAngle = s || walking() ? Math.PI * 0.999 : Math.PI * 0.495
+    free = !!s || walking()
+    controls.maxPolarAngle = free ? Math.PI * 0.999 : Math.PI * 0.495
     tour.enable(false)
     if (!mini && s) {
       camera.position.set(s.x, s.y, -s.z)
