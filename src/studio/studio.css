@@ -1062,3 +1062,51 @@
     display: none;
   }
 }
+/* Gizmo 3D: lectura del giro o la altura junto al cursor y cotas a los muros */
+.gizmo-readout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #1d2533ee;
+  color: white;
+  font-size: 14px;
+  box-shadow: 0 4px 14px #1a22332e;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.gizmo-readout b {
+  font-weight: 650;
+}
+.gizmo-readout small {
+  font-size: 11px;
+  color: #b9c5d8;
+}
+.gizmo-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gizmo-marks span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #2f6fedee;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gizmo-readout[hidden],
+.gizmo-marks span[hidden] {
+  display: none;
+}
