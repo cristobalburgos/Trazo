@@ -1,5 +1,5 @@
 import { walker } from './walk'
-import { natural, type Bridge } from './views'
+import { natural, type Bridge, type Sky as Heaven } from './views'
 import { capture } from './capture'
 import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
@@ -8,6 +8,8 @@ import { library, paint, attach, disposeMesh } from './meshes'
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { Sky } from 'three/addons/objects/Sky.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createWorld } from '../scene'
 import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
 import { type Item } from '../model'
@@ -207,6 +209,45 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     cleanup: () => void = () => {},
     outline: T.BoxHelper | undefined
   let cutaways = () => {}
+  // Entornos generados en local: cielo físico (según el sol) y estudio neutro.
+  const pmrem = new T.PMREMGenerator(renderer)
+  let generated: { key: string; texture: T.Texture } | undefined
+  const sunward = (sky: Heaven, patio: boolean) => {
+    const az = (sky.azimuth * Math.PI) / 180,
+      alt = (sky.altitude * Math.PI) / 180
+    return new T.Vector3(
+      Math.cos(alt) * Math.sin(az),
+      Math.sin(alt),
+      Math.cos(alt) * Math.cos(az) * (patio ? 1 : -1),
+    )
+  }
+  function environment(sky: Heaven, patio: boolean): T.Texture | null {
+    const kind = sky.hdri ?? 'foto'
+    if (kind === 'foto') return photos?.sky ?? null
+    const key = kind === 'estudio' ? kind : `${kind}/${sky.azimuth}/${sky.altitude}/${patio}`
+    if (generated?.key === key) return generated.texture
+    generated?.texture.dispose()
+    let texture: T.Texture
+    if (kind === 'estudio') {
+      const room = new RoomEnvironment()
+      texture = pmrem.fromScene(room, 0.04).texture
+      room.dispose()
+    } else {
+      const dome = new Sky(),
+        u = dome.material.uniforms
+      u.turbidity.value = 3
+      u.rayleigh.value = 1.2
+      u.cloudCoverage.value = 0
+      u.sunPosition.value.copy(sunward(sky, patio))
+      const holder = new T.Scene()
+      holder.add(dome)
+      texture = pmrem.fromScene(holder).texture
+      dome.geometry.dispose()
+      dome.material.dispose()
+    }
+    generated = { key, texture }
+    return texture
+  }
   const render = () => {
     if (!frame && !disposed)
       frame = requestAnimationFrame(() => {
@@ -413,6 +454,20 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
           }
         })
     }
+    // Cielo elegido en Renderizar; el patio conserva su propio HDRI si se elige el fotográfico.
+    const kind = sky.hdri ?? 'foto',
+      env = read().mini && p.patio ? null : environment(sky, !!p.patio)
+    if (!p.patio || kind !== 'foto') {
+      // El cielo físico sale muy brillante del shader; se compensa para igualarlo al HDRI.
+      const look = { foto: [1.35, 1, 0.04], fisico: [0.3, 0.16, 0], estudio: [1, 1, 0] }[kind]
+      scene.environment = env
+      scene.environmentIntensity *= look[1]
+      scene.backgroundIntensity = look[0]
+      scene.backgroundBlurriness = look[2]
+      if (!p.night && env && kind !== 'estudio' && (sky.backdrop ?? true)) scene.background = env
+    }
+    if (!p.night && (kind === 'estudio' || sky.backdrop === false) && scene.background instanceof T.Texture)
+      scene.background = new T.Color(p.patio ? '#d1dbe0' : '#e7ecf1')
     renderer.toneMappingExposure = sky.exposure
     renderer.toneMapping =
       sky.tone === 'Neutral'
@@ -425,17 +480,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     scene.traverse((o) => {
       if (o instanceof T.HemisphereLight) o.intensity *= sky.ambient
       if (o instanceof T.DirectionalLight) {
-        const az = (sky.azimuth * Math.PI) / 180,
-          alt = (sky.altitude * Math.PI) / 180
-        o.position
-          .copy(o.target.position)
-          .add(
-            new T.Vector3(
-              15 * Math.cos(alt) * Math.sin(az),
-              15 * Math.sin(alt),
-              15 * Math.cos(alt) * Math.cos(az) * (p.patio ? 1 : -1),
-            ),
-          )
+        o.position.copy(o.target.position).add(sunward(sky, !!p.patio).multiplyScalar(15))
         o.color.copy(warm(sky.kelvin))
         o.intensity *= sky.sun
         o.castShadow = sky.shadows
@@ -586,6 +631,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       outline?.geometry.dispose()
       outline?.material.dispose()
       photos?.dispose()
+      generated?.texture.dispose()
+      pmrem.dispose()
       cache.dispose()
       renderer.dispose()
       canvas.remove()

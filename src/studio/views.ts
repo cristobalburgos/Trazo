@@ -27,10 +27,18 @@ export const skySchema = z.object({
   hdr: z.boolean(),
   shadows: z.boolean(),
   tone: z.enum(['Filmic', 'AgX', 'Neutral']),
+  // Opcionales para que los proyectos guardados antes sigan siendo válidos.
+  hdri: z.enum(['foto', 'fisico', 'estudio']).optional(),
+  backdrop: z.boolean().optional(),
   eye: z.number().min(0.6).max(2.4),
   fov: z.number().min(30).max(95),
 })
 export type Sky = z.infer<typeof skySchema>
+export const skies: Record<NonNullable<Sky['hdri']>, string> = {
+  foto: 'Cielo fotográfico',
+  fisico: 'Cielo físico (sigue al sol)',
+  estudio: 'Estudio neutro',
+}
 export const natural: Sky = {
   exposure: 1,
   ambient: 1,
@@ -42,6 +50,8 @@ export const natural: Sky = {
   hdr: true,
   shadows: true,
   tone: 'Filmic',
+  hdri: 'foto',
+  backdrop: true,
   eye: 1.6,
   fov: 68,
 }

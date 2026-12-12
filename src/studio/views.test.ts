@@ -29,3 +29,9 @@ it('orienta apliques según la cara del muro y permite configurar los solares or
   lamp.light = { ...a.light!, on: false }
   expect(decode(patio).pieces.find((v) => v.id === lamp.id)?.light?.on).toBe(false)
 })
+it('acepta el cielo elegido y los proyectos guardados sin selector de cielo', () => {
+  const { hdri: _h, backdrop: _b, ...old } = natural
+  expect(decode({ ...sample(), sky: old }).sky).toEqual(old)
+  expect(decode({ ...sample(), sky: { ...natural, hdri: 'fisico', backdrop: false } }).sky?.hdri).toBe('fisico')
+  expect(() => decode({ ...sample(), sky: { ...natural, hdri: 'luna' } })).toThrow()
+})
