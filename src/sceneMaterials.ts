@@ -1,5 +1,6 @@
 import { EquirectangularReflectionMapping, RepeatWrapping, SRGBColorSpace, Texture, TextureLoader } from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+import { asset } from './asset'
 
 export type ScannedSurface = { map: Texture; normalMap: Texture; roughnessMap: Texture }
 export type PhotoMaterials = {
@@ -17,7 +18,7 @@ export async function loadPhotoMaterials(): Promise<PhotoMaterials> {
   const loader = new TextureLoader()
   async function surface(name: string): Promise<ScannedSurface | null> {
     const maps = await Promise.allSettled(['color', 'normal', 'rough'].map(async channel => {
-      const texture = await loader.loadAsync(`/materiales/${name}-${channel}.webp`)
+      const texture = await loader.loadAsync(asset(`/materiales/${name}-${channel}.webp`))
       texture.wrapS = texture.wrapT = RepeatWrapping
       texture.anisotropy = 4
       if (channel === 'color') texture.colorSpace = SRGBColorSpace
@@ -30,12 +31,12 @@ export async function loadPhotoMaterials(): Promise<PhotoMaterials> {
   }
   const [gravel, plaster, sky, curtain] = await Promise.all([
     surface('piedra'), surface('estuco'),
-    new HDRLoader().loadAsync('/materiales/cielo.hdr').then(texture => {
+    new HDRLoader().loadAsync(asset('/materiales/cielo.hdr')).then(texture => {
       texture.mapping = EquirectangularReflectionMapping
       textures.add(texture)
       return texture
     }).catch(() => null),
-    loader.loadAsync('/materiales/cortina.webp').then(texture => {
+    loader.loadAsync(asset('/materiales/cortina.webp')).then(texture => {
       texture.colorSpace = SRGBColorSpace
       textures.add(texture)
       return texture

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import collection from './collection.json'
+import { asset } from '../asset'
 export const catalog: Record<string, typeof collection.loungeDesignSofa> = collection
 export const fileId = z.string().regex(/^[a-f0-9]{64}$/)
 export const media = z.object({
@@ -47,7 +48,7 @@ const surface = (
   scale = 1,
 ) => ({ name, category, path, default: sampleFinish(key, path ? '#ffffff' : color, rough, metal, scale), color })
 const photo = (key: string, name: string, category: string, color: string, rough = 0.7, scale = 1) =>
-  surface(key, name, category, color, '/surfaces/' + key + '.webp', rough, 0, scale)
+  surface(key, name, category, color, asset('/surfaces/' + key + '.webp'), rough, 0, scale)
 export const surfaces = [
   surface('paint', 'Blanco lino', 'Pintura', '#f7f6ee'),
   surface('sage', 'Salvia', 'Pintura', '#8b9d8c'),
@@ -62,9 +63,9 @@ export const surfaces = [
   photo('brick', 'Ladrillo', 'Cerámica', '#bb6748'),
   photo('stone', 'Piedra natural', 'Piedra', '#868479'),
   photo('floor-slate', 'Pizarra', 'Piedra', '#747776'),
-  surface('plaster', 'Cuarzo', 'Pintura', '#eeeeec', '/materiales/estuco-color.webp'),
-  surface('crushed', 'Piedra chispa', 'Triturada', '#767a81', '/materiales/piedra-color.webp', 0.9, 0, 0.54),
-  surface('gravel', 'Grava', 'Grava', '#aaa496', '/materiales/piedra-color.webp', 0.97, 0, 0.83),
+  surface('plaster', 'Cuarzo', 'Pintura', '#eeeeec', asset('/materiales/estuco-color.webp')),
+  surface('crushed', 'Piedra chispa', 'Triturada', '#767a81', asset('/materiales/piedra-color.webp'), 0.9, 0, 0.54),
+  surface('gravel', 'Grava', 'Grava', '#aaa496', asset('/materiales/piedra-color.webp'), 0.97, 0, 0.83),
   surface('metal', 'Acero', 'Metal', '#a2acbb', null, 0.32, 0.82),
   surface('plastic', 'Plástico', 'Plástico', '#ddd8ca', null, 0.38),
   surface('glass', 'Vidrio', 'Vidrio', '#abd8e4', null, 0.1),

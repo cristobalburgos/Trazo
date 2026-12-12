@@ -7,6 +7,7 @@ import { type Piece, type Project, type Tool, type V, rooms, fmt, angle, patio }
 import { bounds } from './actions'
 import { tools } from './LibraryPanel'
 import { geometryFields } from '../model'
+import { asset } from '../asset'
 export function Field({
   label,
   n,
@@ -362,9 +363,9 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
           )}
           <h4>Materiales del patio</h4>
           {[
-            ['Piedra chispa', 'Gris azulado', 'url(/materiales/piedra-color.webp)'],
+            ['Piedra chispa', 'Gris azulado', 'url(' + asset('/materiales/piedra-color.webp') + ')'],
             ['Césped sintético', fmt(turf) + ' m²', '#77974a'],
-            ['Cuarzo y látex', 'Blanco puro', 'url(/materiales/estuco-color.webp)'],
+            ['Cuarzo y látex', 'Blanco puro', 'url(' + asset('/materiales/estuco-color.webp') + ')'],
             ['Búho Nocturno', 'EZ4382', '#44494f'],
           ].map(([name, n, c]) => (
             <div className="row sw" key={name}>
