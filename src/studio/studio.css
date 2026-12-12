@@ -984,3 +984,23 @@
     display: none;
   }
 }
+/* Solo navegar en 3D */
+.toolrow button.browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.viewport.browse canvas {
+  cursor: grab;
+}
+.viewport.browse canvas:active {
+  cursor: grabbing;
+}
+@media (max-width: 800px) {
+  .toolrow button.browse span {
+    display: none;
+  }
+}
