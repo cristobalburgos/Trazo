@@ -170,3 +170,7 @@ laundryTubGranite, laundrySinkCabinet, dryer, ceilingFanWood y ceilingFanIndustr
 - `wooden_bowl_02.glb` — Cuenco de madera — https://polyhaven.com/a/wooden_bowl_02 · CC0
 - `jug_01.glb` — Jarra floral de porcelana — https://polyhaven.com/a/jug_01 · CC0
 - `outdoor_table_chair_set_01.glb` — Juego de mesa y silla plegable — https://polyhaven.com/a/outdoor_table_chair_set_01 · CC0
+
+## Bibliotecas
+
+- pdfjs-dist (Mozilla, https://github.com/mozilla/pdf.js), Apache License 2.0: lee la primera página de los PDF que se importan como plano de referencia. Se empaqueta en local con el sitio.

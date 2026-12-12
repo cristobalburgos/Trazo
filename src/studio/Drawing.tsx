@@ -1,12 +1,39 @@
 import { localRing, ring, reshape } from './land'
 import { catalog, base, materialHint, type Media } from './finishes'
-import { useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
 import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle } from './model'
 import { add, sub, dist } from './vendor/geometry'
 import { asset } from '../asset'
 import { boards, ceilingOf, ceilingSpots, pergolaCells } from './ceilings'
 import { stairLayout } from './stairs'
+import { bytesOf } from './files'
+import { underlayHeight, type Underlay } from './underlay'
+
+// Imagen local (IndexedDB) como URL temporal para el plano de referencia.
+function useResource(key?: string) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (!key) {
+      setUrl(undefined)
+      return
+    }
+    let gone = false,
+      made = ''
+    bytesOf(key)
+      .then((b) => {
+        if (gone) return
+        made = URL.createObjectURL(new Blob([b], { type: 'image/webp' }))
+        setUrl(made)
+      })
+      .catch(() => setUrl(undefined))
+    return () => {
+      gone = true
+      if (made) URL.revokeObjectURL(made)
+    }
+  }, [key])
+  return url
+}
 
 // Escalera en planta: peldaños, mesetas y flecha en el sentido de subida.
 function StairPlan({ o, fill }: { o: Piece; fill: string }) {
@@ -286,6 +313,7 @@ export function Drawing({
   points,
   setPoints,
   finishZone,
+  setUnderlay,
   mini = false,
 }: EditorProps & {
   tool: Tool
@@ -297,6 +325,7 @@ export function Drawing({
   points: V[]
   setPoints: (pts: V[]) => void
   finishZone: () => void
+  setUnderlay?: (u: Underlay) => void
   mini?: boolean
 }) {
   const ref = useRef<SVGSVGElement>(null)
@@ -304,14 +333,22 @@ export function Drawing({
     [pan, setPan] = useState<V>([0, 0])
   const [start, begin] = useState<V>(),
     [cursor, hover] = useState<V>(),
-    [ghost, preview] = useState<Piece>()
-  const drag = useRef<{ handle?: string; pt: V; item?: Piece; pan?: V; screen: V } | undefined>(undefined)
+    [ghost, preview] = useState<Piece>(),
+    [nudge, setNudge] = useState<V>()
+  const drag = useRef<{ handle?: string; pt: V; item?: Piece; pan?: V; screen: V; underlay?: boolean } | undefined>(
+    undefined,
+  )
+  const under = p.underlay,
+    underUrl = useResource(under?.key)
+  // Calibrar marca puntos exactos sobre la imagen, sin imán a la cuadrícula.
+  const snap = (q: V) => (tool === 'calibrate' ? q : snapPoint(p, q, step, true))
   const framing = useMemo(() => bounds(p), [p.id, reset])
   const detected = useMemo(() => rooms(p), [p])
   useLayoutEffect(() => {
     begin(undefined)
     hover(undefined)
     preview(undefined)
+    setNudge(undefined)
     drag.current = undefined
   }, [tool, p, reset])
   useLayoutEffect(() => {
@@ -338,7 +375,7 @@ export function Drawing({
   function down(e: PointerEvent<SVGSVGElement>) {
     if (mini) return
     const raw = coords(e),
-      pt = snapPoint(p, raw, step, true)
+      pt = snap(raw)
     const key =
       (e.target as Element).closest('[data-grip-id]')?.getAttribute('data-grip-id') ||
       (e.target as Element).closest('[data-pick]')?.getAttribute('data-pick') ||
@@ -355,12 +392,18 @@ export function Drawing({
       drag.current = { pt: raw, pan, screen: [e.clientX, e.clientY] }
       return
     }
+    if (tool === 'underlay') {
+      if (under && !under.locked) drag.current = { pt: raw, screen: [e.clientX, e.clientY], underlay: true }
+      return
+    }
     if (tool === 'select') {
       const handle = (e.target as Element).closest('[data-handle]')?.getAttribute('data-handle') || undefined
       select(key, e.shiftKey || e.ctrlKey || e.metaKey)
       if (item?.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
       drag.current = { handle, pt: raw, item, screen: [e.clientX, e.clientY], pan: key ? undefined : pan }
-    } else if (['room', 'wall', 'floor', 'measure', 'beam', 'ceiling', 'slats', 'panel', 'stair'].includes(tool)) {
+    } else if (
+      ['room', 'wall', 'floor', 'measure', 'beam', 'ceiling', 'slats', 'panel', 'stair', 'calibrate'].includes(tool)
+    ) {
       if (!start) {
         begin(pt)
         hover(pt)
@@ -381,6 +424,10 @@ export function Drawing({
     }
     if (r?.pan) {
       setPan(add(r.pan, [(e.clientX - r.screen[0]) / scale, (e.clientY - r.screen[1]) / scale]))
+      return
+    }
+    if (r?.underlay) {
+      setNudge(sub(pt, r.pt))
       return
     }
     if (r?.item && dist([e.clientX, e.clientY], r.screen) > 3) {
@@ -410,12 +457,15 @@ export function Drawing({
         return
       }
       preview(move(p, o, snapPoint(p, add([o.x, o.z], sub(pt, r.pt)), step)))
-    } else if (start) hover(snapPoint(p, pt, step, true))
+    } else if (start) hover(snap(pt))
   }
   function up(e: PointerEvent<SVGSVGElement>) {
-    if (ghost) edit(ghost)
+    if (drag.current?.underlay && nudge && under) {
+      setUnderlay?.({ ...under, x: under.x + nudge[0], z: under.z + nudge[1] })
+      setNudge(undefined)
+    } else if (ghost) edit(ghost)
     else if (start && drag.current && !drag.current.pan && dist([e.clientX, e.clientY], drag.current.screen) > 5) {
-      put(tool, start, snapPoint(p, coords(e), step, true))
+      put(tool, start, snap(coords(e)))
       begin(undefined)
     }
     drag.current = undefined
@@ -480,7 +530,9 @@ export function Drawing({
       aria-label="Plano editable"
       ref={ref}
       viewBox={[left, top, w || 1, d || 1].join(' ')}
-      style={{ cursor: tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : 'crosshair' }}
+      style={{
+        cursor: tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'underlay' ? 'move' : 'crosshair',
+      }}
       onPointerDown={down}
       onMouseDown={(e) => {
         // La rueda presionada desplaza el plano; sin esto Windows activa su desplazamiento automático.
@@ -546,6 +598,43 @@ export function Drawing({
       </defs>
       {grid && <rect x={left} y={top} width={w} height={d} fill="url(#mesh)" />}
       <g transform="scale(1,-1)">
+        {under && !under.hidden && underUrl && (
+          <g
+            className="underlay"
+            pointerEvents="none"
+            transform={
+              'translate(' +
+              (under.x + (nudge?.[0] ?? 0)) +
+              ' ' +
+              (under.z + (nudge?.[1] ?? 0)) +
+              ') rotate(' +
+              under.rotation +
+              ') scale(1,-1)'
+            }
+          >
+            <image
+              href={underUrl}
+              x={-under.width / 2}
+              y={-underlayHeight(under) / 2}
+              width={under.width}
+              height={underlayHeight(under)}
+              preserveAspectRatio="none"
+              opacity={under.opacity}
+            />
+            {tool === 'underlay' && (
+              <rect
+                x={-under.width / 2}
+                y={-underlayHeight(under) / 2}
+                width={under.width}
+                height={underlayHeight(under)}
+                fill="none"
+                stroke="#2468fc"
+                strokeWidth={1.5 / scale}
+                strokeDasharray={6 / scale + ' ' + 4 / scale}
+              />
+            )}
+          </g>
+        )}
         {g && (
           <>
             <path

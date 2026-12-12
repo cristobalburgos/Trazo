@@ -7,6 +7,7 @@ import { media, finish, fileId, defaultAsset, base, type Media, type Finish } fr
 import { z } from 'zod'
 import { ceilingSpec, screenSpec } from './ceilings'
 import { stairSpec } from './stairs'
+import { underlaySchema, type Underlay } from './underlay'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
 import { readSettings } from '../legacy'
 import { parseBudgetState, type BudgetState } from '../budget-data'
@@ -122,6 +123,7 @@ export type Project = {
   shots?: Shot[]
   prices?: z.infer<typeof prices>
   patio?: Patio
+  underlay?: Underlay
   updated: number
 }
 export type Tool =
@@ -141,6 +143,8 @@ export type Tool =
   | 'stair'
   | 'slats'
   | 'panel'
+  | 'calibrate'
+  | 'underlay'
   | `model:${string}`
   | `new:${string}`
 export const angle = (p: Piece) => (-p.rotation * 180) / Math.PI
@@ -294,6 +298,8 @@ export function normalized(p: Project): Project {
   }
   if (Object.values(p.resources).reduce((n, r) => n + r.bytes, 0) > 32 * 1024 * 1024)
     throw Error('Máximo 32 MB de recursos por proyecto.')
+  if (p.underlay && p.resources[p.underlay.key]?.type !== 'image')
+    throw Error('Falta la imagen del plano de referencia.')
   Object.values(p.floors).forEach(validateFinish)
   Object.values(p.palette).forEach(validateFinish)
   const pieces = p.pieces.map((a) => {
@@ -474,6 +480,7 @@ const schema = z.object({
   sky: skySchema.optional(),
   shots: z.array(shotSchema).max(32).optional(),
   prices: prices.optional(),
+  underlay: underlaySchema.optional(),
   patio: z
     .object({
       wallVersion: z.literal(1).optional(),

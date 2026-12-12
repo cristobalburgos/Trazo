@@ -118,3 +118,14 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 
 - Cinco modelos propios generados con primitivas de Three.js (docs/tools/models.js, `node docs/tools/models.mjs`, licencia MIT del repositorio): lavadero de granito con restregadero, lavadero con mueble, secadora, ventilador de techo con luz y ventilador industrial. Categorías nuevas Lavandería y Ventilación; el catálogo pasa de 43 a 48 modelos.
 - El catálogo admite `elevation`: los ventiladores se colocan colgados de un techo de 2,70 m. Prueba docs/verify-laundry-fans.mjs.
+
+## Calcar un plano 2D
+
+12 de diciembre de 2026. Tercer punto de la comparación con Coohom.
+
+- En Construcción, «Calcar un plano» importa una imagen (JPG, PNG o WebP hasta 25 MB) o un PDF (primera página, hasta 40 MB) como fondo del plano 2D. Se guarda como recurso local del proyecto (WebP de hasta 3072 px) y viaja en el JSON exportado.
+- Al importar se activa Calibrar escala: se marcan los dos extremos de una medida conocida (sin imán a la cuadrícula) y se escribe la medida real; el plano se escala sin mover el primer punto.
+- Mover plano (arrastrar), Giro en grados, Ancho en metros, Opacidad, Ocultar, Bloquear y Quitar. Bloqueado no se mueve y se dibuja encima con normalidad.
+- Formato: Project sigue en v3 con el campo opcional `underlay` (src/studio/underlay.ts). No sale en 3D, en las imágenes de Renderizar ni en la lista de texturas, y nunca se publica: Publicar quita el plano y su imagen.
+- Los PDF se leen con pdfjs-dist (Apache-2.0, empaquetado en local y cargado solo al importar un PDF).
+- Validación: 69 pruebas (underlay.test.ts nuevo), compilación correcta, docs/verify-underlay.mjs más verify-studio, verify-interiors, verify-walls, verify-gizmo, verify-publish, verify-patterns, verify-catalog, verify-ceilings, verify-stairs, verify-visual, verify-browse, verify-middle-pan, verify-commands y verify-outside en Chromium, sin errores de consola.

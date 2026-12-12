@@ -2,6 +2,7 @@
 // Sin backend: el navegador escribe con la API de GitHub usando un token personal guardado solo en este navegador.
 import { asset } from '../asset'
 import { pack, unpack } from './files'
+import { withoutUnderlay } from './underlay'
 import { type Project, decode } from './model'
 
 export type Entry = {
@@ -197,7 +198,8 @@ async function commit(token: string, message: string, edit: (index: Entry[]) => 
 
 export async function publish(p: Project, slug: string, a: Account): Promise<Entry> {
   if (!validSlug(slug)) throw Error('Usa solo letras, números y guiones en el nombre del enlace.')
-  const text = JSON.stringify(await pack(p))
+  // El plano de referencia (puede ser un plano privado) nunca se publica.
+  const text = JSON.stringify(await pack(withoutUnderlay(p)))
   if (text.length > limit) throw Error('El proyecto supera 50 MB y no se puede publicar.')
   const entry: Entry = {
     slug,

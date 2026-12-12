@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Copy, ExternalLink, Eye, Globe, LogOut, Trash2 } from 'lucide-react'
 import type { Project } from './model'
+import { withoutUnderlay } from './underlay'
 import {
   type Account,
   type Entry,
@@ -108,7 +109,7 @@ export function Publish({
   const [busy, setBusy] = useState('')
   const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const images = Object.values(p.resources).some((r) => r.type === 'image')
+  const images = Object.values(withoutUnderlay(p).resources).some((r) => r.type === 'image')
   const existing = list?.find((e) => e.slug === slug)
   async function run(label: string, job: () => Promise<void>) {
     setBusy(label)
