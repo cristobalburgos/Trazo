@@ -508,7 +508,7 @@ export function Studio() {
         ? 'Arrastra para desplazar'
         : tool === 'measure'
           ? 'Marca dos puntos para medir'
-          : tool === 'wall' || tool === 'room' || tool === 'beam' || tool === 'floor'
+          : ['wall', 'room', 'beam', 'floor', 'ceiling', 'slats', 'panel'].includes(tool)
             ? 'Marca dos puntos o arrastra · Esc para salir'
             : tool === 'door' || tool === 'window' || tool === 'opening'
               ? 'Selecciona un muro dibujado'

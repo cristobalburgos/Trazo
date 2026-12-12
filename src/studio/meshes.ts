@@ -156,12 +156,26 @@ function uv(mesh: T.Mesh) {
   mesh.updateWorldMatrix(true, false)
   const v = new T.Vector3(),
     n = new T.Vector3()
+  // Veta opcional (dirección local): la textura corre a lo largo de las tablillas o listones.
+  const grain = mesh.userData.grain instanceof T.Vector3 ? mesh.userData.grain.clone().transformDirection(mesh.matrixWorld) : null
   const values: number[] = []
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld)
     n.fromBufferAttribute(normal, i).transformDirection(mesh.matrixWorld)
-    if (Math.abs(n.y) > 0.72) values.push(v.x, -v.z)
-    else values.push(Math.abs(n.x) > 0.72 ? v.z : v.x, v.y)
+    const flat = Math.abs(n.y) > 0.72,
+      side = Math.abs(n.x) > 0.72
+    const a = flat ? v.x : side ? v.z : v.x,
+      b = flat ? -v.z : v.y
+    if (grain) {
+      const gu = flat ? grain.x : side ? grain.z : grain.x,
+        gv = flat ? -grain.z : grain.y,
+        len = Math.hypot(gu, gv)
+      if (len > 0.5) {
+        values.push((a * gu + b * gv) / len, (b * gu - a * gv) / len)
+        continue
+      }
+    }
+    values.push(a, b)
   }
   geo.setAttribute('uv', new T.Float32BufferAttribute(values, 2))
 }

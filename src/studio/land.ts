@@ -1,3 +1,4 @@
+import { ceilingOf } from './ceilings'
 import { z } from 'zod'
 import { piece, rooms, type Project, type Piece, type V } from './model'
 import { base } from './finishes'
@@ -168,6 +169,12 @@ export function quantities(p: Project) {
     } else if (a.kind === 'floor') {
       groundArea += a.width * a.depth
       add(a.finishes?.all ? finish(a.finishes.all.key) : a.label, 'm²', a.width * a.depth)
+    } else if (a.kind === 'ceiling') {
+      add(a.finishes?.all ? 'Cielo ' + finish(a.finishes.all.key) : 'Cielo ' + a.label, 'm²', a.width * a.depth)
+      const n = ceilingOf(a).lights
+      if (n) add('Luz empotrada', 'ud', n)
+    } else if (a.kind === 'slats') {
+      add(a.label + (a.finishes?.all ? ' ' + finish(a.finishes.all.key) : ''), 'm²', a.width * a.height)
     } else if (a.kind === 'bed') {
       add(a.label, 'm³', a.width * a.depth * a.height)
       if (a.border && a.border !== 'Sin borde') add(a.border, 'm', 2 * (a.width + a.depth))

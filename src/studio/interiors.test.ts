@@ -26,7 +26,7 @@ it('el catálogo coloca 43 modelos a escala en metros con origen y licencia', ()
     expect([a.width, a.depth, a.height]).toEqual([m.width, m.depth, m.height])
     expect(a.model).toEqual(k)
   }
-  expect(surfaces.length).toBe(25)
+  expect(surfaces.length).toBe(28)
 })
 it('el modelo no se tapa con una caja auxiliar y las superficies se guardan', () => {
   const p = furnished()

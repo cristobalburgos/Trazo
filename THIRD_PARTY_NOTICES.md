@@ -107,7 +107,8 @@ SOFTWARE.
 - Se conservan las fotografías del usuario y sus simulaciones para este proyecto. No forman parte de la licencia del software ni son un catálogo libre.
 - Mapas locales de piedra, enlucido e iluminación HDR de Poly Haven, CC0. Se mantienen los originales optimizados de la versión anterior.
 - El catálogo incorpora 43 GLB de Kenney (Furniture Kit 2.0 y Nature Kit 2.1) con licencia [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Son copias de la selección distribuida en [OpenPlan3D](https://github.com/laanlabs/openPlan3D/tree/05e792bdbb378dd32e9fbe024636d8cea7a7d13d/static/models). Identificadores, referencias de dimensiones y procedencia en src/studio/collection.json. Créditos originales en docs/ASSET_CREDITS.md. Las miniaturas son proyecciones propias de estos modelos.
-- Los 11 WebP de public/surfaces provienen de [ambientCG](https://ambientcg.com), CC0, vía [OpenPlan3D](https://github.com/laanlabs/openPlan3D/tree/05e792bdbb378dd32e9fbe024636d8cea7a7d13d/static/textures). Son texturas base de la selección de créditos citada, sin garantía de dimensiones reales de productos comerciales.
+- Los WebP `pvc-caoba`, `pvc-roble` y `pvc-nogal` de public/surfaces son vetas de madera generadas por código en este repositorio (docs/tools/pvc-wood.py), sin fotografías ni recursos de terceros. Se publican como CC0.
+- Los 11 WebP restantes de public/surfaces provienen de [ambientCG](https://ambientcg.com), CC0, vía [OpenPlan3D](https://github.com/laanlabs/openPlan3D/tree/05e792bdbb378dd32e9fbe024636d8cea7a7d13d/static/textures). Son texturas base de la selección de créditos citada, sin garantía de dimensiones reales de productos comerciales.
 - Pascal licencia por separado los medios de Next (CC BY 4.0) y sus fuentes PDF. No inferir derechos de activos externos a partir del MIT del código. No hay medios comerciales de Coohom.
 
 ## Bibliotecas de producción

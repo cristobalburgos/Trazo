@@ -4,6 +4,7 @@ import { validateLand } from './land'
 import { editablePatio } from './patioWalls'
 import { media, finish, fileId, defaultAsset, base, type Media, type Finish } from './finishes'
 import { z } from 'zod'
+import { ceilingSpec, screenSpec } from './ceilings'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
 import { readSettings } from '../legacy'
 import { parseBudgetState, type BudgetState } from '../budget-data'
@@ -50,6 +51,8 @@ const shape = z.object({
     'plant',
     'fixture',
     'zone',
+    'ceiling',
+    'slats',
   ]),
   label: z.string().max(100),
   x: num,
@@ -86,6 +89,8 @@ const shape = z.object({
   group: id.optional(),
   finishes: z.record(z.string().regex(/^(all|front|back|top|part[0-9]+)$/), finish).optional(),
   asset: z.unknown().transform(readAsset).optional(),
+  ceiling: ceilingSpec.optional(),
+  screen: screenSpec.optional(),
 })
 export type Piece = z.infer<typeof shape>
 type Patio = {
@@ -126,6 +131,9 @@ export type Tool =
   | 'opening'
   | 'column'
   | 'beam'
+  | 'ceiling'
+  | 'slats'
+  | 'panel'
   | `model:${string}`
   | `new:${string}`
 export const angle = (p: Piece) => (-p.rotation * 180) / Math.PI
@@ -304,6 +312,7 @@ export function normalized(p: Project): Project {
     if (a.kind === 'asset' && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
       throw Error('La elevación debe estar entre 0 y 200 m.')
     if (a.kind !== 'asset' && (a.group || a.locked || a.hidden)) throw Error('Selección incompatible.')
+    if ((a.ceiling && a.kind !== 'ceiling') || (a.screen && a.kind !== 'slats')) throw Error('Acabado incompatible.')
     Object.values(a.finishes || {}).forEach(validateFinish)
     if (
       a.kind === 'bed' &&
@@ -312,7 +321,7 @@ export function normalized(p: Project): Project {
       throw Error('La franja requiere de 15 cm a 10 m de largo, de 8 cm a 10 m de fondo y hasta 1 m de espesor.')
     if (a.kind === 'asset' && Math.max(a.width, a.height, a.depth) > 12)
       throw Error('El máximo para este objeto es de 12 m.')
-    if ((a.kind === 'beam' || a.kind === 'floor') && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
+    if (['beam', 'floor', 'ceiling', 'slats'].includes(a.kind) && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
       throw Error('La elevación debe estar entre 0 y 200 m.')
     if (!['door', 'window', 'opening'].includes(a.kind)) {
       if (a.host) throw Error('Asociación inválida.')
