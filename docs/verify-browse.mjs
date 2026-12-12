@@ -50,7 +50,7 @@ try {
   await p.mouse.click(x, y)
   await p.waitForSelector('.manip')
   const placed = (await exported()).pieces.at(-1)
-  assert.equal(placed.model, 'plantSmall2')
+  assert.equal(placed.model, 'potted_plant_04')
   await p.keyboard.press('Escape')
   await p.waitForSelector('.manip', { state: 'detached' })
   await p.waitForTimeout(350)

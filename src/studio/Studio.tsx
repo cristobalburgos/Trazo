@@ -9,7 +9,7 @@ import { Trees } from 'lucide-react'
 import { makeZone, zones } from './land'
 import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
-import { selection, transform, duplicateSet, furnished, groupChange } from './transforms'
+import { selection, transform, duplicateSet, furnished, furnishedReal, groupChange } from './transforms'
 import { defaultAsset } from './finishes'
 import type { ObjectTools } from './Viewport'
 import { unpack } from './files'
@@ -619,6 +619,7 @@ export function Studio() {
     ['En blanco', 'Dibuja desde cero', blank],
     ['Estudio', '6 × 4 m · Con puerta y ventana', sample],
     ['Sala y comedor', '6 × 4 m · 12 objetos editables', furnished],
+    ['Sala realista', '6 × 4 m · Muebles con materiales reales', furnishedReal],
     ['Patio residencial', '7,90 × 5,71 m · Proyecto original', patioProject],
   ] as const
   const hint = tool.startsWith('zona:')

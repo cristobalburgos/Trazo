@@ -88,7 +88,8 @@ try {
   await p.waitForSelector('.drawing')
   await p.waitForTimeout(300)
   await click('Abrir proyecto')
-  assert.equal(await p.locator('.modal .file').count(), 3)
+  // Solo los recientes de este navegador; la lista de publicados en el sitio carga aparte.
+  assert.equal(await p.locator('.modal .file:not([title^="Ver "])').count(), 3)
   await p.locator('.file').filter({ hasText: 'Patio residencial' }).click()
   await p.setViewportSize({ width: 390, height: 844 })
   await p.waitForTimeout(300)

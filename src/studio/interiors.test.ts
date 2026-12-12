@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import { insert } from './actions'
 import { sample, blank, decode, normalized, rooms } from './model'
-import { catalog, sampleFinish, surfaces } from './finishes'
+import { catalog, sampleFinish, slotLabel, surfaces } from './finishes'
 import { furnished, groupChange, transform, selection, lineUp, duplicateSet, collision } from './transforms'
 import { checkModel } from './files'
 import { architecture } from './Viewport'
@@ -17,15 +17,23 @@ it('migra v2 sin modificar el original y admite ida y vuelta v3', () => {
   expect(p.pieces).toEqual(v2.pieces)
   expect(decode(JSON.parse(JSON.stringify(p)))).toEqual(p)
 })
-it('el catálogo coloca 48 modelos a escala en metros con origen y licencia', () => {
-  expect(Object.keys(catalog)).toHaveLength(48)
+// Solo las rutas: los archivos no se cargan.
+const publicFiles = new Set(
+  Object.keys(import.meta.glob(['/public/models/*.glb', '/public/thumbs/*.webp'])).map((f) => f.replace('/public/', '')),
+)
+const existsSync = (f: string) => publicFiles.has(f.replace('public/', ''))
+it('el catálogo coloca 123 modelos a escala en metros con origen y licencia', () => {
+  expect(Object.keys(catalog)).toHaveLength(123)
   for (const [k, m] of Object.entries(catalog)) {
-    // 43 de Kenney (CC0) y 5 propios de Trazo (MIT, docs/tools/models.js).
+    // 43 de Kenney (CC0), 5 propios de Trazo (MIT, docs/tools/models.js) y 75 realistas.
     if (m.source.startsWith('Trazo')) expect(m.license).toBe('MIT')
     else {
-      expect(m.source).toContain('Kenney')
-      expect(m.license).toBe('CC0')
+      expect(m.source).toMatch(m.realistic ? /Poly Haven|Khronos/ : /Kenney/)
+      expect(['CC0', 'CC-BY 4.0']).toContain(m.license)
     }
+    expect(existsSync(`public/models/${k}.glb`)).toBe(true)
+    expect(existsSync(`public/thumbs/${k}.webp`)).toBe(true)
+    expect(existsSync(`public/thumbs/${k}-plan.webp`)).toBe(true)
     const a = insert(blank(), ('model:' + k) as `model:${string}`, [1, 2], [0, 0]).pieces[0]
     expect([a.width, a.depth, a.height]).toEqual([m.width, m.depth, m.height])
     expect(a.model).toEqual(k)
@@ -34,6 +42,22 @@ it('el catálogo coloca 48 modelos a escala en metros con origen y licencia', ()
   // Los ventiladores salen colgados del techo de 2,70 m.
   const fan = insert(blank(), 'model:ceilingFanWood', [0, 0], [0, 0]).pieces[0]
   expect((fan.sill ?? 0) + fan.height).toBeCloseTo(2.7)
+})
+it('los modelos realistas traen estilo, color y altura de montaje', () => {
+  const real = Object.entries(catalog).filter(([, m]) => m.realistic)
+  expect(real).toHaveLength(75)
+  for (const [k, m] of real) {
+    expect(m.styles.length, k).toBeGreaterThan(0)
+    expect(m.colors.length, k).toBeGreaterThan(0)
+    expect(m.sub, k).toBeTruthy()
+    const a = insert(blank(), ('model:' + k) as `model:${string}`, [1, 2], [0, 0]).pieces[0]
+    if (m.mount === 'ceiling') expect((a.sill ?? 0) + a.height).toBeCloseTo(2.7, 1)
+    else if (m.mount === 'wall') expect(a.sill).toBeGreaterThan(0.5)
+    else expect(a.sill).toBe(0)
+  }
+  expect(slotLabel('sofa_03', 'sofa_03_fringe')).toBe('Flecos')
+  expect(slotLabel('potted_plant_01', 'potted_plant_01_leaves')).toBe('Hojas')
+  expect(slotLabel('sofa_01', 'Sofa_01')).toBe('Cuerpo')
 })
 it('el modelo no se tapa con una caja auxiliar y las superficies se guardan', () => {
   const p = furnished()

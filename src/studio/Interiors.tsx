@@ -19,7 +19,17 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
-import { catalog, defaultAsset, surfaces, base, materialKinds, sampleFinish, type Finish, type Media } from './finishes'
+import {
+  catalog,
+  defaultAsset,
+  surfaces,
+  base,
+  materialKinds,
+  sampleFinish,
+  slotLabel,
+  type Finish,
+  type Media,
+} from './finishes'
 import { type Piece, type Project, type Tool, fmt, uid } from './model'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
@@ -41,6 +51,35 @@ const normalize = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+export const catalogStyles = [
+  'Todos',
+  'Moderno',
+  'Contemporáneo',
+  'Minimalista',
+  'Escandinavo',
+  'Industrial',
+  'Clásico',
+  'Lujo',
+  'Rústico',
+  'Vintage',
+  'Oriental',
+  'Básico',
+]
+export const catalogColors: Record<string, string> = {
+  Blanco: '#f4f2ee',
+  Beige: '#d8c6a5',
+  Gris: '#9aa0a6',
+  Negro: '#25272b',
+  'Madera clara': '#c89b62',
+  'Madera oscura': '#6b4429',
+  Marrón: '#7a4e2d',
+  Verde: '#5b7f4a',
+  Azul: '#2f5d9a',
+  Morado: '#6d3f8f',
+  Naranja: '#e07a3a',
+  Dorado: '#c9a23f',
+  Multicolor: 'conic-gradient(#e07a3a, #c9a23f, #5b7f4a, #2f5d9a, #6d3f8f, #e07a3a)',
+}
 export function Objects({
   p,
   add,
@@ -58,32 +97,53 @@ export function Objects({
 }) {
   const [q, query] = useState(''),
     [cat, category] = useState('Todos'),
+    [sub, subSet] = useState(''),
+    [style, styleSet] = useState('Todos'),
+    [color, colorSet] = useState(''),
     [busy, busySet] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
   const custom = Object.entries(p.resources)
     .filter(([, m]) => m.type === 'model')
-    .map(([key, m]) => ({ ...m, key, tags: '', path: m.thumb, category: 'Mis modelos' }))
-  const items = [
-    ...custom,
-    ...Object.entries(catalog).map(([key, m]) => ({ ...m, key, path: asset('/thumbs/' + key + '.webp') })),
-  ]
+    .map(([key, m]) => ({
+      ...m,
+      key,
+      tags: '',
+      path: m.thumb,
+      category: 'Mis modelos',
+      sub: '',
+      styles: [] as string[],
+      colors: [] as string[],
+      realistic: false,
+    }))
+  // Primero los modelos realistas; los del kit básico quedan al final.
+  const bundled = Object.entries(catalog)
+    .map(([key, m]) => ({ ...m, key, sub: m.sub || '', path: asset('/thumbs/' + key + '.webp') }))
+    .sort((a, b) => Number(!!b.realistic) - Number(!!a.realistic))
+  const items = [...custom, ...bundled]
   const choices = ['Todos', ...new Set(items.map((m) => m.category)), 'Básicos']
+  const subs = cat === 'Todos' ? [] : [...new Set(items.filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
   const matches = (text: string) => normalize(text).includes(normalize(q))
   const shown = items.filter(
-    (m) => (cat === 'Todos' || cat === m.category) && matches([m.name, m.tags, m.category].join(' ')),
+    (m) =>
+      (cat === 'Todos' || cat === m.category) &&
+      (!sub || m.sub === sub) &&
+      (style === 'Todos' || m.styles.includes(style)) &&
+      (!color || m.colors.includes(color)) &&
+      matches([m.name, m.tags, m.category, m.sub, ...m.styles, ...m.colors].join(' ')),
   )
-  const basics = ['Todos', 'Básicos'].includes(cat)
-    ? tools
-        .slice(4)
-        .flatMap((g) => g[1])
-        .filter(([, title]) => matches(title))
-    : []
-  function tile(t: Tool, label: string, img: ReactNode, info: string) {
+  const basics =
+    ['Todos', 'Básicos'].includes(cat) && !color && ['Todos', 'Básico'].includes(style)
+      ? tools
+          .slice(4)
+          .flatMap((g) => g[1])
+          .filter(([, title]) => matches(title))
+      : []
+  function tile(t: Tool, label: string, img: ReactNode, info: string, real = false) {
     return (
       <button
         key={t}
         title={label + ' · ' + info}
-        className={tool === t ? 'on' : ''}
+        className={(tool === t ? 'on ' : '') + (real ? 'real' : '')}
         draggable
         onDragStart={(e) => e.dataTransfer.setData('trazo', t)}
         onClick={() => activate(t)}
@@ -107,19 +167,33 @@ export function Objects({
         />
       </label>
       <div className="catalog-controls">
-        <select aria-label="Categoría" value={cat} onChange={(e) => category(e.target.value)}>
+        <select
+          aria-label="Categoría"
+          value={cat}
+          onChange={(e) => {
+            category(e.target.value)
+            subSet('')
+          }}
+        >
           {choices.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
+        <select aria-label="Estilo" value={style} onChange={(e) => styleSet(e.target.value)}>
+          {catalogStyles.map((c) => (
+            <option key={c} value={c}>
+              {c === 'Todos' ? 'Estilo' : c}
+            </option>
+          ))}
+        </select>
         <button
-          className="addfile"
-          title="Selecciona un GLB o un GLTF junto con sus archivos BIN e imágenes, hasta 16 MB"
+          className="addfile icon-only"
+          title="Importar tu modelo: GLB o GLTF con sus archivos BIN e imágenes, hasta 16 MB"
+          aria-label={busy ? 'Cargando modelo' : 'Importar GLB / GLTF'}
           disabled={busy}
           onClick={() => ref.current?.click()}
         >
           <Upload />
-          {busy ? 'Cargando…' : 'GLB / GLTF'}
         </button>
       </div>
       <input
@@ -147,7 +221,31 @@ export function Objects({
           }
         }}
       />
-      <div className="catalog-info">{shown.length + basics.length} objetos · Pulsa o arrastra a la vista</div>
+      <div className="swatches" role="group" aria-label="Color">
+        {Object.entries(catalogColors).map(([name, fill]) => (
+          <button
+            key={name}
+            title={name}
+            aria-label={'Color ' + name}
+            aria-pressed={color === name}
+            className={color === name ? 'on' : ''}
+            style={{ background: fill }}
+            onClick={() => colorSet(color === name ? '' : name)}
+          />
+        ))}
+      </div>
+      {subs.length > 1 && (
+        <div className="subcats">
+          {['', ...subs].map((s) => (
+            <button key={s || 'todo'} className={sub === s ? 'on' : ''} onClick={() => subSet(s)}>
+              {s || 'Todo'}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="catalog-info">
+        {shown.length + basics.length} objetos{color ? ' · ' + color : ''} · Pulsa o arrastra a la vista
+      </div>
       <div className="scroll catalog-scroll">
         <div className="tiles products">
           {shown.map((m) =>
@@ -156,6 +254,7 @@ export function Objects({
               m.name,
               m.path ? <img loading="lazy" draggable={false} src={m.path} alt="" /> : <Box />,
               fmt(m.width) + ' × ' + fmt(m.depth) + ' m',
+              m.realistic,
             ),
           )}
           {basics.map(([t, label]) => tile(t, label, <Thumb t={t} />, 'Trazo'))}
@@ -342,7 +441,7 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
               {['floor', 'beam', 'column'].includes(a.kind) && <option value="top">Cara superior</option>}
               {slots.map((s, i) => (
                 <option key={i} value={'part' + i}>
-                  {i + 1} · {slotNames[s] || s}
+                  {i + 1} · {slotNames[s] || (a?.model && catalog[a.model]?.realistic ? slotLabel(a.model, s) : s)}
                 </option>
               ))}
             </select>
