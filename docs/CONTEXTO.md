@@ -1,4 +1,6 @@
-# Contexto completo de remodelación
+# Contexto inicial de remodelación
+
+> Registro histórico de alternativas. Consulta el [presupuesto de referencia](../config/presupuesto.csv) y el [estado vigente](PROJECT_STATUS.md) para distinguir lo incorporado de lo pospuesto.
 
 ## Objetivo
 Remodelar el patio posterior y los dos pasillos de una vivienda existente en Guayaquil, con trabajo propio, sin cambiar la arquitectura y con el menor gasto posible. Estética contemporánea, elegante, geométrica, residencial, no playera, no tropical, no rústica de adoquín antiguo ni industrial. El usuario rechazó renders que inventaron una pérgola, cambiaron los colores, representaron el patio como un pasillo estrecho o sustituyeron la piedra por cemento continuo.

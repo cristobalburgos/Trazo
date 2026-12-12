@@ -1,5 +1,7 @@
 # Patio en estudio
 
+> Guía histórica. Para la versión actual consulta el [README de Trazo](../README.md).
+
 Proyecto público y editable de la remodelación del patio posterior de una casa en Guayaquil. Permite comparar el estado actual con tres distribuciones, recorrer los laterales, editar la planta y calcular materiales. El modelo parte de diez fotografías y de las cotas de trabajo de **7,90 × 5,71 m** para el patio principal. Los pasillos se calculan aparte.
 
 ## Arranque
@@ -22,7 +24,7 @@ npm run preview
 
 La compilación queda en `dist/`. La aplicación funciona servida por HTTP con sus dependencias incluidas y guarda las preferencias en el navegador. **Exportar proyecto** descarga un JSON con las cotas, posiciones y partidas editadas. **Importar proyecto** lo recupera en otro navegador o sesión.
 
-Las pruebas de navegador y las capturas se describen en [Pruebas de navegador](docs/PRUEBAS_NAVEGADOR.md).
+Las pruebas de navegador y las capturas se describen en [Pruebas de navegador](PRUEBAS_NAVEGADOR.md).
 
 ## Uso
 
@@ -45,11 +47,11 @@ Las tres propuestas asignan 10,339 m² de césped. B y C representan cortes sin 
 
 ## Estructura
 
-- [Modelo y distribuciones](src/model.ts). Sistema de coordenadas, cotas provisionales, rutas, posiciones y validaciones.
-- [Escena](src/scene.ts) y [visor](src/Viewer.tsx). Three.js, controles, materiales fotografiados, iluminación ambiental y manejo de pérdida de contexto.
-- [Plano](src/Plan.tsx) y [presupuesto](src/Budget.tsx). Edición de posiciones y cantidades. Los cálculos del presupuesto viven en [budget-data.ts](src/budget-data.ts).
-- [Levantamiento visual](docs/LEVANTAMIENTO.md). Croquis, registro de cada foto y verificaciones de campo.
-- [Fuentes del proyecto](docs/CONTEXTO.md). Preferencias, fichas y alcance de la remodelación.
+- [Modelo y distribuciones](../src/model.ts). Sistema de coordenadas, cotas provisionales, rutas, posiciones y validaciones.
+- [Escena](../src/scene.ts) y [visor](../src/Viewer.tsx). Three.js, controles, materiales fotografiados, iluminación ambiental y manejo de pérdida de contexto.
+- [Plano](../src/Plan.tsx) y [presupuesto](../src/Budget.tsx). Edición de posiciones y cantidades. Los cálculos del presupuesto viven en [budget-data.ts](../src/budget-data.ts).
+- [Levantamiento visual](LEVANTAMIENTO.md). Croquis, registro de cada foto y verificaciones de campo.
+- [Fuentes del proyecto](CONTEXTO.md). Preferencias, fichas y alcance de la remodelación.
 
 El modelo y el plano comparten coordenadas métricas. El recorrido carga seis imágenes optimizadas del patio y dos simulaciones de pintura desde `public/recorrido/`. Los archivos originales de trabajo están en `referencias/`, fuera de la compilación.
 

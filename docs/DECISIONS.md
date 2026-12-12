@@ -7,3 +7,6 @@
 
 5. Fase 2. Adoptar la selección CC0 de Kenney de OpenPlan3D y los mapas CC0 de ambientCG. El catálogo es local y usa carga bajo demanda. Se conserva GLTFLoader de Three.js. Las texturas personalizadas son imágenes rasterizadas y optimizadas en el equipo.
 6. Separar bytes por hash del estado serializable. Guardar todos los recursos propios de la biblioteca del documento en la exportación, incluso después de quitar instancias. No publicar automáticamente recursos personales.
+7. En fase 3, calcular las zonas por capa. Conservar tanto el inventario original como las propuestas opcionales. Un precio ausente queda pendiente hasta que se cotice.
+8. En fase 4, reutilizar la escena interactiva para las imágenes de mayor resolución. Almacenar las cámaras en el proyecto y reservar los recursos de renderizado adicionales para la exportación.
+9. En GitHub se mantiene el historial de las cuatro fases. La rama principal deja de versionar las compilaciones y los metadatos del alojamiento. La configuración del editor está en el código y en config/. Publicar el sitio se gestiona por separado.

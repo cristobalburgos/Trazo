@@ -1,1 +1,16 @@
 node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+.openai/
+.vite/
+.DS_Store
+/referencias/
+/archivo_no_usar_como_modelo/
+/exportaciones/

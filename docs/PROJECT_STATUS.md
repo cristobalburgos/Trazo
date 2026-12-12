@@ -50,3 +50,9 @@ Se añadieron polígonos libres con edición métrica de vértices, superficies,
 - Sigue la fase 5. Empezar por comandos tipados, validación y previsualización de los cambios antes de integrar MCP o IA. No hay automatización, importación avanzada de planos ni exportación BIM en esta entrega.
 
 Las pruebas de navegador verify-studio, verify-interiors, verify-walls, verify-outside y verify-patio-light pasaron en la compilación final. Se revisaron los controles de recorrido a 390 × 844, la edición de temperatura y flujo de un aplique original, su recuperación y los cambios anteriores de color y cotas. Sin errores de consola en estas pruebas. El arranque medido en esa ejecución de verify-studio fue de 3,2 s con renderizado por software. No es una referencia de rendimiento en hardware real.
+
+## Publicación del código en GitHub
+
+La base de la fase 4 corresponde al commit cb9d2f8. Se conservaron las 14 revisiones desde el visualizador inicial y se añadió una guía de instalación, navegación del código y validación. Se corrigieron los enlaces históricos y se incluyeron dos renders del ejemplo en docs/vistas. La rama principal ignora dist/, la configuración del alojamiento y los archivos locales de referencia. El código de la aplicación y sus recursos de ejecución siguen idénticos a los de la fase 4.
+
+Se verificaron npm ci, las 42 pruebas, npm run build y el guion verify-studio en Chromium. La compilación generó los mismos archivos que la versión publicada. El guion comprobó el patio, la persistencia, la selección y la altura en 3D y la interfaz móvil simulada. Los proyectos personalizados guardados en el navegador requieren una exportación independiente en JSON.

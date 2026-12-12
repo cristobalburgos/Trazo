@@ -1,4 +1,6 @@
-# Pruebas en navegador
+# Pruebas en navegador del patio original
+
+> Estas capturas corresponden al prototipo. Las [pruebas vigentes de Trazo](../README.md#validación) usan los guiones verify.
 
 Las capturas corresponden a la compilación local servida por Vite en el puerto 3000. Se usó Chromium 156.0.8078.79 controlado por Playwright, con WebGL 2 por SwiftShader. Se probó un viewport de escritorio de 1440 × 1050 y un viewport táctil emulado de 390 × 844, con cambio a 844 × 390.
 

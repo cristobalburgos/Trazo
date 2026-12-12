@@ -1,17 +1,41 @@
-# Trazo
+# Trazo · Diseño arquitectónico 2D y 3D
 
-Editor de planos y escenas de una planta. Proyecto React, TypeScript, Vite y Three.js. La primera apertura muestra el patio residencial o migra el diseño principal guardado en este navegador. En adelante se recupera el proyecto más reciente.
+[**Abrir el editor**](https://patio-en-estudio.fitolive18.chatgpt.site) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
+
+Trazo permite dibujar una planta a escala, amueblarla y recorrerla en 3D. Incluye un patio residencial de 7,90 × 5,71 m y una sala con comedor. El plano, la vista 3D y el cálculo de materiales usan el mismo documento. Funciona en el navegador con React, TypeScript y Three.js.
+
+| Patio de ejemplo de día | Patio de ejemplo de noche |
+|:--:|:--:|
+| [![Fachada del fondo con luz solar, césped y macetas](docs/vistas/patio-dia.jpg)](docs/vistas/patio-dia.jpg) | [![Apliques cálidos en el muro del fondo](docs/vistas/patio-noche.png)](docs/vistas/patio-noche.png) |
+
+Las dos imágenes se generaron con **Renderizar** en Trazo. Pulsa una imagen para verla a resolución completa.
+
+> **Guarda una copia de tu plano.** El navegador guarda las ediciones en IndexedDB para cada dirección web. Para pasar del sitio a una instalación local, usa **Exportar** en el sitio y **Importar** en la copia local. El JSON puede contener modelos y texturas personales. Guárdalo fuera del repositorio público.
+
+## Historial del editor
+
+| Versión | Qué se incorporó | Revisión |
+|---|---|---|
+| Fase 1 | Plano métrico, escena sincronizada, historial y guardado | [c6e33c3](https://github.com/cristobalburgos/Trazo/commit/c6e33c3e47dec0454a791b43732ad968d10256fd) |
+| Fase 2 | Catálogo de interiores, importación GLB y GLTF, grupos y materiales | [68ed449](https://github.com/cristobalburgos/Trazo/commit/68ed44916b092c297811c0020ff2959a58e942ee) |
+| Ajustes del patio | Conversión de muros, edición RGB y HEX y limpieza de cotas | [a537a45](https://github.com/cristobalburgos/Trazo/commit/a537a4558559e3cc016ae9b951f378c778f9ee3b) · [b7b0853](https://github.com/cristobalburgos/Trazo/commit/b7b0853a191e5af098063cfec199ef969b9e2ccc) |
+| Fase 3 | Vegetación, zonas de terreno, cálculos y precios por proveedor | [02ea9e3](https://github.com/cristobalburgos/Trazo/commit/02ea9e3a03e5b91067ded12d5f6568f216e71ce4) |
+| Fase 4 | Iluminación, recorrido, cámaras y exportación de imágenes HD y Full HD | [cb9d2f8](https://github.com/cristobalburgos/Trazo/commit/cb9d2f85073f0c2002133dbf8e4bc6a0459b5c44) |
+
+La fase 5 está pendiente. Incluye automatización, IA e intercambio avanzado de planos. El editor actual trabaja con una planta y renderizado WebGL 2.
 
 ## Uso local
 
-Con Node 24 y npm, ejecutar desde la carpeta del proyecto:
+Instala Git, Node.js 24 y npm. Para probar la vista 3D necesitas un navegador con WebGL 2.
 
 ```sh
+git clone https://github.com/cristobalburgos/Trazo.git
+cd Trazo
 npm ci
 npm run dev
 ```
 
-Abrir la dirección local que indique Vite. Para servir una compilación ya creada, ejecutar `python3 -m http.server 4213 --bind 127.0.0.1 --directory dist` y visitar http://127.0.0.1:4213/. No se necesitan claves ni llamadas a modelos de IA.
+Abre la dirección local que indique Vite. La primera apertura muestra el patio residencial. Para generar una versión estática, ejecuta `npm run build` y luego `npm run preview`. La carpeta `dist/` se genera a partir del código fuente. Sirve su contenido desde la raíz de un servidor web. No se necesitan claves de API.
 
 ## Primer plano
 
@@ -49,14 +73,33 @@ Elige PNG o JPG, HD o Full HD y pulsa Generar imagen. Descarga la imagen desde l
 
 ## Validación
 
+Desde la raíz del proyecto, después de instalar las dependencias, ejecuta lo siguiente.
+
 ```sh
 npm test
 npm run build
-python3 -m http.server 4213 --bind 127.0.0.1 --directory dist
+npm run preview -- --host 127.0.0.1 --port 4213 --strictPort
 ```
 
-En otra terminal, ejecutar `node docs/verify-studio.mjs`, `node docs/verify-interiors.mjs`, `node docs/verify-walls.mjs`, `node docs/verify-outside.mjs`, `node docs/verify-patio-light.mjs` y `node docs/verify-visual.mjs`. Cada script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
+Mantén el servidor activo. En otra terminal, desde el mismo directorio, ejecuta los guiones con Chromium instalado. En Linux usan `/usr/bin/chromium` y escriben capturas en `/tmp`. Puedes indicar otra ruta con la variable `CHROME` y otro servidor con `BASE_URL`.
 
-## Alcance
+```sh
+node docs/verify-studio.mjs
+node docs/verify-interiors.mjs
+node docs/verify-walls.mjs
+node docs/verify-outside.mjs
+node docs/verify-patio-light.mjs
+node docs/verify-visual.mjs
+```
 
-Estado, límites y siguientes pasos en [PROJECT_STATUS](docs/PROJECT_STATUS.md). La guía anterior [Patio v7](docs/PATIO_V7.md) es histórica. El código propio se ofrece bajo MIT. Las fotos y simulaciones de la vivienda quedan excluidas de esa licencia. Antes de redistribuir el ejemplo, sustituir los recursos personales o conseguir permiso del titular. Ver [avisos](THIRD_PARTY_NOTICES.md).
+## Guía para continuar el desarrollo
+
+- [Estado del proyecto](docs/PROJECT_STATUS.md) recoge pruebas, límites y cambios por fase. Consulta la [hoja de ruta](docs/ROADMAP.md) antes de ampliar el alcance.
+- [Arquitectura](docs/ARCHITECTURE.md), [decisiones técnicas](docs/DECISIONS.md) y [comparativa de proyectos abiertos](docs/FEATURE_MATRIX.md) explican cómo se integraron los módulos.
+- El [editor](src/studio/Studio.tsx) utiliza el [modelo compartido](src/studio/model.ts), el [plano SVG](src/studio/Drawing.tsx) y la [vista Three.js](src/studio/Viewport.tsx). La [persistencia](src/studio/repository.ts) conserva los datos locales.
+- El ejemplo usa el [levantamiento visual](docs/LEVANTAMIENTO.md), la [configuración](config/patio.json) y el [presupuesto de referencia](config/presupuesto.csv). Verifica las dimensiones provisionales antes de construir. La [guía del patio original](docs/PATIO_V7.md) describe la interfaz histórica.
+- Para contribuir, trabaja en una rama, verifica los cambios y actualiza el estado del proyecto. GitHub conserva el código y el historial. La publicación del sitio es un paso separado.
+
+## Licencias y material de ejemplo
+
+El código propio se distribuye con [licencia MIT](LICENSE). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md) y los [créditos de modelos y texturas](docs/ASSET_CREDITS.md). Las fotografías y simulaciones de la vivienda quedan fuera de la licencia MIT. Antes de redistribuirlas, consigue permiso del titular o sustitúyelas.
