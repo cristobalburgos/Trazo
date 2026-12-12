@@ -32,6 +32,7 @@ try {
   await p.goto(url + '?p=' + slug)
   await p.locator('.float.readonly').waitFor()
   await p.waitForSelector('.three canvas')
+  if (raw.pieces.some((a) => a.kind === 'ceiling' && !a.hidden)) assert.equal(await val('Cámara').inputValue(), 'door')
   await snap('rioja-publicado')
   await click('Editar una copia')
   await p.waitForSelector('.saved:has-text("Guardado")')

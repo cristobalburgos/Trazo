@@ -318,7 +318,9 @@ export function Studio() {
       setP(doc)
       modal(-1)
       view('3D')
-      look(!doc.patio && doc.pieces.some((o) => o.model) ? 'interior' : 'orbit')
+      // Un patio cubierto se aprecia desde la puerta sin cambiar la geometría publicada.
+      const covered = doc.patio && doc.pieces.some((o) => o.kind === 'ceiling' && !o.hidden)
+      look(covered ? 'door' : !doc.patio && doc.pieces.some((o) => o.model) ? 'interior' : 'orbit')
       recenter()
       if (new URLSearchParams(location.search).get('p') !== slug) window.history.replaceState(null, '', '?p=' + slug)
     } catch (e) {
