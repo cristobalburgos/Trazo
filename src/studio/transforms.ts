@@ -54,6 +54,7 @@ export function collision(p: Project, ids: string[]) {
   )
   for (const a of p.pieces.filter((a) => ids.includes(a.id) && a.kind === 'asset' && !a.hidden)) {
     for (const b of outside) {
+      if ((a.level ?? '') !== (b.level ?? '')) continue
       if ((a.sill ?? 0) + a.height <= (b.sill ?? 0) + 0.015 || (b.sill ?? 0) + b.height <= (a.sill ?? 0) + 0.015)
         continue
       const points = [corners(a), corners(b)]

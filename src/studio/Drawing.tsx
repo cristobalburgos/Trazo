@@ -4,7 +4,7 @@ import { localRing, ring, reshape, isSurface } from './land'
 import { catalog, base, materialHint, type Media } from './finishes'
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
-import { type V, type Piece, type Tool, rooms, fmt, ends, move, length, angle } from './model'
+import { type V, type Piece, type Project, type Tool, rooms, fmt, ends, move, length, angle, corners } from './model'
 import { add, sub, dist } from './vendor/geometry'
 import { asset } from '../asset'
 import { boards, ceilingOf, ceilingSpots, pergolaCells } from './ceilings'
@@ -318,6 +318,8 @@ export function Drawing({
   setPoints,
   finishZone,
   setUnderlay,
+  whole,
+  below,
   mini = false,
 }: EditorProps & {
   tool: Tool
@@ -330,6 +332,9 @@ export function Drawing({
   setPoints: (pts: V[]) => void
   finishZone: () => void
   setUnderlay?: (u: Underlay) => void
+  // Edificio completo (para encuadrar) y piezas de la planta de abajo (guía tenue, sin selección).
+  whole?: Project
+  below?: Piece[]
   mini?: boolean
 }) {
   const ref = useRef<SVGSVGElement>(null)
@@ -346,7 +351,7 @@ export function Drawing({
     underUrl = useResource(under?.key)
   // Calibrar marca puntos exactos sobre la imagen, sin imán a la cuadrícula.
   const snap = (q: V) => (tool === 'calibrate' ? q : snapPoint(p, q, step, true))
-  const framing = useMemo(() => bounds(p), [p.id, reset])
+  const framing = useMemo(() => bounds(whole ?? p), [p.id, reset])
   const detected = useMemo(() => rooms(p), [p])
   useLayoutEffect(() => {
     begin(undefined)
@@ -628,6 +633,20 @@ export function Drawing({
             )}
           </g>
         )}
+        {below?.length ? (
+          <g className="below" pointerEvents="none" fill="none" stroke="#9aa8ba" strokeWidth={1.2 / scale}>
+            {below
+              .filter((a) => a.kind === 'wall' || a.kind === 'stair' || a.kind === 'column')
+              .map((a) => (
+                <path
+                  key={a.id}
+                  d={'M' + corners(a).map(([x, z]) => x + ' ' + z).join('L') + 'Z'}
+                  strokeDasharray={a.kind === 'stair' ? 'none' : 5 / scale + ' ' + 3 / scale}
+                  fill={a.kind === 'stair' ? '#9aa8ba22' : 'none'}
+                />
+              ))}
+          </g>
+        ) : null}
         {g && (
           <>
             <path

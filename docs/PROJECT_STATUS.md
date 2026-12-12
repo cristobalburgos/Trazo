@@ -148,3 +148,15 @@ La rama principal publica [el editor](https://cristobalburgos.github.io/Trazo/) 
 En la versión revisada de Patio La Rioja hay una alternativa de césped sintético de 5 × 1,90 m con centro X en −3,80 m, fuera del área principal. Para probarla en el centro, pulsa «Editar una copia», selecciona la zona en el plano y escribe 3,95 m en Centro X. Comprueba el solape con la tira pequeña. Esa alternativa de 9,50 m² se debe evaluar como sustitución si solo se cuenta con los 10,34 m² originales.
 
 Pruebas de referencia en Chromium con la ruta base de Pages y sin recorrido fotográfico. `docs/verify-layers.mjs` comprueba el apoyo, la selección y el historial. `docs/verify-rioja.mjs` abre la publicación local, crea una copia y comprueba la superposición en el plano y en 3D. `docs/verify-publish.mjs` usa GitHub simulado para comprobar publicación, copia y retirada sin escribir en el repositorio real.
+
+## Varias plantas
+
+12 de diciembre de 2026. Cuarto punto de la comparación con Coohom.
+
+- Selector de plantas en la barra inferior (1F, 2F…): cambiar de planta, «Nueva planta superior», nombre, altura de planta (de piso a piso) y espesor de forjado, «Copiar muros de la planta de abajo» en una planta vacía y «Eliminar esta planta» (Ctrl+Z la recupera).
+- Al crear la primera planta alta, la planta baja toma la altura de sus muros más el forjado (2,70 + 0,12 = 2,82 m). Los muros nuevos de una planta llegan hasta la losa de arriba; las escaleras nuevas suben una planta completa.
+- El plano 2D muestra solo la planta activa, con muros, columnas y escaleras de la planta de abajo en gris como guía. Lo que se dibuja o coloca va a la planta activa; las puertas y ventanas siempre están en la planta de su muro.
+- En 3D cada planta es un grupo `level/<id>` a su altura, con losa del espesor del forjado bajo sus habitaciones y hueco donde llega una escalera de la planta de abajo. Se ven las plantas hasta la activa; al cambiar de planta la cámara sube o baja con ella. Arrastrar en 3D usa el suelo de la planta de la pieza.
+- Habitaciones, choques entre muros y entre muebles y cotas del gizmo se calculan por planta.
+- Formato: Project sigue en v3 con los campos opcionales `levels` (2 a 12 plantas) y `level` en las piezas (src/studio/levels.ts). Sin `levels` todo sigue como antes. Los comandos tipados colocan en la planta baja.
+- Validación: 84 pruebas (levels.test.ts nuevo), compilación correcta, docs/verify-levels.mjs y los otros 23 scripts de navegador en Chromium, sin errores de consola.

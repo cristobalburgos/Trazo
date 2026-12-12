@@ -19,7 +19,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createWorld } from '../scene'
 import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
 import { type Item } from '../model'
-import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop, fmt, angle } from './model'
+import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop, fmt, angle, corners } from './model'
+import { levelsOf, multi, onLevel, scoped, elevationOf, storey } from './levels'
 import { bounds, type EditorProps, snapPoint } from './actions'
 
 type Props = EditorProps & {
@@ -33,6 +34,8 @@ type Props = EditorProps & {
   browse?: boolean
   cutaway?: boolean
   tools?: ObjectTools
+  // Planta activa: en 3D se ven las plantas hasta esta; las de arriba se ocultan.
+  level?: string
 }
 export type ObjectTools = {
   turn: () => void
@@ -50,10 +53,33 @@ export const lifts = (a: Piece) =>
 export const turns = (a: Piece) => !a.host && !a.zone && a.light?.type !== 'wall'
 const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r))
 const degrees = (r: number) => Math.round((((r * 180) / Math.PI) % 360) + 360) % 360
+// Edificio completo: cada planta en su grupo `level/<id>`, apilada a su altura, con su losa.
 export function architecture(p: Project) {
-  const root = new T.Group()
   // Luces reales de los cielos; las demás empotradas solo brillan.
   const budget = { spots: 16 }
+  if (!multi(p)) return storeyMesh(p, budget)
+  const root = new T.Group()
+  const all = levelsOf(p)
+  for (const [i, l] of all.entries()) {
+    const below = i ? onLevel(p, all[i - 1].id).pieces.filter((a) => a.kind === 'stair' && !a.hidden) : []
+    const g = storeyMesh(onLevel(p, l.id), budget, i ? l.slab : 0, below.map(corners))
+    g.name = 'level/' + l.id
+    g.position.y = l.elevation
+    root.add(g)
+  }
+  return root
+}
+const inside = ([x, y]: V, ring: V[]) => {
+  let c = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i],
+      [xj, yj] = ring[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
+  }
+  return c
+}
+function storeyMesh(p: Project, budget: { spots: number }, slab = 0, openings: V[][] = []) {
+  const root = new T.Group()
   function group(o: Piece) {
     const g = new T.Group()
     g.name = 'piece/' + o.id
@@ -96,13 +122,16 @@ export function architecture(p: Project) {
   for (const r of rooms(p)) {
     const path = (ring: V[]) => ring.map(([x, z]) => new T.Vector2(x, z))
     const s = new T.Shape(path(r.ring))
-    s.holes = r.holes.map((h) => new T.Path(path(h)))
+    // En plantas altas el piso es la losa (forjado), con el hueco de las escaleras que suben desde abajo.
+    const stairs = openings.filter((o) => o.every((pt) => inside(pt, r.ring)))
+    s.holes = [...r.holes, ...stairs].map((h) => new T.Path(path(h)))
+    const thick = slab || 0.075
     const floor = new T.Mesh(
-      new T.ExtrudeGeometry(s, { depth: 0.075, bevelEnabled: false }),
+      new T.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }),
       new T.MeshStandardMaterial({ color: '#dfc8a8' }),
     )
     floor.rotation.x = -Math.PI / 2
-    floor.position.y = -0.074
+    floor.position.y = 0.001 - thick
     floor.receiveShadow = true
     floor.name = 'piece/' + r.id
     root.add(floor)
@@ -493,7 +522,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   }
   // Cotas a los muros de la pieza (o de su posición provisional durante un arrastre).
   function measure(a: Piece) {
-    shown = rig.state.active ? clearances(read().p, a) : []
+    shown = rig.state.active ? clearances(scoped(read().p, a), a) : []
     rig.measures(shown, host.clientWidth, host.clientHeight)
   }
   // Punto del rayo sobre un plano, para arrastrar el anillo o la flecha.
@@ -621,12 +650,32 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     sync()
     render()
   }
+  // Plantas visibles hasta la activa; al cambiar de planta la cámara sube o baja con ella.
+  let stackedAt: number | undefined
+  function stack() {
+    const { p, level } = read()
+    const active = storey(p, level)
+    for (const l of levelsOf(p)) {
+      const g = scene.getObjectByName('level/' + l.id)
+      if (g) g.visible = l.index <= active.index
+    }
+    if (stackedAt !== undefined && stackedAt !== active.elevation && !walking()) {
+      const delta = active.elevation - stackedAt
+      camera.position.y += delta
+      controls.target.y += delta
+      controls.update()
+    }
+    stackedAt = active.elevation
+    sync()
+    render()
+  }
   function build() {
     cleanup()
     const { p, grid } = read()
     const sky = p.sky ?? natural
     const root = architecture(p)
     scene.add(root)
+    stack()
     const bounds2 = bounds(p)
     const walls = p.pieces
       .filter((w) => w.kind === 'wall')
@@ -637,7 +686,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     const ceilings = p.pieces
       .filter((o) => o.kind === 'ceiling')
       .map((o) => ({
-        top: (o.sill ?? 0) + o.height,
+        top: elevationOf(p, o) + (o.sill ?? 0) + o.height,
         obj: root.getObjectByName('piece/' + o.id),
       }))
       .filter((c): c is { top: number; obj: T.Object3D } => !!c.obj)
@@ -833,11 +882,14 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         x: number
         y: number
         next?: Piece
+        elevation: number
       }
     | undefined
   const ray = new T.Raycaster(),
     ground = new T.Plane(new T.Vector3(0, 1, 0), 0)
-  function hit(e: PointerEvent | DragEvent): V {
+  // Punto del suelo bajo el cursor, a la altura de la planta activa (o de la pieza que se arrastra).
+  function hit(e: PointerEvent | DragEvent, elevation = storey(read().p, read().level).elevation): V {
+    ground.constant = -elevation
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
@@ -883,11 +935,13 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     if (!a || !o || a.locked || e.shiftKey || e.ctrlKey || e.metaKey) return
     canvas.setPointerCapture(e.pointerId)
     controls.enabled = false
+    const elevation = elevationOf(read().p, a)
     drag = {
       a,
       obj: o,
       old: o.position.clone(),
-      start,
+      start: hit(e, elevation),
+      elevation,
       x: e.clientX,
       y: e.clientY,
     }
@@ -906,8 +960,9 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     }
     if (!drag || Math.hypot(drag.x - e.clientX, drag.y - e.clientY) < 4) return
     const { obj, a, start } = drag,
-      [x, z] = hit(e)
-    const next = move(read().p, a, snapPoint(read().p, [a.x + x - start[0], a.z + z - start[1]], read().step))
+      [x, z] = hit(e, drag.elevation),
+      here = scoped(read().p, a)
+    const next = move(here, a, snapPoint(here, [a.x + x - start[0], a.z + z - start[1]], read().step))
     drag.next = next
     obj.position.set(next.x, drag.old.y, legacy(a) ? next.z : -next.z)
     if (rig.state.active) measure(next)
@@ -979,6 +1034,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     focus,
     mark,
     load,
+    stack,
     redraw: render,
     zoom: () => {
       resize()
@@ -1038,6 +1094,7 @@ export default function Viewport(props: Props) {
   }, [props.p, props.grid, props.mini])
   useEffect(() => api.current?.mark(), [props.id, props.selected.join(), props.browse])
   useEffect(() => api.current?.redraw(), [props.cutaway])
+  useEffect(() => api.current?.stack(), [props.level])
   const shot = props.p.shots?.find((s) => s.id === props.camera)
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
