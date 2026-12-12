@@ -116,7 +116,7 @@ export function validateLand(a: Piece) {
   if (
     (a.kind === 'zone') !== !!a.zone ||
     (a.kind === 'plant') !== !!a.flora ||
-    (a.kind === 'fixture') !== !!a.light
+    (a.kind === 'lamp' ? a.light && a.light.type !== 'wall' : (a.kind === 'fixture') !== !!a.light)
   )
     throw Error('Datos de exterior incompatibles.')
   if (a.zone) {

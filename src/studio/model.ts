@@ -1,3 +1,4 @@
+import { skySchema, shotSchema, type Sky, type Shot } from './views'
 import { type GardenTool, terrain, botanical, fixture, prices } from './landSchema'
 import { validateLand } from './land'
 import { editablePatio } from './patioWalls'
@@ -106,6 +107,8 @@ export type Project = {
   pieces: Piece[]
   names: Record<string, string>
   night: boolean
+  sky?: Sky
+  shots?: Shot[]
   prices?: z.infer<typeof prices>
   patio?: Patio
   updated: number
@@ -224,6 +227,13 @@ export function clash(a: Piece, b: Piece) {
   )
 }
 export function normalized(p: Project): Project {
+  if (p.sky && !skySchema.safeParse(p.sky).success) throw Error('Revisa la configuración de luz y cámara.')
+  if (
+    p.shots &&
+    (!z.array(shotSchema).max(32).safeParse(p.shots).success ||
+      p.shots.some((o) => Math.hypot(o.x - o.tx, o.y - o.ty, o.z - o.tz) < 0.05))
+  )
+    throw Error('Revisa la cámara y su objetivo. Máximo 32 cámaras.')
   if (p.prices && !prices.safeParse(p.prices).success) throw Error('Revisa las cantidades y precios.')
   const byId = new Map(p.pieces.map((a) => [a.id, a]))
   if (
@@ -232,7 +242,7 @@ export function normalized(p: Project): Project {
     p.pieces.length > 1024
   )
     throw Error('Identificadores repetidos o más de 500 piezas.')
-  if (p.pieces.filter((a) => a.light?.on).length > 10)
+  if (p.pieces.filter((a) => a.kind === 'fixture' && a.light?.on).length > 10)
     throw Error('Máximo 10 luminarias activas. Apaga otra para continuar.')
   const walls = p.pieces.filter((a) => a.kind === 'wall')
   for (const [i, a] of walls.entries()) {
@@ -323,6 +333,29 @@ export function move(p: Project, a: Piece, point: V) {
     const w = p.pieces.find((b) => b.id === a.host)!
     return attached({ ...a, offset: closestOnSegment(point, at(w, 0), at(w, w.width)).t * w.width }, w, true)
   }
+  if (a.kind === 'fixture' && a.light?.type === 'wall') {
+    let nearest = 0.45,
+      result: Piece | undefined
+    for (const w of p.pieces) {
+      if (w.kind !== 'wall' || w.hidden || w.width < a.width) continue
+      const q = closestOnSegment(point, at(w, 0), at(w, w.width)).point
+      const distance = dist(point, q)
+      if (distance >= nearest) continue
+      nearest = distance
+      const nx = Math.sin(w.rotation),
+        nz = Math.cos(w.rotation)
+      const sign = (w.x - point[0]) * nx + (w.z - point[1]) * nz >= 0 ? 1 : -1
+      const offset = sign * ((w.depth + a.depth) / 2 + 0.01)
+      result = {
+        ...a,
+        x: q[0] - nx * offset,
+        z: q[1] - nz * offset,
+        rotation: w.rotation + (sign < 0 ? Math.PI : 0),
+        sill: Math.max(0, Math.min(a.sill ?? 1.32, w.height - a.height - 0.07)),
+      }
+    }
+    if (result) return result
+  }
   return { ...a, x: point[0], z: a.kind === 'lamp' && p.patio ? 5.55 : point[1] }
 }
 export function blank(name = 'Proyecto sin título'): Project {
@@ -408,6 +441,8 @@ const schema = z.object({
   night: z.boolean(),
   pieces: z.array(shape).max(1024),
   names: z.record(z.string(), z.string().max(100)),
+  sky: skySchema.optional(),
+  shots: z.array(shotSchema).max(32).optional(),
   prices: prices.optional(),
   patio: z
     .object({

@@ -5,6 +5,7 @@ import {
   type Piece,
   type Project,
   type Tool,
+  move,
   rectangle,
   line,
   at,
@@ -33,8 +34,10 @@ export function snapPoint(p: Project, pt: V, step: number, vertices = false): V 
 }
 export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
   let next: Piece[] = []
-  if (/^(zona|luz|flora):/.test(t)) next = [outdoor(t as GardenTool, a, b)]
-  else if (t === 'wall' || t === 'beam') {
+  if (/^(zona|luz|flora):/.test(t)) {
+    const item = outdoor(t as GardenTool, a, b)
+    next = [t === 'luz:wall' ? move(p, item, a) : item]
+  } else if (t === 'wall' || t === 'beam') {
     const w = line(a, b, h, d)
     next = [t === 'wall' ? w : { ...w, kind: 'beam', label: 'Viga', height: 0.25, sill: Math.max(0, h - 0.25) }]
   } else if (t === 'room') next = rectangle(a, b, h, d)

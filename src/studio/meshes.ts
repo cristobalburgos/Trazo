@@ -127,6 +127,10 @@ export function library() {
   return {
     load,
     map,
+    async ready() {
+      await Promise.allSettled(models.values())
+      await Promise.allSettled(textures.values())
+    },
     dispose() {
       models.forEach((m) => m.then((v) => release(v.scene)).catch(() => {}))
       textures.forEach((t) =>
@@ -241,6 +245,7 @@ export async function attach(g: T.Group, a: Piece, ctx: Refresh) {
   }
 }
 export function disposeMesh(o: T.Mesh | T.GridHelper) {
+  if (o instanceof T.InstancedMesh) o.dispose()
   o.geometry.dispose()
   for (const m of new Set(mats(o.material))) {
     for (const t of Object.values(m)) if (t instanceof T.Texture && t.userData.instance) t.dispose()

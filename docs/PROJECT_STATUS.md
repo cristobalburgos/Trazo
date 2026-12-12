@@ -1,4 +1,4 @@
-# Trazo · Fase 2 · Interiores
+# Trazo · Fase 4 · Exteriores y visualización
 
 11 de diciembre de 2026. Fase 1 conservada en git c6e33c3. El patio sigue siendo el primer ejemplo y conserva su levantamiento, fotos, presupuesto y acabados. No se activaron alternativas de piso. La plantilla Sala y comedor crea un proyecto independiente en el mismo editor.
 
@@ -10,7 +10,7 @@ Materiales mantiene el selector de color al cambiar el valor. Se puede completar
 
 La envolvente y los vanos originales se convierten al abrir un patio anterior. La plantilla sin cambios aporta ocho muros y cinco vanos. Los tramos de distinto alto se editan por separado. El selector Muros del patio permite llegar a los elementos que tapa la cámara, incluidas las dos ventanas altas. Cuando un muro anterior dibujado por el usuario cubre un tramo, se conserva y se señala en el selector. Las dimensiones de referencia siguen siendo provisionales. La prueba de navegador usa un documento de ejemplo local con un lateral dibujado en sentido inverso.
 
-## Entregado
+## Entregado en fase 2
 
 - Catálogo con 43 GLB de Kenney, 6 objetos procedurales de la etapa anterior y sección de modelos propios. Búsqueda por etiquetas y filtro por estancia. Miniaturas de perspectiva y planta obtenidas de los modelos. Los GLB se solicitan solo cuando se usan. La procedencia está en THIRD_PARTY_NOTICES.md y docs/ASSET_CREDITS.md.
 - Plantilla amueblada de 6 × 4 m con 12 objetos, revestimientos, ventana y puerta. Vista Interior que oculta muros cercanos según cámara. Órbita conserva los muros. Esto solo cambia la visualización.
@@ -23,9 +23,9 @@ La envolvente y los vanos originales se convierten al abrir un patio anterior. L
 - Una planta y hasta 500 piezas. Historial de sesión de 80 pasos. Las cotas de habitaciones se miden a ejes. El techo, los equipos, las instalaciones y el suelo de referencia conservan su ubicación original. Desplazar muros no rediseña esos elementos. La planta representa los vanos inferiores y permite seleccionar los superiores desde el inspector. El recorrido histórico sigue en código, no se monta un segundo motor.
 - GLB o GLTF estático 2.0 con recursos integrados o archivos locales seleccionados juntos. Sin animación, esqueletos, enlaces externos ni decodificadores Draco, Meshopt o KTX2. Modelo de hasta 16 MiB una vez integrado y máximo de 12 m por dimensión. Texturas raster de entrada hasta 8 MiB, optimizadas a 1536 px por lado mayor. Máximo 32 MiB de recursos por proyecto, JSON de importación hasta 64 MiB. No hay aún eliminación de recursos huérfanos. Conservar copias JSON antes de limpiar el navegador.
 - Catálogo estilizado de referencia y dimensiones de diseño editables. La planta muestra la huella y un color orientativo de los muebles. La vista 3D refleja los materiales por componente. Las proyecciones automáticas pueden tener costuras en superficies curvas. Las colisiones son orientativas y la ocultación funciona mejor en plantas simples. No se certifican productos comerciales ni render fotorrealista.
-- No se habilitaron IA, MCP, terreno, render avanzado, plantas múltiples ni exportaciones CAD. No hay sincronización en nube. Se mantiene el aviso de tamaño de Vite para el módulo 3D de carga diferida, unos 168 kB gzip.
+- No se habilitaron IA, MCP, plantas múltiples ni exportaciones CAD. No hay sincronización en nube. Se mantiene el aviso de tamaño de Vite para el módulo 3D de carga diferida, unos 168 kB gzip.
 
-## Validación
+## Validación de fase 2
 
 - npm run build y npm test, 36 pruebas en cuatro suites. Geometría, migraciones, inventario, grupos, caras de muro, filtros de importación y recuperación.
 - Chromium Linux con renderizado por software, escritorio 1360 × 820 y móvil simulado 390 × 844. docs/verify-studio.mjs recorre el patio, diseño, inspector, deshacer, rehacer, JSON y recarga. docs/verify-interiors.mjs recorre catálogo, colocación y movimiento 3D, cambios de tamaño, visibilidad, material, grupos, importación de GLB, GLTF con BIN, WebP y JSON. Sin errores de consola en esas pruebas. No se probó hardware móvil físico, Safari ni Edge.
@@ -35,8 +35,18 @@ La envolvente y los vanos originales se convierten al abrir un patio anterior. L
 
 Cambios en src/studio con collection.json, finishes.ts, files.ts, meshes.ts, transforms.ts, Interiors.tsx, interiors.css y sus adaptaciones en Studio, Inspector, Viewport, Drawing, LibraryPanel, model, actions y repository. Pruebas en interiors.test.ts y docs/verify-interiors.mjs. Recursos en public/models, public/thumbs y public/surfaces. Conservación de código y activos anteriores. Ver ARCHITECTURE.md y ROADMAP.md.
 
-El siguiente incremento corresponde a la fase 3. Empezar con polígonos exteriores libres y estimación de superficies. Usar como regresión el patio de 7,90 × 5,71 m con 10,339 m² de césped. Mantener la piedra existente y las alternativas descartadas fuera del diseño principal. No introducir precios ni alturas inventados.
+Usar como regresión el patio de 7,90 × 5,71 m con 10,339 m² de césped. Mantener la piedra existente y las alternativas descartadas fuera del diseño principal. No introducir precios ni alturas inventados.
 
 ## Fase 3 · Exteriores
 
-Se añadieron polígonos libres con edición métrica de vértices, superficies, pendientes, bordes, vegetación instanciada, luces y estimación por proveedor con CSV. Outside, land, landSchema y landMeshes se integran con el documento, el inspector y ambas vistas. Se conservan las piezas de césped originales y los planos anteriores. Cada superficie se calcula por separado, sin descontar solapes de capas ni desperdicio de cortes. No hay precios comerciales precargados. El relieve es una pendiente por polígono. 39 pruebas y compilación correctas. En Chromium, verify-outside comprobó dibujo, edición de pendiente, borde, plantas, luces, precio, recuperación y exportación sin errores de consola. Sigue la visualización de la fase 4.
+Se añadieron polígonos libres con edición métrica de vértices, superficies, pendientes, bordes, vegetación instanciada, luces y estimación por proveedor con CSV. Outside, land, landSchema y landMeshes se integran con el documento, el inspector y ambas vistas. Se conservan las piezas de césped originales y los planos anteriores. Cada superficie se calcula por separado, sin descontar solapes de capas ni desperdicio de cortes. No hay precios comerciales precargados. El relieve es una pendiente por polígono. 39 pruebas y compilación correctas. En Chromium, verify-outside comprobó dibujo, edición de pendiente, borde, plantas, luces, precio, recuperación y exportación sin errores de consola.
+
+## Fase 4 · Visualización
+
+- Renderizar gestiona el sol, el ambiente, las sombras, los reflejos de entorno HDRI del patio, las luces, la exposición y tres operadores de tono. Se pueden ajustar los apliques originales y colocar nuevos apliques junto a los muros. El proyecto admite diez luminarias adicionales activas y 32 cámaras con posición, objetivo y óptica.
+- Recorrido en primera persona con arrastre, teclado y botonera. Comprueba muros, huecos y elevación del terreno. No comprueba obstáculos de mobiliario. Exportación local PNG o JPG a 1280 × 720 o 1920 × 1080 con sobremuestreo y oclusión ambiental opcional. La luz es orientativa, sin fotometría certificada ni trazado de rayos.
+- Cambios en src/studio/Visual.tsx, visual.css, views.ts, walk.ts, capture.ts, Viewport.tsx, Studio.tsx, meshes.ts, Outside.tsx, land.ts, actions.ts y model.ts. Pruebas en views.test.ts y docs/verify-visual.mjs. Se mantienen el esquema v3 y los recursos locales.
+- Compilación correcta con aviso de tamaño del módulo 3D. 42 pruebas aprobadas. En Chromium Linux se probaron la cámara, el recorrido, la iluminación, la recarga y la descarga de PNG nocturno HD y JPG diurno Full HD. Se comprobaron las dimensiones de ambos archivos. Pendientes las pruebas en hardware móvil físico.
+- Sigue la fase 5. Empezar por comandos tipados, validación y previsualización de los cambios antes de integrar MCP o IA. No hay automatización, importación avanzada de planos ni exportación BIM en esta entrega.
+
+Las pruebas de navegador verify-studio, verify-interiors, verify-walls, verify-outside y verify-patio-light pasaron en la compilación final. Se revisaron los controles de recorrido a 390 × 844, la edición de temperatura y flujo de un aplique original, su recuperación y los cambios anteriores de color y cotas. Sin errores de consola en estas pruebas. El arranque medido en esa ejecución de verify-studio fue de 3,2 s con renderizado por software. No es una referencia de rendimiento en hardware real.

@@ -1,3 +1,6 @@
+import { Visual, WalkPad } from './Visual'
+import { Aperture } from 'lucide-react'
+import type { Bridge } from './views'
 import { Outside, Estimate } from './Outside'
 import { Trees } from 'lucide-react'
 import { makeZone, zones } from './land'
@@ -124,6 +127,26 @@ export function Studio() {
       warn((e as Error).message)
     }
   }
+  const bridge = useRef<Bridge | null>(null)
+  function go(key: string) {
+    select('')
+    setTool('select')
+    setPoints([])
+    look(key)
+    view('3D')
+    fit((n) => n + 1)
+    magnify(p.shots?.find((s) => s.id === key)?.zoom ?? 1)
+    if (innerWidth < 981) leftShow(false)
+  }
+  function visualize() {
+    view('3D')
+    setTool('select')
+    select('')
+    setPoints([])
+    show(10)
+    leftShow(true)
+    rightShow(false)
+  }
   const history = useRef(createHistoryManager<Project>({ limit: 80 })).current
   const input = useRef<HTMLInputElement>(null),
     timer = useRef(0),
@@ -247,6 +270,7 @@ export function Studio() {
   }
   function activate(t: Tool) {
     setPoints([])
+    if (camera === 'walk' && t !== 'select') look('orbit')
     setTool(t)
     select('')
     if (
@@ -337,6 +361,7 @@ export function Studio() {
   useEffect(() => {
     const listen = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (camera === 'walk' && dialog === -1) look('orbit')
         modal(-1)
         activate('select')
         return
@@ -468,6 +493,15 @@ export function Studio() {
           {btn('Rehacer · Ctrl+Y', <Redo2 />, () => travel(false), false, !history.canRedo)}
         </div>
         <div className="end">
+          <button
+            className="render-trigger"
+            aria-label="Renderizar"
+            title="Cámaras, luces y render"
+            onClick={visualize}
+          >
+            <Aperture />
+            <span>Renderizar</span>
+          </button>
           {btn('Configuración', <Settings2 />, () => modal(2))}
           <button className="import" onClick={() => input.current?.click()}>
             <Upload />
@@ -522,7 +556,17 @@ export function Studio() {
         </nav>
         {left && (
           <aside className="library side">
-            {panel === 9 ? (
+            {panel === 10 ? (
+              <Visual
+                api={bridge}
+                camera={camera}
+                go={go}
+                p={p}
+                save={commit}
+                warn={warn}
+                close={() => leftShow(false)}
+              />
+            ) : panel === 9 ? (
               <Outside
                 save={commit}
                 p={p}
@@ -590,7 +634,16 @@ export function Studio() {
           <div className={'view three ' + (mini3 ? 'mini' : '')}>
             {(!mini3 || right) && (
               <Suspense fallback={<div className="boot">Preparando 3D…</div>}>
-                <Viewport {...shared} tool={tool} put={put} mini={mini3} camera={camera} grid={grid} zoom={zoom} />
+                <Viewport
+                  bridge={bridge}
+                  {...shared}
+                  tool={tool}
+                  put={put}
+                  mini={mini3}
+                  camera={camera}
+                  grid={grid}
+                  zoom={zoom}
+                />
               </Suspense>
             )}
           </div>
@@ -614,10 +667,16 @@ export function Studio() {
             {mode !== '2D' && (
               <>
                 <i />
-                <select value={camera} aria-label="Cámara" onChange={(e) => look(e.target.value)}>
+                <select value={camera} aria-label="Cámara" onChange={(e) => go(e.target.value)}>
                   <option value="orbit">Órbita</option>
                   {!p.patio && <option value="interior">Interior</option>}
                   <option value="above">Aérea</option>
+                  <option value="walk">Recorrido</option>
+                  {p.shots?.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
                   {p.patio && <option value="door">Desde puerta</option>}
                 </select>
               </>
@@ -666,12 +725,14 @@ export function Studio() {
               </button>
             </div>
           )}
+          {camera === 'walk' && mode !== '2D' && <WalkPad api={bridge} stop={() => go('orbit')} />}
           <div className="float modes">
             {modes.map((m) => (
               <button
                 key={m}
                 className={m === mode ? 'on' : ''}
                 onClick={() => {
+                  if (m === '2D' && panel === 10) leftShow(false)
                   view(m)
                   setPoints([])
                   setTool('select')
@@ -738,7 +799,11 @@ export function Studio() {
         </span>
         <i />
         <span className="hint">
-          {mode === '3D' && tool === 'select' ? 'Arrastra piezas para mover · Arrastra el fondo para girar' : hint}
+          {camera === 'walk' && mode !== '2D'
+            ? 'Arrastra para mirar · WASD o flechas · Esc para salir'
+            : mode === '3D' && tool === 'select'
+              ? 'Arrastra piezas para mover · Arrastra el fondo para girar'
+              : hint}
         </span>
         <div style={{ flex: 1 }} />
         <select aria-label="Unidades" value={unit} onChange={(e) => units(e.target.value)}>
@@ -889,7 +954,11 @@ export function Studio() {
                   Selecciona los muros del patio en 2D, 3D o en el inspector. Las ventanas altas se editan en 3D o
                   desde Muros del patio. Verifica las medidas en obra.
                 </p>
-                <p className="note">Fase 2 · Pendientes terrenos, render avanzado, CAD/BIM e IA.</p>
+                <p className="note">
+                  En Exteriores, marca las esquinas del terreno y cierra la zona. Ajusta los puntos y la pendiente.
+                  Costos calcula cantidades. Renderizar abre la iluminación, las cámaras, el recorrido y la
+                  exportación de imágenes.
+                </p>
               </>
             )}
             {dialog === 4 && (

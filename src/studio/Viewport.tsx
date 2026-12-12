@@ -1,3 +1,7 @@
+import { walker } from './walk'
+import { natural, type Bridge } from './views'
+import { capture } from './capture'
+import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
 import { ground } from './land'
 import { library, paint, attach, disposeMesh } from './meshes'
@@ -11,6 +15,7 @@ import { type Piece, type Project, type Tool, type V, rooms, move, ends } from '
 import { bounds, type EditorProps, snapPoint } from './actions'
 
 type Props = EditorProps & {
+  bridge: { current: Bridge | null }
   tool: Tool
   put: (t: Tool, a: V, b: V) => void
   mini: boolean
@@ -214,6 +219,26 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         }
       })
   }
+  const tour = walker(camera, controls.target, canvas, () => read().p, render)
+  const walking = () => read().camera === 'walk' && !read().mini
+  const snapshot = () => {
+    const v = camera.position,
+      t = controls.target
+    return { x: v.x, y: v.y, z: -v.z, tx: t.x, ty: t.y, tz: -t.z, fov: camera.fov, zoom: read().zoom }
+  }
+  const bridge: Bridge = {
+    step: tour.step,
+    read: snapshot,
+    async photo(width, jpg, ao) {
+      if (read().mini) throw Error('Abre la vista 3D para renderizar.')
+      await waiting
+      await cache.ready()
+      if (disposed) throw Error('El proyecto ha cambiado.')
+      cutaways()
+      return capture(renderer, scene, camera, width, jpg, ao)
+    },
+  }
+  read().bridge.current = bridge
   controls.addEventListener('change', render)
   const resize = () => {
     const w = host.clientWidth,
@@ -235,7 +260,20 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     const at = (x: number, y: number, z: number) => controls.target.set(x, y, z)
     at(b.x, 0.5, -b.z)
     camera.fov = 48
-    if (p.patio && (key === 'door' || mini)) {
+    const s = p.shots?.find((a) => a.id === key)
+    controls.enabled = !walking()
+    controls.maxPolarAngle = s || walking() ? Math.PI * 0.999 : Math.PI * 0.495
+    tour.enable(false)
+    if (!mini && s) {
+      camera.position.set(s.x, s.y, -s.z)
+      at(s.tx, s.ty, -s.tz)
+      camera.fov = s.fov
+    } else if (walking()) {
+      const sky = p.sky ?? natural
+      camera.fov = sky.fov
+      camera.position.set(p.patio ? 4 : b.x, sky.eye, p.patio ? -0.35 : -b.z + b.d * 0.26)
+      at(camera.position.x, sky.eye - 0.11, camera.position.z - 1.4)
+    } else if (p.patio && (key === 'door' || mini)) {
       camera.fov = mini ? 64 : 69
       camera.position.set(4, mini ? 2.6 : 1.6, -0.15)
       at(3.95, mini ? 0.2 : 1, -4.3)
@@ -245,7 +283,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       at(3.95, 0.65, -2.75)
     } else camera.position.set(b.x + r * 0.8, r * 1.18 + 1, -b.z + r * 1.12)
     camera.updateProjectionMatrix()
-    controls.update()
+    if (walking()) tour.enable(true)
+    else controls.update()
     render()
   }
   const more: T.BoxHelper[] = []
@@ -287,6 +326,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   function build() {
     cleanup()
     const { p, grid } = read()
+    const sky = p.sky ?? natural
     const root = architecture(p)
     scene.add(root)
     const bounds2 = bounds(p)
@@ -344,6 +384,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         read().mini ? null : photos,
       )
     } else {
+      scene.environment = photos?.sky ?? null
+      scene.environmentIntensity = p.night ? 0.08 : 0.45
       scene.background = new T.Color(p.night ? '#263345' : '#e7ecf1')
       const sun = new T.DirectionalLight(0xffedd8, p.night ? 0.7 : 2.15),
         b = bounds(p)
@@ -360,6 +402,51 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         helper.position.y = -0.09
         root.add(helper)
       }
+    }
+    for (const a of p.pieces) {
+      const l = a.light
+      if (a.kind === 'lamp' && l)
+        scene.getObjectByName('piece/' + a.id)?.traverse((o) => {
+          if (o instanceof T.SpotLight) {
+            o.color.copy(warm(l.kelvin))
+            o.intensity = l.on ? l.power / 7 : 0
+          }
+        })
+    }
+    renderer.toneMappingExposure = sky.exposure
+    renderer.toneMapping =
+      sky.tone === 'Neutral'
+        ? T.NeutralToneMapping
+        : sky.tone === 'AgX'
+          ? T.AgXToneMapping
+          : T.ACESFilmicToneMapping
+    scene.environmentIntensity *= sky.hdr ? sky.ambient : 0
+    if (!sky.hdr && scene.background instanceof T.Texture) scene.background = new T.Color('#d3dfeb')
+    scene.traverse((o) => {
+      if (o instanceof T.HemisphereLight) o.intensity *= sky.ambient
+      if (o instanceof T.DirectionalLight) {
+        const az = (sky.azimuth * Math.PI) / 180,
+          alt = (sky.altitude * Math.PI) / 180
+        o.position
+          .copy(o.target.position)
+          .add(
+            new T.Vector3(
+              15 * Math.cos(alt) * Math.sin(az),
+              15 * Math.sin(alt),
+              15 * Math.cos(alt) * Math.cos(az) * (p.patio ? 1 : -1),
+            ),
+          )
+        o.color.copy(warm(sky.kelvin))
+        o.intensity *= sky.sun
+        o.castShadow = sky.shadows
+        o.shadow.radius = 3
+      }
+      if (o instanceof T.PointLight || o instanceof T.SpotLight) o.intensity *= sky.lamps
+    })
+    if (walking()) {
+      camera.fov = sky.fov
+      camera.updateProjectionMatrix()
+      tour.update()
     }
     cleanup = () => {
       clear()
@@ -465,11 +552,10 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   canvas.addEventListener('pointerup', up)
   canvas.addEventListener('pointercancel', up)
   canvas.addEventListener('webglcontextlost', fail)
-  let loading = false
+  let waiting: Promise<void> | undefined
   function load() {
-    if (loading || !read().p.patio || read().mini) return
-    loading = true
-    loadPhotoMaterials()
+    if (waiting || read().mini) return
+    waiting = loadPhotoMaterials()
       .then((v) => {
         if (disposed) v.dispose()
         else {
@@ -490,6 +576,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     },
     dispose() {
       disposed = true
+      if (read().bridge.current === bridge) read().bridge.current = null
+      tour.dispose()
       unmark()
       obs.disconnect()
       cancelAnimationFrame(frame)
@@ -534,7 +622,8 @@ export default function Viewport(props: Props) {
     }
   }, [props.p, props.grid, props.mini])
   useEffect(() => api.current?.mark(), [props.id, props.selected.join()])
-  useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini])
+  const shot = props.p.shots?.find((s) => s.id === props.camera)
+  useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
   return (
     <div className="viewport" ref={host}>

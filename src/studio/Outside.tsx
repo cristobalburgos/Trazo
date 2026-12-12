@@ -146,8 +146,8 @@ export function OutdoorFields({ a, edit, unit }: { a: Piece; edit: (a: Piece) =>
         />
       </label>
     )
-  if (a.light) {
-    const l = a.light
+  if (a.light || a.kind === 'lamp') {
+    const l = a.light || { type: 'wall' as const, kelvin: 2800, power: 112, tilt: 0, on: true }
     return (
       <>
         <h4>Iluminación</h4>

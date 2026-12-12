@@ -35,6 +35,18 @@ En Materiales, selecciona primero una superficie. En muros dibujados, Cara A y C
 
 Para archivos personales usa Objetos → GLB / GLTF. Elige un GLB integrado o el GLTF junto con sus archivos BIN e imágenes en la misma selección. Usa modelos estáticos sin compresión especial. El botón superior Importar acepta JSON de proyectos Trazo.
 
+## Exteriores y presupuesto
+
+En Exteriores, elige una superficie y marca las esquinas en 2D. Cierra pulsando el primer punto. Selecciona la zona para ajustar vértices, cotas, pendiente, espesor y borde. Gira la zona para orientar su pendiente. Coloca plantas, maceteros y luces desde el mismo panel. Acerca un aplique doble al muro para orientarlo. El ajuste se hace al colocarlo o arrastrarlo y no crea un vínculo permanente.
+
+Para comparar el césped del patio usa Reutilizar 10,34 m². Los tres esquemas redistribuyen las piezas del ejemplo. Comprueba los cortes reales antes de ejecutarlos. El resto de superficies son alternativas añadidas por el usuario. En Costos revisa cantidades, elige proveedor, registra precios unitarios y descarga el CSV. Comprueba las capas solapadas por separado y revisa los precios pendientes.
+
+## Visualización
+
+Pulsa Renderizar. Elige Día o Noche y ajusta el sol, las luces y la exposición. En Recorrido virtual arrastra para mirar y usa WASD, flechas o botones de pantalla para moverte. Esc o Salir devuelve la órbita. Guarda una cámara con nombre para recuperar su encuadre y editarlo. La luz pertenece al proyecto, así puedes comparar día y noche con la misma cámara.
+
+Elige PNG o JPG, HD o Full HD y pulsa Generar imagen. Descarga la imagen desde la vista previa. Usa HD si el dispositivo tiene poca memoria. Exportar en la barra principal sigue generando una copia editable del proyecto en JSON.
+
 ## Validación
 
 ```sh
@@ -43,7 +55,7 @@ npm run build
 python3 -m http.server 4213 --bind 127.0.0.1 --directory dist
 ```
 
-En otra terminal, ejecutar `node docs/verify-studio.mjs`, `node docs/verify-interiors.mjs` y `node docs/verify-walls.mjs`. El script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
+En otra terminal, ejecutar `node docs/verify-studio.mjs`, `node docs/verify-interiors.mjs`, `node docs/verify-walls.mjs`, `node docs/verify-outside.mjs`, `node docs/verify-patio-light.mjs` y `node docs/verify-visual.mjs`. Cada script acepta CHROME para la ruta del ejecutable Chromium y BASE_URL para el servidor de prueba. Utiliza un contexto aislado y escribe las capturas en /tmp.
 
 ## Alcance
 
