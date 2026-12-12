@@ -51,7 +51,7 @@ En la vista 2D o 3D pulsa directamente sobre la pared. También puedes elegirla 
 
 ## Interiores
 
-Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa. Activa Solo navegar (tecla N) para girar, desplazar y acercar la vista 3D sin seleccionar ni mover piezas; V o N vuelven a editar.
+Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa. Activa Solo navegar (tecla N) para girar, desplazar y acercar la vista 3D sin seleccionar ni mover piezas; V o N vuelven a editar. Para mirar techos y cielos acerca con la rueda apuntando hacia arriba y arrastra hacia arriba: la cámara baja hasta el suelo sin atravesarlo.
 
 En Objetos, busca por nombre o filtra por estancia. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
 
@@ -105,6 +105,7 @@ node docs/verify-visual.mjs
 node docs/verify-commands.mjs
 node docs/verify-publish.mjs
 node docs/verify-browse.mjs
+node docs/verify-look-up.mjs
 node docs/verify-ceilings.mjs
 ```
 
