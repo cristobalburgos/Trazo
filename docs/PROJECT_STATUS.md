@@ -95,3 +95,14 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 - Reemplazar modelo abre Objetos; el siguiente modelo elegido sustituye al seleccionado conservando posición, giro y elevación. Esc cancela.
 - Espejo añade el campo opcional `mirror` a la pieza (Project sigue en v3). El gizmo no sale en las imágenes de Renderizar ni en Solo navegar, Recorrido o proyectos publicados en solo lectura.
 - Validación: 60 pruebas, compilación correcta, docs/verify-gizmo.mjs nuevo más verify-browse, verify-studio, verify-interiors, verify-walls, verify-visual y verify-ceilings en Chromium, sin errores de consola.
+
+## Escaleras
+
+- Pieza `stair` en Construir > Estructura. Se dibuja con dos puntos en el sentido de subida (un clic deja una recta de 3 m) o por medidas con Altura total. Tipos recta, en L y en U, giro a izquierda o derecha, ancho de paso, estilo macizo o de peldaños abiertos con zancas, y pasamanos con barrotes.
+- Contrahuellas de unos 17,5 cm repartidas para terminar exactamente en la altura total; el inspector muestra peldaños, contrahuella, huella y avisa si 2C + H sale de 60 a 66 cm. En planta se dibujan peldaños, meseta y flecha de subida.
+- Formato: campo opcional `stair` (Project sigue en v3). Pruebas en stairs.test.ts y docs/verify-stairs.mjs. Aún no conecta plantas: eso llega con las plantas múltiples.
+
+## Lavandería y ventiladores de techo
+
+- Cinco modelos propios generados con primitivas de Three.js (docs/tools/models.js, `node docs/tools/models.mjs`, licencia MIT del repositorio): lavadero de granito con restregadero, lavadero con mueble, secadora, ventilador de techo con luz y ventilador industrial. Categorías nuevas Lavandería y Ventilación; el catálogo pasa de 43 a 48 modelos.
+- El catálogo admite `elevation`: los ventiladores se colocan colgados de un techo de 2,70 m. Prueba docs/verify-laundry-fans.mjs.

@@ -4,6 +4,7 @@ import { capture } from './capture'
 import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
 import { ground } from './land'
+const terrain = ground
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
 import { stairMesh } from './stairMeshes'
@@ -41,6 +42,7 @@ type Props = EditorProps & {
   zoom: number
   grid: boolean
   browse?: boolean
+  cutaway?: boolean
   gizmo?: Gizmo
   tools?: ObjectTools
 }
@@ -267,12 +269,29 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   scene.add(pivot)
   let target: T.Object3D | undefined
   let held: { id: string; pos: T.Vector3; quat: T.Quaternion; objPos: T.Vector3; objQuat: T.Quaternion } | undefined
+  // La rueda acerca hacia el cursor: acercarse al techo sube el centro de giro y deja mirar hacia arriba.
+  controls.zoomToCursor = true
+  // Órbita libre hacia abajo para mirar techos y cielos, sin que la cámara atraviese el suelo.
+  let free = false
+  function floorGuard() {
+    if (free) return
+    const c = camera.position,
+      t = controls.target,
+      d = c.distanceTo(t)
+    if (!d) return
+    const floor = Math.max(0, terrain(read().p, [c.x, -c.z])) + 0.15
+    controls.maxPolarAngle = Math.min(
+      Math.PI * 0.97,
+      Math.max(Math.PI * 0.495, Math.acos(T.MathUtils.clamp((floor - t.y) / d, -1, 1))),
+    )
+  }
   let frame = 0,
     disposed = false,
     photos: PhotoMaterials | null = null,
     cleanup: () => void = () => {},
     outline: T.BoxHelper | undefined
   let cutaways = () => {}
+  let rendering = false
   // Entornos generados en local: cielo físico (según el sol) y estudio neutro.
   const pmrem = new T.PMREMGenerator(renderer)
   let generated: { key: string; texture: T.Texture } | undefined
@@ -382,12 +401,22 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       await waiting
       await cache.ready()
       if (disposed) throw Error('El proyecto ha cambiado.')
-      cutaways()
-      return capture(renderer, scene, camera, width, jpg, ao)
+      // Las imágenes salen con los muros completos: ocultarlos es solo una ayuda para editar.
+      rendering = true
+      try {
+        cutaways()
+        return await capture(renderer, scene, camera, width, jpg, ao)
+      } finally {
+        rendering = false
+        cutaways()
+        render()
+      }
     },
   }
   read().bridge.current = bridge
   controls.addEventListener('change', render)
+  controls.addEventListener('start', floorGuard)
+  controls.addEventListener('change', floorGuard)
   const resize = () => {
     const w = host.clientWidth,
       h = host.clientHeight
@@ -410,7 +439,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     camera.fov = 48
     const s = p.shots?.find((a) => a.id === key)
     controls.enabled = !walking()
-    controls.maxPolarAngle = s || walking() ? Math.PI * 0.999 : Math.PI * 0.495
+    free = !!s || walking()
+    controls.maxPolarAngle = free ? Math.PI * 0.999 : Math.PI * 0.495
     tour.enable(false)
     if (!mini && s) {
       camera.position.set(s.x, s.y, -s.z)
@@ -583,11 +613,21 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       .filter((c): c is { top: number; obj: T.Object3D } => !!c.obj)
     cutaways = () => {
       const interior = !p.patio && (read().camera === 'interior' || (read().mini && p.pieces.some((o) => o.model)))
+      // Muros automáticos: al girar, los muros entre la cámara y el centro bajan a un zócalo para ver dentro.
+      const auto = interior || (!!read().cutaway && !read().mini && !walking() && !rendering)
       for (const { w, objs } of walls) {
         const distance = (x: number, z: number) => (x - w.x) * Math.sin(w.rotation) + (z - w.z) * Math.cos(w.rotation)
         const between = distance(camera.position.x, -camera.position.z) * distance(bounds2.x, bounds2.z) < 0
-        for (const obj of objs) obj.visible = !(interior && between)
+        const low = auto && between
+        const [own, ...hosted] = objs
+        if (own) {
+          own.visible = true
+          own.scale.y = low ? Math.min(1, 0.12 / Math.max(w.height, 0.01)) : 1
+        }
+        for (const obj of hosted) if (obj) obj.visible = !low
       }
+      if (outline) outline.update()
+      for (const o of more) o.update()
       // En vista Interior los techos que quedan bajo la cámara se ocultan para ver el recinto.
       for (const c of ceilings) c.obj.visible = !(interior && camera.position.y > c.top)
     }
@@ -859,6 +899,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     focus,
     mark,
     load,
+    redraw: render,
     zoom: () => {
       resize()
     },
@@ -915,6 +956,7 @@ export default function Viewport(props: Props) {
     }
   }, [props.p, props.grid, props.mini])
   useEffect(() => api.current?.mark(), [props.id, props.selected.join(), props.browse, props.gizmo])
+  useEffect(() => api.current?.redraw(), [props.cutaway])
   const shot = props.p.shots?.find((s) => s.id === props.camera)
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
