@@ -1,6 +1,6 @@
 import { ceilingOf } from './ceilings'
 import { z } from 'zod'
-import { piece, rooms, type Project, type Piece, type V } from './model'
+import { floorTop, piece, rooms, type Project, type Piece, type V } from './model'
 import { base } from './finishes'
 import { bbox, perimeter, polygonArea, pointInPolygon, dist, distToSegment } from './vendor/geometry'
 
@@ -84,12 +84,21 @@ export const metrics = (a: Piece) => {
 export function altitude(a: Piece, x: number) {
   return (a.sill || 0) + a.height + (x * a.zone!.grade) / 100 + Math.abs((a.width * a.zone!.grade) / 200)
 }
+export const isSurface = (a: Piece) => !!a.zone || a.kind === 'turf' || a.kind === 'floor' || a.kind === 'bed'
+// Los pisos rectangulares conservan el nivel de acabado y el orden de dibujo de floorTop.
+export const baseY = (a: Piece, p: Project) => (a.kind === 'floor' ? floorTop(p, a) - a.height : (a.sill ?? 0))
+export const topY = (a: Piece, x: number, p: Project) => (a.zone ? altitude(a, x) : baseY(a, p) + a.height)
 export function ground(p: Project, pt: V) {
   let y = 0
   for (const a of p.pieces)
-    if (a.zone && !a.hidden) {
+    if (isSurface(a) && !a.hidden) {
       const local = coords(a, pt, true)
-      if (pointInPolygon(local, localRing(a))) y = Math.max(y, altitude(a, local[0]))
+      if (
+        a.zone
+          ? pointInPolygon(local, localRing(a))
+          : Math.abs(local[0]) <= a.width / 2 && Math.abs(local[1]) <= a.depth / 2
+      )
+        y = Math.max(y, topY(a, local[0], p))
     }
   return y
 }
@@ -124,6 +133,13 @@ export function validateLand(a: Piece) {
     terrain.parse(a.zone)
     checkRing(localRing(a))
   }
+  if (
+    isSurface(a) &&
+    a.kind !== 'floor' &&
+    a.sill !== undefined &&
+    (!Number.isFinite(a.sill) || a.sill > 100 || a.sill < 0)
+  )
+    throw Error('Revisa la elevación del piso.')
   if (a.light) fixture.parse(a.light)
   if ((a.zone || a.flora || a.light) && ((a.sill || 0) < 0 || (a.sill || 0) > 100))
     throw Error('Usa una elevación de 0 a 100 m.')

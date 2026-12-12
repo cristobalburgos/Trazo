@@ -6,7 +6,7 @@ import { Aperture } from 'lucide-react'
 import type { Bridge } from './views'
 import { Outside, Estimate } from './Outside'
 import { Trees } from 'lucide-react'
-import { makeZone, zones } from './land'
+import { isSurface, makeZone, zones } from './land'
 import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
 import { selection, transform, duplicateSet, furnished, furnishedReal, kitchenReal, bathReal, bedroomReal, groupChange } from './transforms'
@@ -342,9 +342,9 @@ export function Studio() {
   function travel(back: boolean) {
     const next: Project | null = back ? history.undo(p) : history.redo(p)
     if (next) {
-      // Keep the material controls mounted when undoing a finish on an existing object.
-      const keepMaterial = panel === 6 && selected.length === 1 && next.pieces.some((o) => o.id === id)
-      if (!keepMaterial) select('')
+      // Keep the inspector available when comparing finishes or floor elevations.
+      const keep = selected.length === 1 && next.pieces.some((o) => o.id === id && (panel === 6 || isSurface(o)))
+      if (!keep) select('')
       update(next)
     }
   }

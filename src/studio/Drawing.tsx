@@ -1,5 +1,6 @@
-import { FixturePlan } from "./FixturePlan"
-import { localRing, ring, reshape } from './land'
+import { FixturePlan } from './FixturePlan'
+import { peak } from './layers'
+import { localRing, ring, reshape, isSurface } from './land'
 import { catalog, base, materialHint, type Media } from './finishes'
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
@@ -514,18 +515,7 @@ export function Drawing({
     f,
     url: base(f.key)?.path || p.resources[f.key]?.thumb,
   }))
-  const order = (a: Piece) =>
-    a.zone
-      ? -1
-      : a.kind === 'floor'
-        ? Math.min(0.9, (a.sill ?? 0) / 250)
-        : a.kind === 'ceiling'
-          ? 4
-          : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed'
-            ? 1
-            : a.host
-              ? 3
-              : 2
+  const order = (a: Piece) => (isSurface(a) ? 0 : a.kind === 'ceiling' ? 4 : a.kind === 'wall' ? 1 : a.host ? 3 : 2)
   return (
     <svg
       className="drawing"
@@ -709,7 +699,7 @@ export function Drawing({
         ))}
         {p.pieces
           .filter((o) => !o.hidden && (o.id === id || !['bars', 'upper'].includes(o.glazing || '')))
-          .sort((a, b) => order(a) - order(b))
+          .sort((a, b) => order(a) - order(b) || (isSurface(a) ? peak(a,p) - peak(b,p) : 0))
           .map((item, n) => {
             const o =
               item.id === ghost?.id

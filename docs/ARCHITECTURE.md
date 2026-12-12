@@ -36,3 +36,9 @@ Node 24 y npm. Desde la raíz, ejecutar `npm ci`, `npm run dev`. Para distribuci
 ## Techos y celosías
 
 - `ceilings.ts` define los esquemas opcionales `ceiling` y `screen` de Piece, sus valores por defecto y la geometría pura compartida por plano y 3D (tablillas, módulos de pérgola, posición de luces). `ceilingMeshes.ts` arma cada techo con pocas mallas fusionadas: la madera recibe el acabado del elemento y la estructura, las lamas y las luces van marcadas como trim. `meshes.ts` orienta la veta con `userData.grain` al proyectar las UV.
+
+## Orden de capas del suelo
+
+El inspector LayerPanel usa layers.ts para calcular qué polígonos comparten área. Las aristas se dividen en las intersecciones y solo se conservan los tramos con interior común. Las alturas de las superficies son funciones lineales en cada zona. Sus diferencias extremas sobre el área compartida permiten distinguir contacto, separación y cruce, incluso con pendientes. Los puntos y aristas de contacto lateral se descartan.
+
+El plano usa la cota superior máxima. En 3D se mantiene floorTop para las losas existentes y se aplica la elevación al césped y a la franja del patio. Los pisos y materiales se guardan en el mismo Project v3. Colocar encima cambia únicamente la elevación de la selección y se puede deshacer. La operación no recorta las capas ni descuenta materiales.

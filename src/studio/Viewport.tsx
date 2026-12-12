@@ -3,7 +3,7 @@ import { natural, type Bridge, type Sky as Heaven } from './views'
 import { capture } from './capture'
 import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
-import { ground } from './land'
+import { ground, isSurface, baseY } from './land'
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
 import { stairMesh } from './stairMeshes'
@@ -267,7 +267,6 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   canvas.addEventListener('mousedown', (e) => {
     if (e.button === 1) e.preventDefault()
   })
-  // Órbita libre hacia abajo para mirar techos y cielos, sin que la cámara atraviese el suelo.
   // La órbita puede bajar del suelo: desde abajo se ocultan pisos y terreno para ver techos y cielos.
   let free = false,
     grounds: T.Object3D[] = []
@@ -661,8 +660,9 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       }
       if (outline) outline.update()
       for (const o of more) o.update()
-      // En vista Interior los techos que quedan bajo la cámara se ocultan para ver el recinto.
-      for (const c of ceilings) c.obj.visible = !(interior && camera.position.y > c.top)
+      // Con el recorte activo, el techo tampoco debe tapar la capa de suelo que se está editando.
+      const editingFloor = auto && ceilings.length > 0 && p.pieces.some((o) => o.id === read().id && isSurface(o))
+      for (const c of ceilings) c.obj.visible = !((interior || editingFloor) && camera.position.y > c.top)
     }
     const ctx = {
       cache,
@@ -760,6 +760,29 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     }
     if (!p.night && (kind === 'estudio' || sky.backdrop === false) && scene.background instanceof T.Texture)
       scene.background = new T.Color(p.patio ? '#d1dbe0' : '#e7ecf1')
+    // Only break exact depth ties visually. Geometry and quantities remain metric.
+    const painted = new Map<number, number>()
+    for (const a of p.pieces) {
+      if (!isSurface(a)) continue
+      const obj = scene.getObjectByName('piece/' + a.id)
+      if (!obj) continue
+      if (legacy(a)) {
+        obj.position.y = baseY(a,p)
+        if (a.kind === 'turf') obj.scale.y = a.height / 0.0235
+      }
+      if (a.zone?.grade) continue
+      const level = Math.round((baseY(a,p) + a.height) * 1e6)
+      const rank = painted.get(level) ?? 0
+      painted.set(level, rank + 1)
+      if (!rank || legacy(a)) continue
+      obj.traverse((m) => {
+        if (!(m instanceof T.Mesh) || m.userData.trim) return
+        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+          mat.polygonOffset = true
+          mat.polygonOffsetUnits = -rank * 2
+        }
+      })
+    }
     renderer.toneMappingExposure = sky.exposure
     renderer.toneMapping =
       sky.tone === 'Neutral' ? T.NeutralToneMapping : sky.tone === 'AgX' ? T.AgXToneMapping : T.ACESFilmicToneMapping

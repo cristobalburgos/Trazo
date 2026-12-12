@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { turfFibers } from '../scene'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { base, catalog, type Finish } from './finishes'
@@ -196,6 +197,15 @@ function coat(m: T.Material, f: Finish, ctx: Refresh) {
     opacity: glass ? 0.52 : 1,
     side: T.DoubleSide,
   })
+  if (f.key === 'turf') {
+    // Reuse the patio's neutral fiber pattern instead of thousands of opaque spikes.
+    const fibers = turfFibers()
+    fibers.repeat.setScalar(f.repeat / (0.44 * f.scale))
+    fibers.rotation = (f.rotation * Math.PI) / 180
+    fibers.userData.instance = true
+    mat.map = fibers
+    mat.color.multiplyScalar(1.35)
+  }
   const def = base(f.key)
   const maps: [string, 'map' | 'roughnessMap' | 'normalMap'][] = []
   if (def?.path || !def) maps.push([def?.path || f.key, 'map'])

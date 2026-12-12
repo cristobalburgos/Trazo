@@ -1,6 +1,6 @@
 # Trazo · Diseño arquitectónico 2D y 3D
 
-[**Abrir el editor**](https://patio-en-estudio.fitolive18.chatgpt.site) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
+[**Abrir el editor**](https://cristobalburgos.github.io/Trazo/) · [Ver Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
 
 Trazo permite dibujar una planta a escala, amueblarla y recorrerla en 3D. Incluye un patio residencial de 7,90 × 5,71 m y una sala con comedor. El plano, la vista 3D y el cálculo de materiales usan el mismo documento. Funciona en el navegador con React, TypeScript y Three.js.
 
@@ -22,7 +22,7 @@ Las dos imágenes se generaron con **Renderizar** en Trazo. Pulsa una imagen par
 | Fase 3 | Vegetación, zonas de terreno, cálculos y precios por proveedor | [02ea9e3](https://github.com/cristobalburgos/Trazo/commit/02ea9e3a03e5b91067ded12d5f6568f216e71ce4) |
 | Fase 4 | Iluminación, recorrido, cámaras y exportación de imágenes HD y Full HD | [cb9d2f8](https://github.com/cristobalburgos/Trazo/commit/cb9d2f85073f0c2002133dbf8e4bc6a0459b5c44) |
 
-La fase 5 está en curso. Su primer tramo añade comandos tipados con vista previa. Faltan el adaptador MCP, la IA, varias plantas e intercambio avanzado de planos. El editor actual trabaja con una planta y renderizado WebGL 2.
+La fase 5 está en curso. Su primer tramo añade comandos tipados con vista previa. Faltan el adaptador MCP, la IA, varias plantas e intercambio avanzado de planos. El editor actual trabaja con una planta y renderizado WebGL 2. Ya puedes calcar planos a escala y diseñar escaleras dentro de esa planta.
 
 ## Uso local
 
@@ -43,17 +43,23 @@ Abre la dirección local que indique Vite. La primera apertura muestra el patio 
 2. Elige Habitación. Arrastra para dibujar o escribe origen, largo, fondo, altura y espesor en el inspector. Insertar por medidas crea la habitación. El piso se forma al cerrar los muros.
 3. Usa Puerta o Ventana sobre un muro dibujado. Pulsa una pieza, escribe sus medidas y confirma con Intro. Usa 2D, 3D o Dividida para revisar. Las cotas del plano están en metros y se calculan a ejes.
 4. Los cambios se guardan localmente. Exportar crea un JSON que puedes importar en otro equipo. Importar genera una copia. El historial de deshacer dura la sesión del proyecto. Mantén copias antes de borrar los datos del navegador.
-5. En un teléfono, usa el icono de panel superior derecho para abrir propiedades. Construir y Objetos se encuentran abajo. En el patio, Fotos y Costos contienen los datos de referencia originales.
+5. En un teléfono, usa el icono de panel superior derecho para abrir propiedades. Construir y Objetos se encuentran abajo. Costos muestra las cantidades. El recorrido fotográfico solo está disponible en local.
+
+### Calcar un plano
+
+En Construir importa una imagen o la primera página de un PDF. Marca dos puntos de distancia conocida y escribe su medida real para calibrar la escala. Ajusta el giro y la opacidad y fija el fondo antes de trazar muros. El JSON local conserva la referencia. Al publicar se retira el plano y su imagen, salvo que también se utilice como material.
 
 ## Muros del patio
 
 En la vista 2D o 3D pulsa directamente sobre la pared. También puedes elegirla en Inspector → Muros del patio. Ajusta la altura, el espesor, la longitud o el acabado. Las ventanas y la puerta se desplazan con su pared. Las ventanas altas aparecen en 3D y en el selector. Los patios anteriores se convierten al abrirlos en el mismo navegador o importar su JSON. Si dibujaste un muro cercano y paralelo, revisa los tramos identificados como conservados. Comprueba las medidas en obra.
 
+El lavadero, la losa, el muro y la cubierta de la lavandería, el poste, el mueble, el registro, el aire acondicionado y el aplique de fachada pasan a ser piezas editables al abrir el patio. Una vez migrado, el proyecto recuerda las eliminaciones.
+
 ## Interiores
 
 Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa. Activa Solo navegar (tecla N) para girar, desplazar y acercar la vista 3D sin seleccionar ni mover piezas (la rueda presionada o el clic derecho desplazan la vista, en 3D y en el plano); V o N vuelven a editar. Para mirar techos y cielos acerca con la rueda apuntando hacia arriba y arrastra hacia arriba: la cámara puede bajar incluso del suelo, que se oculta desde abajo. Ocultar muros (activo por defecto) baja a un zócalo los muros que quedan entre la cámara y el proyecto al girar; las imágenes de Renderizar salen siempre con los muros completos.
 
-En Objetos, busca por nombre o filtra por estancia. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
+En Objetos, busca por nombre o filtra por estancia, estilo y color. El catálogo abre con las piezas modernas. Busca también en Clásico y vintage o en Básicos. Puedes modificar las medidas y los acabados de los muebles paramétricos desde Propiedades. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
 
 En Materiales, selecciona primero una superficie. En muros dibujados, Cara A y Cara B corresponden a los dos lados según el sentido del trazo. En muebles se puede elegir una parte por material de origen. Puedes importar una textura JPG, PNG o WebP y guardar un acabado con nombre. El plano es una referencia simplificada del color. Usa 3D para comprobar el acabado.
 
@@ -64,6 +70,14 @@ Para archivos personales usa Objetos → GLB / GLTF. Elige un GLB integrado o el
 En Exteriores, elige una superficie y marca las esquinas en 2D. Cierra pulsando el primer punto. Selecciona la zona para ajustar vértices, cotas, pendiente, espesor y borde. Gira la zona para orientar su pendiente. Coloca plantas, maceteros y luces desde el mismo panel. Acerca un aplique doble al muro para orientarlo. El ajuste se hace al colocarlo o arrastrarlo y no crea un vínculo permanente.
 
 Para comparar el césped del patio usa Reutilizar 10,34 m². Los tres esquemas redistribuyen las piezas del ejemplo. Comprueba los cortes reales antes de ejecutarlos. El resto de superficies son alternativas añadidas por el usuario. En Costos revisa cantidades, elige proveedor, registra precios unitarios y descarga el CSV. Comprueba las capas solapadas por separado y revisa los precios pendientes.
+
+### Cómo superponer césped, grava y pisos
+
+1. Selecciona una superficie en el plano o en 3D. En **Propiedades → Capas del suelo** puedes pulsar el nombre de una capa cubierta para seleccionarla. El panel indica la base y el tope de cada pieza que comparte superficie con la selección. En 3D, activa **Ocultar muros** para apartar también el techo mientras editas el suelo desde arriba.
+2. Elige la que deba quedar arriba y pulsa **Colocar encima**. Por ejemplo, con una grava de 4 cm que empieza en cero, el césped de 2,3 cm queda entre 4 y 6,3 cm. **Al suelo** restablece la elevación a cero. Puedes deshacer ambos cambios.
+3. Si ves «Se cruzan» o «Mismo nivel», hay material que coincide en altura. El apoyo se calcula una vez sobre la zona común. Repítelo tras cambiar la pendiente, el espesor o la posición de la base. Los bordes y las hojas decorativas no forman parte del cálculo.
+
+En los pisos rectangulares la elevación desplaza la losa completa. Se conserva el acabado original de 9 mm y el ajuste de 3 mm por piso anterior coincidente. Las zonas exteriores usan la elevación como base. La vista 2D representa el orden por altura máxima y el 3D muestra las pendientes. El nivel cero de referencia y el suelo automático de los recintos no son piezas sueltas.
 
 ## Visualización
 
@@ -100,6 +114,8 @@ node docs/verify-studio.mjs
 node docs/verify-interiors.mjs
 node docs/verify-walls.mjs
 node docs/verify-outside.mjs
+node docs/verify-layers.mjs
+node docs/verify-rioja.mjs
 node docs/verify-patio-light.mjs
 node docs/verify-visual.mjs
 node docs/verify-commands.mjs
@@ -135,6 +151,8 @@ npx vite preview --base=/Trazo/
 Los datos de cada proyecto se guardan en el navegador de quien lo abre (IndexedDB). Para compartir uno, usa **Publicar**.
 
 ## Proyectos publicados (guardados en git)
+
+[Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) se abre en modo de solo lectura. Pulsa **Editar una copia** para trabajar en tu dispositivo. Si conservas una versión más reciente en otro sitio, expórtala allí como JSON e impórtala en GitHub Pages. Los cambios locales no se trasladan automáticamente entre direcciones. Para editar el plano sin cambiar el archivo público, evita volver a publicar con el mismo enlace.
 
 **Publicar** guarda el proyecto en `public/proyectos/<enlace>.json` y lo añade a `public/proyectos/index.json` con un solo commit en `main`. El workflow de Pages lo despliega en unos 2 minutos y queda en `https://cristobalburgos.github.io/Trazo/?p=<enlace>`. Quien abre el enlace lo ve en solo lectura y puede pulsar **Editar una copia** para guardarlo en su navegador. Los publicados también aparecen en Mis proyectos. Volver a publicar con el mismo enlace lo reemplaza, y **Retirar** lo borra del sitio (sigue en el historial de git).
 

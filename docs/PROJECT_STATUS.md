@@ -138,3 +138,13 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 - El catálogo abre con lo moderno: los modelos clásicos o antiguos pasan a la categoría «Clásico y vintage» y el kit low-poly a «Básicos»; ambos salen al buscar o al elegir su categoría.
 - Plantillas nuevas: Sala moderna (reemplaza a Sala realista), Cocina realista, Baño realista y Dormitorio moderno.
 - Validación: 69 pruebas (fixtures.test.ts nuevo), compilación correcta y los 18 recorridos de navegador, incluido docs/verify-fixtures.mjs nuevo. docs/tools/muebles-hoja.html muestra todas las variantes de un tipo para revisión visual.
+
+## Integración en GitHub Pages · 12 de diciembre de 2026
+
+La rama principal publica [el editor](https://cristobalburgos.github.io/Trazo/) y [Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) con el flujo de GitHub Actions. Se integraron las piezas editables del patio (#14), la cámara bajo el suelo (#15), el calco de imágenes y PDF a escala (#16) y el catálogo de muebles paramétricos (#17). Se mantuvo el JSON publicado. Para trasladar un proyecto guardado únicamente en otro dominio, expórtalo allí e importa ese archivo en Pages.
+
+**Capas del suelo** muestra base, tope y posición relativa de las superficies que se superponen. «Colocar encima» determina la elevación en la posición actual. Al cambiar la base o desplazar una pieza hay que revisar el apoyo. Desde arriba, «Ocultar muros» también aparta los techos del editor mientras está seleccionada una superficie. En suelos con pendientes diferentes puede quedar espacio entre capas.
+
+En la versión revisada de Patio La Rioja hay una alternativa de césped sintético de 5 × 1,90 m con centro X en −3,80 m, fuera del área principal. Para probarla en el centro, pulsa «Editar una copia», selecciona la zona en el plano y escribe 3,95 m en Centro X. Comprueba el solape con la tira pequeña. Esa alternativa de 9,50 m² se debe evaluar como sustitución si solo se cuenta con los 10,34 m² originales.
+
+Pruebas de referencia en Chromium con la ruta base de Pages y sin recorrido fotográfico. `docs/verify-layers.mjs` comprueba el apoyo, la selección y el historial. `docs/verify-rioja.mjs` abre la publicación local, crea una copia y comprueba la superposición en el plano y en 3D. `docs/verify-publish.mjs` usa GitHub simulado para comprobar publicación, copia y retirada sin escribir en el repositorio real.

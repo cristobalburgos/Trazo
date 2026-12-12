@@ -140,6 +140,10 @@ function textureFrom(canvas: HTMLCanvasElement, color: boolean) {
   return texture
 }
 
+export function turfFibers() {
+  return textureFrom(makeSwatch('turf').bump, false)
+}
+
 function metricBox(width: number, height: number, depth: number, scale?: number) {
   const box = new THREE.BoxGeometry(width, height, depth)
   if (!scale) return box

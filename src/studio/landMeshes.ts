@@ -47,7 +47,7 @@ export function zoneMesh(a: Piece, g: T.Group) {
       edge.userData.trim = true
     })
   const key = a.finishes?.all?.key || zone.type
-  if (key === 'grass' || key === 'turf') {
+  if (key === 'grass') {
     const rand = random(27),
       count = Math.min(14000, Math.ceil(metrics(a).area * 1800)),
       d = new T.Object3D()
@@ -59,7 +59,7 @@ export function zoneMesh(a: Piece, g: T.Group) {
       if (!pointInPolygon([x, z], pts)) continue
       d.position.set(x, altitude(a, x) + 0.006, -z)
       d.rotation.set(rand() - 0.5, rand() * 6, rand() - 0.5)
-      d.scale.set(1, (0.6 + rand()) * (key === 'grass' ? 1.45 : 0.65), 1)
+      d.scale.set(1, (0.6 + rand()) * 1.45, 1)
       d.updateMatrix()
       blades.setMatrixAt(k, d.matrix)
       blades.setColorAt(k++, new T.Color(a.finishes?.all?.color || a.color).multiplyScalar(0.48 + rand()))

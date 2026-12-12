@@ -1,6 +1,8 @@
 import { StairFields } from './StairFields'
 import { FixtureFields } from './FixtureFields'
 import { fixturePreset } from './fixtures'
+import { LayerPanel } from './LayerPanel'
+import { isSurface } from './land'
 import { OutdoorFields, outdoorTitle } from './Outside'
 import { defaultAsset, catalog } from './finishes'
 import { PaintBucket } from 'lucide-react'
@@ -195,7 +197,12 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
       edit(next)
     }
     const field = (key: 'x' | 'z' | 'width' | 'height' | 'depth' | 'offset' | 'sill', label: string) => (
-      <Field {...u} label={label} n={a[key] ?? 0} on={(v) => patch({ [key]: v })} />
+      <Field
+        {...u}
+        label={label}
+        n={a[key] ?? 0}
+        on={(v) => patch({ [key]: v })}
+      />
     )
     return (
       <div className="props">
@@ -223,6 +230,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         {fixed ? (
           <p className="note">
             Medida de referencia · {fmt(a.width)} × {fmt(a.depth)} m
+            {a.kind === 'turf' && field('sill', 'Elevación')}
           </p>
         ) : (
           <div className="fields">
@@ -232,7 +240,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             {!['pot', 'table'].includes(a.kind) &&
               field(
                 'height',
-                a.kind === 'bed' || a.zone
+                isSurface(a)
                   ? 'Espesor'
                   : a.kind === 'ceiling'
                     ? 'Canto'
@@ -240,7 +248,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
                       ? 'Altura total'
                       : 'Altura',
               )}
-            {(a.zone ||
+            {(isSurface(a) ||
               a.flora ||
               a.light ||
               a.host ||
@@ -248,6 +256,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
               field('sill', a.kind === 'ceiling' ? 'Altura del cielo' : 'Elevación')}
           </div>
         )}
+        {isSurface(a) && <LayerPanel p={p} a={a} edit={edit} select={select} unit={unit} />}
         <OutdoorFields a={a} edit={edit} unit={unit} />
         <CeilingFields a={a} patch={patch} u={u} />
         <StairFields a={a} patch={patch} u={u} />
