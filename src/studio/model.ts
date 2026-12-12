@@ -5,6 +5,7 @@ import { editablePatio } from './patioWalls'
 import { media, finish, fileId, defaultAsset, base, type Media, type Finish } from './finishes'
 import { z } from 'zod'
 import { ceilingSpec, screenSpec } from './ceilings'
+import { stairSpec } from './stairs'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
 import { readSettings } from '../legacy'
 import { parseBudgetState, type BudgetState } from '../budget-data'
@@ -52,6 +53,7 @@ const shape = z.object({
     'fixture',
     'zone',
     'ceiling',
+    'stair',
     'slats',
   ]),
   label: z.string().max(100),
@@ -91,6 +93,7 @@ const shape = z.object({
   finishes: z.record(z.string().regex(/^(all|front|back|top|part[0-9]+)$/), finish).optional(),
   asset: z.unknown().transform(readAsset).optional(),
   ceiling: ceilingSpec.optional(),
+  stair: stairSpec.optional(),
   screen: screenSpec.optional(),
 })
 export type Piece = z.infer<typeof shape>
@@ -133,6 +136,7 @@ export type Tool =
   | 'column'
   | 'beam'
   | 'ceiling'
+  | 'stair'
   | 'slats'
   | 'panel'
   | `model:${string}`
@@ -152,9 +156,7 @@ export const corners = (p: Piece) => [
 export function rooms(p: Project) {
   const pt = ([x, y]: V) => ({ x, y })
   const raw = faces(
-    p.pieces
-      .filter((a) => a.kind === 'wall')
-      .map((a) => ({ id: a.id, start: pt(at(a, 0)), end: pt(at(a, a.width)) })),
+    p.pieces.filter((a) => a.kind === 'wall').map((a) => ({ id: a.id, start: pt(at(a, 0)), end: pt(at(a, a.width)) })),
   )
   const all = raw.map((f) => {
     const ring = f.polygon.map(({ x, y }): V => [x, y])
@@ -304,16 +306,14 @@ export function normalized(p: Project): Project {
     if (a.kind === 'asset' && !a.asset && !a.model) throw Error('Modelo inválido.')
     if (
       a.model &&
-      (a.kind !== 'asset' ||
-        a.asset ||
-        !defaultAsset(p.resources, a.model) ||
-        p.resources[a.model]?.type === 'image')
+      (a.kind !== 'asset' || a.asset || !defaultAsset(p.resources, a.model) || p.resources[a.model]?.type === 'image')
     )
       throw Error('Modelo desconocido.')
     if (a.kind === 'asset' && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
       throw Error('La elevación debe estar entre 0 y 200 m.')
     if (a.kind !== 'asset' && (a.group || a.locked || a.hidden)) throw Error('Selección incompatible.')
-    if ((a.ceiling && a.kind !== 'ceiling') || (a.screen && a.kind !== 'slats')) throw Error('Acabado incompatible.')
+    if ((a.ceiling && a.kind !== 'ceiling') || (a.screen && a.kind !== 'slats') || (a.stair && a.kind !== 'stair'))
+      throw Error('Acabado incompatible.')
     Object.values(a.finishes || {}).forEach(validateFinish)
     if (
       a.kind === 'bed' &&
@@ -339,8 +339,7 @@ export function normalized(p: Project): Project {
       (a.sill ?? 0) + a.height > w.height + 0.00001
     )
       throw Error('El hueco debe caber en el muro. Revisa ancho, altura y posición.')
-    if (p.pieces.some((b) => b !== a && a.host === b.host && clash(a, b)))
-      throw Error('Hay otro hueco en ese tramo.')
+    if (p.pieces.some((b) => b !== a && a.host === b.host && clash(a, b))) throw Error('Hay otro hueco en ese tramo.')
     return attached(a, w)
   })
   return { ...p, pieces }
@@ -447,8 +446,7 @@ export function patioProject(data?: unknown): Project {
         width: (a.garden?.width ?? i.width) * scale,
         depth: (a.garden?.depth ?? i.depth) * scale,
         height:
-          a.garden?.thickness ??
-          (i.kind === 'table' ? 0.75 : i.kind === 'pot' ? 1 : i.kind === 'lamp' ? 0.23 : 0.023),
+          a.garden?.thickness ?? (i.kind === 'table' ? 0.75 : i.kind === 'pot' ? 1 : i.kind === 'lamp' ? 0.23 : 0.023),
         color: i.kind === 'turf' ? '#72954e' : '#e6e1d5',
       }
     })

@@ -6,6 +6,7 @@ import { planting, zoneMesh, lighting } from './landMeshes'
 import { ground } from './land'
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
+import { stairMesh } from './stairMeshes'
 import { ceilingFinish } from './ceilings'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as T from 'three'
@@ -137,6 +138,10 @@ export function architecture(p: Project) {
     if (a.model) continue
     if (a.kind === 'ceiling') {
       ceilingMesh(g, a, p.night, budget)
+      continue
+    }
+    if (a.kind === 'stair') {
+      stairMesh(g, a)
       continue
     }
     if (a.kind === 'slats') {
@@ -963,8 +968,8 @@ function ObjectBar({ a, many, mode, tools }: { a: Piece; many: boolean; mode: Gi
       {!a.host && b('Duplicar · Ctrl+D', <Copy />, tools.duplicate)}
       {a.model && !many && b(a.mirror ? 'Quitar espejo' : 'Espejo', <FlipHorizontal2 />, tools.mirror, !!a.mirror)}
       {a.model && !many && b('Reemplazar modelo', <Replace />, tools.replace)}
-      {b('Ocultar', <EyeOff />, tools.hide)}
-      {b('Bloquear', <Lock />, tools.lock)}
+      {a.kind === 'asset' && b('Ocultar', <EyeOff />, tools.hide)}
+      {a.kind === 'asset' && b('Bloquear', <Lock />, tools.lock)}
       {b('Eliminar · Supr', <Trash2 />, tools.erase)}
       <span className="dims">
         {dims}

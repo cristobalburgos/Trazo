@@ -17,6 +17,7 @@ import {
 } from './model'
 import { dist, distToSegment } from './vendor/geometry'
 import { presets } from '../catalog'
+import { stairDefaults } from './stairs'
 import { ceilingDefaults, ceilingFinish, panelDefaults, panelFinish, screenDefaults, suggestedLights } from './ceilings'
 export function bounds(p: Project) {
   const pts: V[] = p.pieces.filter((o) => !p.patio || (!o.patioWall && !o.glazing)).flatMap(corners)
@@ -55,7 +56,19 @@ export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
         '#d9c5ab',
       ),
     ]
-  else if (t === 'ceiling') {
+  else if (t === 'stair') {
+    // Se dibuja en el sentido de subida; un clic deja una escalera recta de 3 m.
+    const end: V = dist(a, b) < 0.3 ? [a[0] + 3, a[1]] : b
+    next = [
+      {
+        ...line(a, end, h, stairDefaults.flight),
+        kind: 'stair',
+        label: 'Escalera',
+        color: '#d9d4cb',
+        stair: { ...stairDefaults },
+      },
+    ]
+  } else if (t === 'ceiling') {
     const w = Math.max(0.3, Math.abs(a[0] - b[0])),
       d = Math.max(0.3, Math.abs(a[1] - b[1]))
     next = [
