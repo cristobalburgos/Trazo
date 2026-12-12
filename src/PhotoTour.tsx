@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Box, Calculator } from 'lucide-react'
 import './tour.css'
+import { asset, photosAvailable } from './asset'
 
 const stops = [
   { id: 'fondo', name: 'Muro del fondo', caption: 'Desde la corredera hacia los tres paños del muro.', paint: true },
@@ -16,12 +17,15 @@ export function PhotoTour({ onModel, onBudget }: { onModel: () => void; onBudget
   const [proposed, setProposed] = useState(true)
   const stop = stops[index]
   const painted = proposed && stop.paint
-  const src = (id: string, finish = false) => `/recorrido/${id}${finish ? '-pintado' : ''}.webp`
+  const src = (id: string, finish = false) => asset(`/recorrido/${id}${finish ? '-pintado' : ''}.webp`)
   function step(delta: number) {
     setIndex(current => (current + delta + stops.length) % stops.length)
   }
   return <div className="tour-work">
-    <section className="tour-card panel" aria-label="Recorrido fotográfico">
+    {!photosAvailable ? <section className="tour-card panel" aria-label="Recorrido fotográfico">
+      <header className="tour-head"><div><h2>Recorrido fotográfico</h2></div></header>
+      <p style={{ padding: "0 16px 16px" }}>Las fotos de la casa no se incluyen en la versión publicada. Abre Trazo en local para ver el recorrido.</p>
+    </section> : <section className="tour-card panel" aria-label="Recorrido fotográfico">
       <header className="tour-head">
         <div><h2>{stop.name}</h2><span>{index + 1} de {stops.length} vistas</span></div>
         {stop.paint && <div className="segmented" aria-label="Acabado en fotografía">
@@ -44,7 +48,7 @@ export function PhotoTour({ onModel, onBudget }: { onModel: () => void; onBudget
         <button key={s.id} aria-pressed={index===i} onClick={() => setIndex(i)}>
           <img src={src(s.id)} alt="" loading="lazy"/><span>{s.name}</span>
         </button>)}</div>
-    </section>
+    </section>}
     <aside className="tour-notes">
       <section className="panel"><h2>Materiales y acabados</h2>
         <div className="tour-swatch"><i style={{background:'#f8f8f5'}}/><span><b>Paredes</b><small>Látex exterior Tipo 1 · blanco puro</small></span></div>

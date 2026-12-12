@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { base, catalog, type Finish } from './finishes'
 import { bytesOf, checkModel, prepare, cache } from './files'
 import type { Piece } from './model'
+import { asset } from '../asset'
 
 const mats = (m: T.Material | T.Material[]) => (Array.isArray(m) ? m : [m])
 function release(obj: T.Object3D) {
@@ -101,7 +102,7 @@ export function library() {
   function load(key: string) {
     if (!models.has(key)) {
       const raw = Object.hasOwn(catalog, key)
-        ? fetch('/models/' + key + '.glb').then((r) => {
+        ? fetch(asset('/models/' + key + '.glb')).then((r) => {
             if (!r.ok) throw Error('Modelo no disponible.')
             return r.arrayBuffer()
           })
@@ -178,7 +179,7 @@ function coat(m: T.Material, f: Finish, ctx: Refresh) {
   const def = base(f.key)
   const maps: [string, 'map' | 'roughnessMap' | 'normalMap'][] = []
   if (def?.path || !def) maps.push([def?.path || f.key, 'map'])
-  if (def?.path?.startsWith('/materiales/')) {
+  if (def?.path?.startsWith(asset('/materiales/'))) {
     maps.push(
       [def.path.replace('color', 'normal'), 'normalMap'],
       [def.path.replace('color', 'rough'), 'roughnessMap'],

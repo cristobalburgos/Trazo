@@ -24,6 +24,7 @@ import { type Piece, type Project, type Tool, fmt, uid } from './model'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
 import { tools, Thumb } from './LibraryPanel'
+import { asset } from '../asset'
 type Common = { p: Project; save: (next: Project) => void; warn: (s: string) => void; close: () => void }
 function Heading({ name, close }: { name: string; close: () => void }) {
   return (
@@ -64,7 +65,7 @@ export function Objects({
     .map(([key, m]) => ({ ...m, key, tags: '', path: m.thumb, category: 'Mis modelos' }))
   const items = [
     ...custom,
-    ...Object.entries(catalog).map(([key, m]) => ({ ...m, key, path: '/thumbs/' + key + '.webp' })),
+    ...Object.entries(catalog).map(([key, m]) => ({ ...m, key, path: asset('/thumbs/' + key + '.webp') })),
   ]
   const choices = ['Todos', ...new Set(items.map((m) => m.category)), 'Básicos']
   const matches = (text: string) => normalize(text).includes(normalize(q))
