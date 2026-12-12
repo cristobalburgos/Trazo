@@ -94,7 +94,17 @@ export const surfaces = [
   photo('pvc-caoba', 'PVC caoba', 'Madera PVC', '#a85d36', 0.5, 2.4),
   photo('pvc-roble', 'PVC roble miel', 'Madera PVC', '#c99560', 0.55, 1.6),
   photo('pvc-nogal', 'PVC nogal', 'Madera PVC', '#6f4a33', 0.5, 2.4),
-  photo('floor-porcelain', 'Porcelanato', 'Porcelanato', '#dfd9cc', 0.25, 1.2),
+  photo('floor-porcelain', 'Azulejo azul', 'Cerámica', '#dfd9cc', 0.25, 1.2),
+  // Revestimientos con patrón (docs/tools/patterns.py): scale = metros que cubre cada imagen.
+  photo('pattern-herringbone-oak', 'Roble en espiga', 'Madera', '#c8925a', 0.55, 1.2),
+  photo('pattern-herringbone-walnut', 'Nogal en espiga', 'Madera', '#6b4a2c', 0.55, 1.2),
+  photo('pattern-porcelain-60', 'Porcelanato crema 60 × 60', 'Porcelanato', '#ddd7cb', 0.22, 1.2),
+  photo('pattern-porcelain-120', 'Porcelanato gris 60 × 120', 'Porcelanato', '#b6b6b4', 0.22, 1.2),
+  photo('pattern-calacatta', 'Mármol calacatta 60 × 120', 'Mármol', '#eeebe5', 0.15, 1.2),
+  photo('pattern-checker-marble', 'Damero blanco y negro', 'Mármol', '#8d8f93', 0.2, 1.6),
+  photo('pattern-hex-white', 'Hexagonal blanco', 'Cerámica', '#e6e6e2', 0.35, 1.39),
+  photo('pattern-hex-terracotta', 'Hexagonal terracota', 'Cerámica', '#b0603f', 0.6, 1.39),
+  photo('pattern-subway-white', 'Metro blanco 7,5 × 15', 'Cerámica', '#ececea', 0.2, 1.2),
   photo('floor-tile-gray', 'Cerámica gris', 'Cerámica', '#a5a6a6', 0.42, 1.2),
   photo('floor-marble-white', 'Mármol blanco', 'Mármol', '#efeded', 0.2, 1.8),
   photo('concrete', 'Hormigón', 'Hormigón', '#9f9c94'),
@@ -114,6 +124,8 @@ export const surfaces = [
   photo('floor-carpet-beige', 'Tejido arena', 'Tela', '#ceb798', 0.93, 0.6),
   photo('floor-carpet-gray', 'Tejido gris', 'Tela', '#84868c', 0.95, 0.6),
 ]
+// Familias que se muestran como filtros en Materiales, en orden de uso habitual.
+export const materialKinds = ['Madera', 'Porcelanato', 'Mármol', 'Cerámica', 'Piedra', 'Pintura', 'Madera PVC']
 export const base = (key?: string) => surfaces.find((s) => s.default.key === key)
 export const defaultAsset = (files: Record<string, Media>, key: string) =>
   Object.hasOwn(catalog, key) ? catalog[key] : files[key]

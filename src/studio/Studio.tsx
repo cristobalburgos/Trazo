@@ -11,7 +11,7 @@ import { Objects, Materials, Manipulation } from './Interiors'
 import { PaintBucket } from 'lucide-react'
 import { selection, transform, duplicateSet, furnished, furnishedReal, groupChange } from './transforms'
 import { defaultAsset } from './finishes'
-import type { Gizmo, ObjectTools } from './Viewport'
+import type { ObjectTools } from './Viewport'
 import { unpack } from './files'
 import { Publish, PublishedList, usePublished } from './Publish'
 import { fetchPublished, remember } from './publish'
@@ -158,8 +158,7 @@ export function Studio() {
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)
-  const [gizmo, setGizmo] = useState<Gizmo>('translate'),
-    [swapping, setSwapping] = useState(false)
+  const [swapping, setSwapping] = useState(false)
   // Proyecto publicado abierto en solo lectura (slug del enlace ?p=); no se guarda en este navegador.
   const [viewing, setViewing] = useState<string | null>(null)
   const [publicList] = usePublished(dialog === 1)
@@ -479,7 +478,6 @@ export function Studio() {
     }
   }
   const tools: ObjectTools = {
-    setGizmo,
     turn() {
       if (!item) return
       if (selected.length > 1 && item.kind === 'asset') {
@@ -562,8 +560,6 @@ export function Studio() {
         setBrowse(!browse)
         warn(browse ? 'Editar piezas en 3D' : 'Solo navegar · las piezas no se mueven')
       } else if (key === 'm') activate('wall')
-      else if (key === 'w' && !ctrl && mode !== '2D') setGizmo('translate')
-      else if (key === 'e' && !ctrl && mode !== '2D') setGizmo('rotate')
     }
     window.addEventListener('keydown', listen)
     return () => window.removeEventListener('keydown', listen)
@@ -853,7 +849,6 @@ export function Studio() {
                   grid={grid}
                   zoom={zoom}
                   browse={browse && !mini3}
-                  gizmo={gizmo}
                   tools={viewing ? undefined : tools}
                   cutaway={cutaway}
                 />

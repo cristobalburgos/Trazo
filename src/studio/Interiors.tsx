@@ -19,7 +19,17 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
-import { catalog, defaultAsset, surfaces, base, sampleFinish, slotLabel, type Finish, type Media } from './finishes'
+import {
+  catalog,
+  defaultAsset,
+  surfaces,
+  base,
+  materialKinds,
+  sampleFinish,
+  slotLabel,
+  type Finish,
+  type Media,
+} from './finishes'
 import { type Piece, type Project, type Tool, fmt, uid } from './model'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
@@ -337,6 +347,7 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
   const enabled = canPaint(a, id) && !a?.locked
   const [slot, face] = useState('all'),
     [q, search] = useState(''),
+    [kind, pick] = useState('Todos'),
     [name, rename] = useState('')
   const ref = useRef<HTMLInputElement>(null)
   const slots = a?.model
@@ -365,6 +376,7 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
   }
   function swatch(label: string, v: Finish, image?: string | null) {
     if (q && !normalize(label + ' ' + (base(v.key)?.category || '')).includes(normalize(q))) return null
+    if (kind !== 'Todos' && base(v.key)?.category !== kind) return null
     return (
       <button
         key={label + v.key}
@@ -380,12 +392,7 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
       </button>
     )
   }
-  function field(
-    key: 'scale' | 'rough' | 'metal' | 'rotation' | 'repeat',
-    label: string,
-    min: number,
-    max: number,
-  ) {
+  function field(key: 'scale' | 'rough' | 'metal' | 'rotation' | 'repeat', label: string, min: number, max: number) {
     const v = current[key]
     return (
       <label>
@@ -517,6 +524,13 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
           <Search />
           <input value={q} onChange={(e) => search(e.target.value)} placeholder="Buscar material" />
         </label>
+        <div className="kinds" role="group" aria-label="Tipo de material">
+          {['Todos', ...materialKinds].map((k) => (
+            <button key={k} className={k === kind ? 'on' : ''} aria-pressed={k === kind} onClick={() => pick(k)}>
+              {k}
+            </button>
+          ))}
+        </div>
         <div className="finishes">
           {Object.entries(p.palette).map(([label, v]) =>
             swatch(label, v, base(v.key)?.path || p.resources[v.key]?.thumb),

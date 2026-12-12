@@ -112,6 +112,7 @@ node docs/verify-ceilings.mjs
 node docs/verify-gizmo.mjs
 node docs/verify-stairs.mjs
 node docs/verify-laundry-fans.mjs
+node docs/verify-patterns.mjs
 node docs/verify-catalog.mjs
 ```
 

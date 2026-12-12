@@ -91,11 +91,22 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 
 12 de diciembre de 2026. Primer punto de la comparación con Coohom: manipular objetos en la vista 3D sin pasar por el plano.
 
-- Al seleccionar una pieza en 3D aparece un gizmo (TransformControls de Three.js) anclado sobre la pieza: flechas X y Z para moverla en planta y flecha vertical para su Elevación cuando la pieza la admite. Con W se mueve y con E se gira con un anillo vertical en pasos de 15°. El cuerpo de la pieza se sigue pudiendo arrastrar como antes.
-- Barra flotante sobre la pieza: Mover, Girar, Girar 90°, Duplicar, Espejo y Reemplazar modelo (solo modelos), Ocultar, Bloquear, Eliminar, y medidas con la altura al suelo.
+- Al seleccionar una pieza en 3D aparece un gizmo propio (sustituyó a TransformControls tras comparar con Coohom): un anillo azul de giro sobre el piso alrededor de la huella de la pieza, con marcas cada 15° (más largas cada 90°), un botón en el frente de la pieza, sector sombreado del ángulo girado y lectura en vivo junto al cursor (+13° y el ángulo absoluto). El giro va en pasos de 1° con imán a múltiplos de 45° a menos de 2°; con Mayús, en pasos de 15°.
+- Flecha verde vertical sobre la pieza para la altura al suelo (Elevación) cuando la pieza la admite: pasos de 1 cm (Mayús: 10 cm) con lectura en vivo; el anillo sube con la pieza.
+- Cotas en azul desde la pieza hasta el muro más cercano en cada dirección, con etiqueta en metros; se recalculan al arrastrar la pieza o girarla. Las líneas del gizmo tienen grosor en píxeles (Line2) y se resaltan al pasar el ratón.
+- El cuerpo de la pieza se sigue arrastrando para moverla en planta. Los muros no muestran el anillo.
+- Barra flotante sobre la pieza: Girar 90°, Duplicar, Espejo y Reemplazar modelo (solo modelos), Ocultar, Bloquear, Eliminar, y medidas con la altura al suelo.
 - Reemplazar modelo abre Objetos; el siguiente modelo elegido sustituye al seleccionado conservando posición, giro y elevación. Esc cancela.
 - Espejo añade el campo opcional `mirror` a la pieza (Project sigue en v3). El gizmo no sale en las imágenes de Renderizar ni en Solo navegar, Recorrido o proyectos publicados en solo lectura.
-- Validación: 60 pruebas, compilación correcta, docs/verify-gizmo.mjs nuevo más verify-browse, verify-studio, verify-interiors, verify-walls, verify-visual y verify-ceilings en Chromium, sin errores de consola.
+- Validación: 64 pruebas, compilación correcta, docs/verify-gizmo.mjs (anillo, flecha, cotas y barra) más verify-patterns, verify-stairs, verify-laundry-fans, verify-browse, verify-studio, verify-interiors, verify-walls, verify-visual y verify-ceilings en Chromium, sin errores de consola.
+
+## Revestimientos con patrón
+
+12 de diciembre de 2026. Segundo punto de la comparación con Coohom.
+
+- Nueve revestimientos nuevos generados en local con docs/tools/patterns.py: espiga de roble y de nogal, porcelanato 60×60 y 120×60, mármol calacatta, damero de mármol, hexágono blanco y terracota, y azulejo metro blanco. La espiga se comprueba píxel a píxel (cada píxel cubierto una sola vez) para que repita sin costuras.
+- Materiales filtra por familia: Madera, Porcelanato, Mármol, Cerámica, Piedra, Pintura y Madera PVC. El antiguo «porcelanato» azul pasa a llamarse Azulejo azul.
+- Validación: docs/verify-patterns.mjs.
 
 ## Escaleras
 

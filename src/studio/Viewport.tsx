@@ -11,26 +11,15 @@ import { stairMesh } from './stairMeshes'
 import { ceilingFinish } from './ceilings'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as T from 'three'
-import {
-  Copy,
-  EyeOff,
-  FlipHorizontal2,
-  Lock,
-  LockOpen,
-  Move,
-  Replace,
-  RotateCw,
-  RotateCwSquare,
-  Trash2,
-} from 'lucide-react'
+import { Copy, EyeOff, FlipHorizontal2, Lock, LockOpen, Replace, RotateCwSquare, Trash2 } from 'lucide-react'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { TransformControls } from 'three/addons/controls/TransformControls.js'
+import { createRig, clearances, type Clearance } from './gizmo'
 import { Sky } from 'three/addons/objects/Sky.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createWorld } from '../scene'
 import { loadPhotoMaterials, type PhotoMaterials } from '../sceneMaterials'
 import { type Item } from '../model'
-import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop, fmt } from './model'
+import { type Piece, type Project, type Tool, type V, rooms, move, ends, floorTop, fmt, angle } from './model'
 import { bounds, type EditorProps, snapPoint } from './actions'
 
 type Props = EditorProps & {
@@ -43,12 +32,9 @@ type Props = EditorProps & {
   grid: boolean
   browse?: boolean
   cutaway?: boolean
-  gizmo?: Gizmo
   tools?: ObjectTools
 }
-export type Gizmo = 'translate' | 'rotate'
 export type ObjectTools = {
-  setGizmo: (g: Gizmo) => void
   turn: () => void
   duplicate: () => void
   mirror: () => void
@@ -62,8 +48,8 @@ const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].in
 export const lifts = (a: Piece) =>
   !!(a.zone || a.flora || a.light || a.host || ['beam', 'floor', 'asset', 'ceiling', 'slats'].includes(a.kind))
 export const turns = (a: Piece) => !a.host && !a.zone && a.light?.type !== 'wall'
-// Giro alrededor del eje vertical leído del cuaternión, sin los saltos de los ángulos de Euler.
-const yaw = (q: T.Quaternion) => 2 * Math.atan2(q.y, q.w)
+const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r))
+const degrees = (r: number) => Math.round((((r * 180) / Math.PI) % 360) + 360) % 360
 export function architecture(p: Project) {
   const root = new T.Group()
   // Luces reales de los cielos; las demás empotradas solo brillan.
@@ -255,20 +241,20 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   const controls = new OrbitControls(camera, canvas)
   controls.maxPolarAngle = Math.PI * 0.495
   controls.minDistance = 0.3
-  // Gizmo de objetos: flechas para mover y anillo para girar la pieza seleccionada.
-  const gizmo = new TransformControls(camera, canvas)
-  const handles = gizmo.getHelper()
-  handles.name = 'gizmo'
-  gizmo.setSize(0.9)
-  gizmo.showXY = false
-  gizmo.showYZ = false
-  scene.add(handles)
-  // El gizmo se ancla sobre la pieza (no en su base) para que el cuerpo siga pudiendo arrastrarse.
-  const pivot = new T.Object3D()
-  pivot.name = 'gizmo-pivot'
-  scene.add(pivot)
-  let target: T.Object3D | undefined
-  let held: { id: string; pos: T.Vector3; quat: T.Quaternion; objPos: T.Vector3; objQuat: T.Quaternion } | undefined
+  // Gizmo de objetos: anillo de giro sobre el piso, flecha de altura y cotas a los muros.
+  const rig = createRig(scene)
+  let spin:
+    | { a: Piece; obj: T.Object3D; quat: T.Quaternion; start: number; last: number; turn: number; delta: number }
+    | undefined
+  let raise: { a: Piece; obj: T.Object3D; y0: number; start: number; plane: T.Plane; sill: number } | undefined
+  let shown: Clearance[] = []
+  const readout = document.createElement('div')
+  readout.className = 'gizmo-readout'
+  readout.hidden = true
+  const marks = document.createElement('div')
+  marks.className = 'gizmo-marks'
+  host.append(readout, marks)
+  let pointer = { x: 0, y: 0 }
   // La rueda acerca hacia el cursor: acercarse al techo sube el centro de giro y deja mirar hacia arriba.
   controls.zoomToCursor = true
   // Botón central (rueda presionada) o derecho desplazan; la rueda sigue acercando.
@@ -349,11 +335,36 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   const tour = walker(camera, controls.target, canvas, () => read().p, render)
   const box3 = new T.Box3(),
     tip = new T.Vector3()
+  // El anillo sigue a la pieza mientras se arrastra; las cotas y la lectura se sitúan en pantalla.
+  function gauges(obj?: T.Object3D) {
+    const w = host.clientWidth,
+      h = host.clientHeight
+    if (obj && rig.state.active) {
+      rig.follow(obj)
+      rig.scale(camera)
+    }
+    const spans = marks.children as HTMLCollectionOf<HTMLElement>
+    while (spans.length < shown.length) marks.append(document.createElement('span'))
+    for (let i = 0; i < spans.length; i++) {
+      const c = shown[i],
+        el = spans[i]
+      if (!c || !rig.state.active || walking()) {
+        el.hidden = true
+        continue
+      }
+      const m = new T.Vector3((c.from[0] + c.to[0]) / 2, rig.base + 0.02, -(c.from[1] + c.to[1]) / 2).project(camera)
+      el.hidden = m.z > 1
+      el.textContent = fmt(c.d) + ' m'
+      el.style.transform = `translate(${Math.round(((m.x + 1) / 2) * w)}px, ${Math.round(((1 - m.y) / 2) * h)}px) translate(-50%, -50%)`
+    }
+    if (!readout.hidden) readout.style.transform = `translate(${pointer.x + 16}px, ${pointer.y + 14}px)`
+  }
   // Barra flotante: se sitúa sobre la pieza seleccionada en cada fotograma.
   function place() {
+    const obj = read().id ? scene.getObjectByName('piece/' + read().id) : undefined
+    gauges(obj)
     const bar = host.querySelector<HTMLElement>('.objbar')
     if (!bar) return
-    const obj = read().id ? scene.getObjectByName('piece/' + read().id) : undefined
     if (!obj || walking()) {
       bar.style.visibility = 'hidden'
       return
@@ -363,15 +374,14 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     box3.getCenter(tip)
     tip.y = box3.max.y
     tip.project(camera)
-    // Si el gizmo está visible, la barra va por encima de sus flechas y su anillo.
-    if (gizmo.object && target === obj) {
-      const origin = pivot.position.clone(),
-        factor =
-          origin.distanceTo(camera.position) *
-          Math.min((1.9 * Math.tan((Math.PI * camera.fov) / 360)) / camera.zoom, 7),
-        up = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion)
-      const ring = origin.addScaledVector(up, ((factor * gizmo.size) / 4) * 0.7).project(camera)
-      if (ring.z <= 1 && ring.y > tip.y) tip.copy(ring)
+    // Si el gizmo está visible, la barra va por encima de la flecha de altura.
+    if (rig.state.active && rig.state.lifts) {
+      const top = new T.Vector3(tip.x, tip.y, tip.z)
+      const arrow = rig.root
+        .localToWorld(new T.Vector3(0, 0, 0))
+        .setY(box3.max.y + 0.9)
+        .project(camera)
+      if (arrow.z <= 1 && arrow.y > top.y) tip.copy(arrow)
     }
     const w = host.clientWidth,
       h = host.clientHeight
@@ -429,6 +439,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     if (!w || !h) return
     renderer.setPixelRatio(Math.min(1.55, devicePixelRatio))
     renderer.setSize(w, h)
+    rig.size(w, h)
     camera.aspect = w / h
     camera.zoom = (read().mini ? 1 : read().zoom) * Math.min(1, camera.aspect * 1.03)
     camera.updateProjectionMatrix()
@@ -472,93 +483,115 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     sync()
     render()
   }
-  gizmo.addEventListener('change', render)
-  gizmo.addEventListener('dragging-changed', (e) => {
-    controls.enabled = !e.value && !walking()
-  })
-  gizmo.addEventListener('mouseDown', () => {
-    const o = target
-    if (o && gizmo.object)
-      held = {
-        id: read().id,
-        pos: pivot.position.clone(),
-        quat: pivot.quaternion.clone(),
-        objPos: o.position.clone(),
-        objQuat: o.quaternion.clone(),
-      }
-  })
-  gizmo.addEventListener('objectChange', () => {
-    const o = target
-    if (!held || !o) return
-    // La pieza sigue al ancla: mismo desplazamiento y mismo giro sobre su propio eje vertical.
-    o.position.copy(held.objPos).add(pivot.position).sub(held.pos)
-    o.quaternion.copy(pivot.quaternion).multiply(held.quat.clone().invert()).multiply(held.objQuat)
-    if (gizmo.mode === 'translate') {
-      const p = read().p,
-        a = p.pieces.find((x) => x.id === held!.id)
-      if (a) shift(a, o.position.x - held.pos.x, -(o.position.z - held.pos.z))
-    }
-    outline?.update()
-    more.forEach((m) => m.update())
-  })
-  gizmo.addEventListener('mouseUp', () => {
-    const o = target,
-      h = held
-    held = undefined
-    if (!o || !h) return
-    const dx = pivot.position.x - h.pos.x,
-      dz = -(pivot.position.z - h.pos.z),
-      dy = pivot.position.y - h.pos.y,
-      dr = yaw(pivot.quaternion) - yaw(h.quat)
-    pivot.position.copy(h.pos)
-    pivot.quaternion.copy(h.quat)
-    o.position.copy(h.objPos)
-    o.quaternion.copy(h.objQuat)
-    const { p, step } = read(),
-      a = p.pieces.find((x) => x.id === h.id)
-    if (a) shift(a, 0, 0)
-    outline?.update()
-    render()
-    if (!a) return
-    let next = a
-    if (gizmo.mode === 'translate') {
-      if (Math.hypot(dx, dz) > 1e-4) next = move(p, a, snapPoint(p, [a.x + dx, a.z + dz], step))
-      if (Math.abs(dy) > 1e-4 && lifts(a))
-        next = {
-          ...next,
-          sill: Math.max(0, Math.round(((a.sill ?? 0) + dy) * 1000) / 1000),
-        }
-    } else if (Math.abs(dr) > 1e-4) {
-      const r = a.rotation - dr
-      next = { ...a, rotation: Math.atan2(Math.sin(r), Math.cos(r)) }
-    }
-    if (next !== a) read().edit(next)
-  })
   function sync() {
-    const { p, id, browse, mini, selected, gizmo: mode } = read()
+    const { p, id, browse, mini } = read()
     const a = p.pieces.find((x) => x.id === id)
     const obj = a && scene.getObjectByName('piece/' + id)
-    if (gizmo.dragging) return
-    if (!a || !obj || browse || mini || walking() || a.locked || legacy(a) || a.zone) {
-      if (gizmo.object) gizmo.detach()
-      target = undefined
+    if (spin || raise) return
+    const spins = !!a && turns(a) && a.kind !== 'wall',
+      up = !!a && lifts(a)
+    if (!a || !obj || browse || mini || walking() || a.locked || legacy(a) || a.zone || (!spins && !up)) {
+      rig.detach()
+      shown = []
       return
     }
-    const rotate = mode === 'rotate' && turns(a) && selected.length <= 1
-    gizmo.setMode(rotate ? 'rotate' : 'translate')
-    gizmo.setSpace('world')
-    gizmo.showX = !rotate
-    gizmo.showZ = !rotate
-    gizmo.showY = rotate || lifts(a)
-    gizmo.setTranslationSnap(null)
-    gizmo.setRotationSnap(Math.PI / 12)
     obj.updateWorldMatrix(true, true)
-    box3.setFromObject(obj)
-    obj.getWorldPosition(pivot.position)
-    if (!box3.isEmpty()) pivot.position.y = box3.max.y
-    obj.getWorldQuaternion(pivot.quaternion)
-    target = obj
-    if (gizmo.object !== pivot) gizmo.attach(pivot)
+    rig.attach(obj, a, up, spins)
+    rig.size(host.clientWidth, host.clientHeight)
+    measure(a)
+  }
+  // Cotas a los muros de la pieza (o de su posición provisional durante un arrastre).
+  function measure(a: Piece) {
+    shown = rig.state.active ? clearances(read().p, a) : []
+    rig.measures(shown, host.clientWidth, host.clientHeight)
+  }
+  // Punto del rayo sobre un plano, para arrastrar el anillo o la flecha.
+  function onPlane(plane: T.Plane) {
+    return ray.ray.intersectPlane(plane, new T.Vector3())
+  }
+  function begin(what: 'ring' | 'lift', e: PointerEvent) {
+    const { p, id } = read()
+    const a = p.pieces.find((x) => x.id === id),
+      obj = scene.getObjectByName('piece/' + id)
+    if (!a || !obj) return
+    const center = obj.getWorldPosition(new T.Vector3())
+    if (what === 'ring') {
+      const q = onPlane(new T.Plane(new T.Vector3(0, 1, 0), -rig.root.position.y))
+      if (!q) return
+      const t = Math.atan2(-(q.z - center.z), q.x - center.x)
+      spin = { a, obj, quat: obj.quaternion.clone(), start: t, last: t, turn: 0, delta: 0 }
+    } else {
+      const n = camera.position.clone().sub(center).setY(0).normalize()
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(n.lengthSq() ? n : new T.Vector3(0, 0, 1), center)
+      const q = onPlane(plane)
+      if (!q) return
+      raise = { a, obj, y0: obj.position.y, start: q.y, plane, sill: a.sill ?? 0 }
+    }
+    canvas.setPointerCapture(e.pointerId)
+    controls.enabled = false
+    readout.hidden = false
+    pointer = local(e)
+    swing(e)
+  }
+  const local = (e: PointerEvent) => {
+    const r = host.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+  // Giro o altura en vivo, con imán: 1° (Mayús: 15°) y a múltiplos de 45° a menos de 2°.
+  function swing(e: PointerEvent) {
+    pointer = local(e)
+    if (spin) {
+      const center = spin.obj.getWorldPosition(new T.Vector3())
+      const q = onPlane(new T.Plane(new T.Vector3(0, 1, 0), -rig.root.position.y))
+      if (q) {
+        const t = Math.atan2(-(q.z - center.z), q.x - center.x)
+        spin.turn += wrap(t - spin.last)
+        spin.last = t
+      }
+      const step = e.shiftKey ? 15 : 1
+      let deg = Math.round((spin.turn * 180) / Math.PI / step) * step
+      const abs = angle(spin.a) + deg,
+        near = Math.round(abs / 45) * 45
+      if (!e.shiftKey && Math.abs(abs - near) < 2) deg += near - abs
+      spin.delta = (deg * Math.PI) / 180
+      spin.obj.quaternion.copy(spin.quat)
+      spin.obj.rotateY(spin.delta)
+      const next = { ...spin.a, rotation: wrap(spin.a.rotation - spin.delta) }
+      rig.orient(next.rotation)
+      rig.arc(spin.start, spin.delta)
+      measure(next)
+      readout.innerHTML = '<b>' + (deg > 0 ? '+' : '') + deg + '°</b><small>' + degrees(-next.rotation) + '°</small>'
+    } else if (raise) {
+      const q = onPlane(raise.plane)
+      const step = e.shiftKey ? 0.1 : 0.01
+      const sill = Math.max(0, Math.round((raise.sill + (q ? q.y - raise.start : 0)) / step) * step)
+      raise.obj.position.y = raise.y0 + sill - raise.sill
+      readout.innerHTML = '<b>' + fmt(sill) + ' m</b><small>del suelo</small>'
+      raise.a = { ...raise.a, sill }
+    }
+    outline?.update()
+    render()
+  }
+  function finish(e: PointerEvent) {
+    const s = spin,
+      r = raise
+    spin = undefined
+    raise = undefined
+    readout.hidden = true
+    controls.enabled = !walking()
+    rig.arc(null)
+    if (s) {
+      s.obj.quaternion.copy(s.quat)
+      if (Math.abs(s.delta) > 1e-6 && e.type === 'pointerup')
+        read().edit({ ...s.a, rotation: wrap(s.a.rotation - s.delta) })
+    }
+    if (r) {
+      r.obj.position.y = r.y0
+      if (Math.abs((r.a.sill ?? 0) - r.sill) > 1e-6 && e.type === 'pointerup') read().edit(r.a)
+    }
+    outline?.update()
+    sync()
+    render()
   }
   const more: T.BoxHelper[] = []
   function unmark() {
@@ -800,22 +833,19 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     }
     // Solo navegar: el clic queda para OrbitControls, sin seleccionar ni arrastrar.
     if (read().browse) return
-    // Un clic sobre las flechas o el anillo lo maneja el gizmo.
-    if (gizmo.object) {
-      const r = canvas.getBoundingClientRect()
-      gizmo.pointerHover({
-        x: (2 * (e.clientX - r.left)) / r.width - 1,
-        y: 1 - (2 * (e.clientY - r.top)) / r.height,
-        button: 0,
-      } as unknown as PointerEvent)
-      if (gizmo.axis) return
+    // Un clic sobre el anillo o la flecha lo maneja el gizmo.
+    const what = rig.pick(ray)
+    if (what) {
+      e.stopImmediatePropagation()
+      begin(what, e)
+      return
     }
     let o: T.Object3D | null =
       ray.intersectObjects(scene.children, true).find((i) => {
         if (!(i.object instanceof T.Mesh)) return false
         let parent: T.Object3D | null = i.object
         while (parent) {
-          if (!parent.visible || parent === handles) return false
+          if (!parent.visible || parent.name === 'gizmo') return false
           parent = parent.parent
         }
         return true
@@ -837,12 +867,24 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     }
   }
   function motion(e: PointerEvent) {
+    if (spin || raise) {
+      hit(e)
+      swing(e)
+      return
+    }
+    if (!drag && rig.state.active) {
+      hit(e)
+      const what = rig.pick(ray)
+      canvas.style.cursor = what === 'ring' ? 'grab' : what === 'lift' ? 'ns-resize' : ''
+      if (rig.highlight(what)) render()
+    }
     if (!drag || Math.hypot(drag.x - e.clientX, drag.y - e.clientY) < 4) return
     const { obj, a, start } = drag,
       [x, z] = hit(e)
     const next = move(read().p, a, snapPoint(read().p, [a.x + x - start[0], a.z + z - start[1]], read().step))
     drag.next = next
     obj.position.set(next.x, drag.old.y, legacy(a) ? next.z : -next.z)
+    if (rig.state.active) measure(next)
     peers(next.x - a.x, next.z - a.z)
     outline?.update()
     render()
@@ -860,6 +902,10 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     more.forEach((o) => o.update())
   }
   function up(e: PointerEvent) {
+    if (spin || raise) {
+      finish(e)
+      return
+    }
     if (!drag) return
     controls.enabled = true
     drag.obj.position.copy(drag.old)
@@ -913,9 +959,9 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       disposed = true
       if (read().bridge.current === bridge) read().bridge.current = null
       tour.dispose()
-      gizmo.detach()
-      gizmo.dispose()
-      pivot.removeFromParent()
+      rig.dispose()
+      readout.remove()
+      marks.remove()
       unmark()
       obs.disconnect()
       cancelAnimationFrame(frame)
@@ -961,7 +1007,7 @@ export default function Viewport(props: Props) {
       setError(true)
     }
   }, [props.p, props.grid, props.mini])
-  useEffect(() => api.current?.mark(), [props.id, props.selected.join(), props.browse, props.gizmo])
+  useEffect(() => api.current?.mark(), [props.id, props.selected.join(), props.browse])
   useEffect(() => api.current?.redraw(), [props.cutaway])
   const shot = props.p.shots?.find((s) => s.id === props.camera)
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
@@ -971,13 +1017,13 @@ export default function Viewport(props: Props) {
     <div className={'viewport' + (props.browse ? ' browse' : '')} ref={host}>
       {error && <p>3D no disponible. Activa WebGL 2 o continúa en el plano 2D.</p>}
       {a && props.tools && !props.browse && !props.mini && !error && !legacy(a) && (
-        <ObjectBar a={a} many={props.selected.length > 1} mode={props.gizmo ?? 'translate'} tools={props.tools} />
+        <ObjectBar a={a} many={props.selected.length > 1} tools={props.tools} />
       )}
     </div>
   )
 }
 
-function ObjectBar({ a, many, mode, tools }: { a: Piece; many: boolean; mode: Gizmo; tools: ObjectTools }) {
+function ObjectBar({ a, many, tools }: { a: Piece; many: boolean; tools: ObjectTools }) {
   const b = (title: string, label: ReactNode, on: () => void, active = false) => (
     <button
       type="button"
@@ -1006,12 +1052,6 @@ function ObjectBar({ a, many, mode, tools }: { a: Piece; many: boolean; mode: Gi
         : fmt(a.width) + ' × ' + fmt(a.depth) + ' × ' + fmt(a.height) + ' m'
   return (
     <div className="objbar" style={{ visibility: 'hidden' }} role="toolbar" aria-label="Acciones del objeto">
-      {!a.zone &&
-        b('Mover con flechas · W', <Move />, () => tools.setGizmo('translate'), mode === 'translate' || !turns(a))}
-      {!a.zone &&
-        turns(a) &&
-        !many &&
-        b('Girar con anillo · E', <RotateCw />, () => tools.setGizmo('rotate'), mode === 'rotate')}
       {turns(a) && b('Girar 90°', <RotateCwSquare />, tools.turn)}
       {!a.host && b('Duplicar · Ctrl+D', <Copy />, tools.duplicate)}
       {a.model && !many && b(a.mirror ? 'Quitar espejo' : 'Espejo', <FlipHorizontal2 />, tools.mirror, !!a.mirror)}
