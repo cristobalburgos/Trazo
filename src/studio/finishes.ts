@@ -1,7 +1,42 @@
 import { z } from 'zod'
 import collection from './collection.json'
 import { asset } from '../asset'
-export const catalog: Record<string, typeof collection.loungeDesignSofa> = collection
+export type CatalogItem = {
+  name: string
+  width: number
+  depth: number
+  height: number
+  category: string
+  sub?: string
+  tags: string
+  source: string
+  license: string
+  slots: string[]
+  styles: string[]
+  colors: string[]
+  realistic?: boolean
+  mount?: 'wall' | 'ceiling'
+  // Altura de colocación sobre el piso (lámparas de techo, cuadros, ventiladores).
+  elevation?: number
+}
+export const catalog: Record<string, CatalogItem> = collection as Record<string, CatalogItem>
+// Nombre legible de un material del modelo («sofa_03_fringe» → «Flecos»).
+const slotWords: Record<string, string> = {
+  glass: 'Cristal', legs: 'Patas', feet: 'Patas', pillow: 'Cojín', wood: 'Madera', fabric: 'Tela', metal: 'Metal',
+  base: 'Base', leaves: 'Hojas', pot: 'Maceta', artwork: 'Lámina', canvas: 'Lienzo', fringe: 'Flecos',
+  drawers: 'Cajones', light: 'Luz', frame: 'Marco', lamps: 'Pantallas', basecolor: 'Estructura', globe: 'Globo',
+  chair: 'Silla', table: 'Mesa', seal: 'Sello', cork: 'Corcho', wine: 'Vino', label: 'Etiqueta', brown: 'Marrón',
+  black: 'Negro', silk: 'Seda', shot: '', striped: 'Rayas', paisley: 'Cachemir',
+}
+export function slotLabel(model: string, slot: string) {
+  const rest = slot
+    .toLowerCase()
+    .replace(model.replace(/^wf_/, '').toLowerCase(), '')
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !/^\d+$/.test(w) && !/^[a-z]$/.test(w))
+  const words = rest.map((w) => slotWords[w] ?? '').filter(Boolean)
+  return words.length ? words.join(' ') : rest.length ? slot : 'Cuerpo'
+}
 export const fileId = z.string().regex(/^[a-f0-9]{64}$/)
 export const media = z.object({
   type: z.enum(['model', 'image']),
