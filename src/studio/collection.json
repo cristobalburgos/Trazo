@@ -155,7 +155,7 @@
   },
   "bedSingle": {
     "name": "Cama individual",
-    "width": 1.0,
+    "width": 1,
     "depth": 2.05,
     "height": 0.79,
     "category": "Dormitorio",
@@ -580,7 +580,7 @@
     "name": "Palmera",
     "width": 2.5,
     "depth": 2.5,
-    "height": 4.0,
+    "height": 4,
     "category": "Exteriores",
     "tags": "árbol",
     "source": "Kenney · Nature Kit 2.1",
@@ -630,5 +630,84 @@
       "wood",
       "woodBarkDark"
     ]
+  },
+  "laundryTubGranite": {
+    "name": "Lavadero de granito",
+    "width": 0.8,
+    "depth": 0.6,
+    "height": 1.14,
+    "category": "Lavandería",
+    "tags": "lavandería lavadero fregadero ropa patio concreto",
+    "source": "Trazo · modelo propio",
+    "license": "MIT",
+    "slots": [
+      "concreto",
+      "granito",
+      "metal"
+    ]
+  },
+  "laundrySinkCabinet": {
+    "name": "Lavadero con mueble",
+    "width": 0.6,
+    "depth": 0.57,
+    "height": 1.14,
+    "category": "Lavandería",
+    "tags": "lavandería lavadero mueble poceta",
+    "source": "Trazo · modelo propio",
+    "license": "MIT",
+    "slots": [
+      "mueble",
+      "tirador",
+      "poceta",
+      "fondo",
+      "metal"
+    ]
+  },
+  "dryer": {
+    "name": "Secadora",
+    "width": 0.6,
+    "depth": 0.66,
+    "height": 0.85,
+    "category": "Lavandería",
+    "tags": "lavandería secadora ropa",
+    "source": "Trazo · modelo propio",
+    "license": "MIT",
+    "slots": [
+      "carcasa",
+      "panel",
+      "metal",
+      "vidrio"
+    ]
+  },
+  "ceilingFanWood": {
+    "name": "Ventilador de techo con luz",
+    "width": 1.23,
+    "depth": 1.3,
+    "height": 0.44,
+    "category": "Ventilación",
+    "tags": "ventilador techo aspas madera luz",
+    "source": "Trazo · modelo propio",
+    "license": "MIT",
+    "slots": [
+      "motor",
+      "aspas",
+      "luz"
+    ],
+    "elevation": 2.26
+  },
+  "ceilingFanIndustrial": {
+    "name": "Ventilador de techo industrial",
+    "width": 0.97,
+    "depth": 1.12,
+    "height": 0.51,
+    "category": "Ventilación",
+    "tags": "ventilador techo industrial metal negro",
+    "source": "Trazo · modelo propio",
+    "license": "MIT",
+    "slots": [
+      "estructura",
+      "aspas"
+    ],
+    "elevation": 2.19
   }
 }

@@ -202,7 +202,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         )}
         {a.model && (
           <div className="origin">
-            {catalog[a.model] ? catalog[a.model].source + ' · CC0' : 'Archivo personal'}
+            {catalog[a.model] ? catalog[a.model].source + ' · ' + catalog[a.model].license : 'Archivo personal'}
             <button
               onClick={() => {
                 const { width, height, depth } = defaultAsset(p.resources, a.model!)

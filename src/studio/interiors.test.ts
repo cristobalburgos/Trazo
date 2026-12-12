@@ -17,16 +17,23 @@ it('migra v2 sin modificar el original y admite ida y vuelta v3', () => {
   expect(p.pieces).toEqual(v2.pieces)
   expect(decode(JSON.parse(JSON.stringify(p)))).toEqual(p)
 })
-it('el catálogo coloca 43 modelos a escala en metros con origen y licencia', () => {
-  expect(Object.keys(catalog)).toHaveLength(43)
+it('el catálogo coloca 48 modelos a escala en metros con origen y licencia', () => {
+  expect(Object.keys(catalog)).toHaveLength(48)
   for (const [k, m] of Object.entries(catalog)) {
-    expect(m.source).toContain('Kenney')
-    expect(m.license).toBe('CC0')
+    // 43 de Kenney (CC0) y 5 propios de Trazo (MIT, docs/tools/models.js).
+    if (m.source.startsWith('Trazo')) expect(m.license).toBe('MIT')
+    else {
+      expect(m.source).toContain('Kenney')
+      expect(m.license).toBe('CC0')
+    }
     const a = insert(blank(), ('model:' + k) as `model:${string}`, [1, 2], [0, 0]).pieces[0]
     expect([a.width, a.depth, a.height]).toEqual([m.width, m.depth, m.height])
     expect(a.model).toEqual(k)
   }
   expect(surfaces.length).toBe(28)
+  // Los ventiladores salen colgados del techo de 2,70 m.
+  const fan = insert(blank(), 'model:ceilingFanWood', [0, 0], [0, 0]).pieces[0]
+  expect((fan.sill ?? 0) + fan.height).toBeCloseTo(2.7)
 })
 it('el modelo no se tapa con una caja auxiliar y las superficies se guardan', () => {
   const p = furnished()

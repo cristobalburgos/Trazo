@@ -108,7 +108,8 @@ export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
       {
         ...piece('asset', m.name, ...a, m.width, m.depth, m.height),
         model,
-        sill: model === 'kitchenCabinetUpperDouble' ? 1.5 : 0,
+        // Altura de colocación del catálogo (muebles altos, ventiladores colgados del techo).
+        sill: (m as { elevation?: number }).elevation ?? (model === 'kitchenCabinetUpperDouble' ? 1.5 : 0),
       },
     ]
   } else if (t.startsWith('new:')) {
