@@ -218,6 +218,25 @@ export function attached(p: Piece, w: Piece, clamp = false): Piece {
   const [x, z] = at(w, s)
   return { ...p, x, z, offset: s, rotation: w.rotation, depth: w.depth }
 }
+// Altura de la cara superior de un piso suelto. Respeta la elevación (sill) y, si otro piso
+// anterior a la misma elevación se solapa, lo levanta 3 mm por cada uno para que el último
+// dibujado quede siempre encima, igual que en el plano, sin parpadeo en 3D.
+export function floorTop(p: Project, a: Piece) {
+  const base = a.sill ?? 0
+  const box = (o: Piece) => {
+    const c = corners(o)
+    return [0, 1].flatMap((i) => [Math.min(...c.map((v) => v[i])), Math.max(...c.map((v) => v[i]))])
+  }
+  const [x0, x1, z0, z1] = box(a)
+  let rank = 0
+  for (const o of p.pieces) {
+    if (o === a || o.id === a.id) break
+    if (o.kind !== 'floor' || o.hidden || Math.abs((o.sill ?? 0) - base) > 0.0005) continue
+    const [u0, u1, v0, v1] = box(o)
+    if (u0 < x1 - 0.0001 && x0 < u1 - 0.0001 && v0 < z1 - 0.0001 && z0 < v1 - 0.0001) rank++
+  }
+  return base + 0.009 + rank * 0.003
+}
 export function clash(a: Piece, b: Piece) {
   const y = a.sill ?? 0,
     v = b.sill ?? 0
@@ -293,7 +312,8 @@ export function normalized(p: Project): Project {
       throw Error('La franja requiere de 15 cm a 10 m de largo, de 8 cm a 10 m de fondo y hasta 1 m de espesor.')
     if (a.kind === 'asset' && Math.max(a.width, a.height, a.depth) > 12)
       throw Error('El máximo para este objeto es de 12 m.')
-    if (a.kind === 'beam' && (a.sill ?? 0) < 0) throw Error('La elevación no puede ser negativa.')
+    if ((a.kind === 'beam' || a.kind === 'floor') && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
+      throw Error('La elevación debe estar entre 0 y 200 m.')
     if (!['door', 'window', 'opening'].includes(a.kind)) {
       if (a.host) throw Error('Asociación inválida.')
       return a
