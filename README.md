@@ -103,6 +103,7 @@ node docs/verify-outside.mjs
 node docs/verify-patio-light.mjs
 node docs/verify-visual.mjs
 node docs/verify-commands.mjs
+node docs/verify-publish.mjs
 ```
 
 ## Publicación en GitHub Pages
@@ -118,7 +119,13 @@ VITE_TRAZO_FOTOS=0 npm run build -- --base=/Trazo/ && rm -rf dist/recorrido
 npx vite preview --base=/Trazo/
 ```
 
-Los datos de cada proyecto siguen guardándose en el navegador de quien lo abre (IndexedDB). El sitio no comparte proyectos entre equipos.
+Los datos de cada proyecto se guardan en el navegador de quien lo abre (IndexedDB). Para compartir uno, usa **Publicar**.
+
+## Proyectos publicados (guardados en git)
+
+**Publicar** guarda el proyecto en `public/proyectos/<enlace>.json` y lo añade a `public/proyectos/index.json` con un solo commit en `main`. El workflow de Pages lo despliega en unos 2 minutos y queda en `https://cristobalburgos.github.io/Trazo/?p=<enlace>`. Quien abre el enlace lo ve en solo lectura y puede pulsar **Editar una copia** para guardarlo en su navegador. Los publicados también aparecen en Mis proyectos. Volver a publicar con el mismo enlace lo reemplaza, y **Retirar** lo borra del sitio (sigue en el historial de git).
+
+No hay backend: el navegador escribe con la API de GitHub usando un token personal *fine-grained* limitado al repositorio Trazo con permiso **Contents: Read and write**. El token se guarda solo en el `localStorage` de ese navegador y nunca en el repositorio. Si el proyecto tiene texturas importadas, Publicar pide confirmar que no son fotos de la casa. La lógica está en [src/studio/publish.ts](src/studio/publish.ts) y la prueba con GitHub simulado en `docs/verify-publish.mjs`.
 
 ## Guía para continuar el desarrollo
 

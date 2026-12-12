@@ -908,3 +908,79 @@
     margin: 0;
   }
 }
+/* Publicar en el sitio (proyectos guardados en git) */
+.float.readonly {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.float.readonly .lucide {
+  width: 17px;
+  height: 17px;
+  color: #2665ff;
+}
+.float.readonly button.primary {
+  padding: 7px 12px;
+}
+.modal .steps {
+  margin: 8px 0 14px;
+  padding-left: 20px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.modal .steps a {
+  color: #2665ff;
+}
+.modal h4 {
+  margin: 18px 0 6px;
+}
+.modal .field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.modal .field .nameinput {
+  margin-bottom: 4px;
+}
+.modal .check {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.modal .share {
+  gap: 6px;
+}
+.modal .share input {
+  flex: 1;
+  min-width: 0;
+}
+.modal .error {
+  color: #c62828;
+  font-size: 13px;
+}
+.modal button.link {
+  display: inline-flex;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2665ff;
+  font-size: 12px;
+}
+.modal button.danger {
+  color: #c62828;
+}
+@media (max-width: 800px) {
+  .float.readonly span {
+    display: none;
+  }
+}
