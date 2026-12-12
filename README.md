@@ -108,6 +108,7 @@ node docs/verify-browse.mjs
 node docs/verify-look-up.mjs
 node docs/verify-walls-auto.mjs
 node docs/verify-middle-pan.mjs
+node docs/verify-patio-fixtures.mjs
 node docs/verify-ceilings.mjs
 node docs/verify-gizmo.mjs
 node docs/verify-stairs.mjs

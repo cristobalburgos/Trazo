@@ -6,6 +6,8 @@ import { getAccessZones, patioConfig, type Geometry, type Item } from './model'
 export type SceneOptions = {
   compact?:boolean
   editableWalls?:boolean
+  // Lavandería, aire acondicionado y aplique ya son piezas del proyecto.
+  editableFixtures?:boolean
   geometry: Geometry
   items: Item[]
   originalFloor: boolean
@@ -348,8 +350,10 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   const lampX = (doorX + geometry.lowerWindowX) / 2
   const lampY = Math.min(doorHeight + 0.38, geometry.upperWindowSill - 0.3)
   const glow = material('#fff1d8', undefined, { emissive: '#ffe4b2', emissiveIntensity: night ? 1.1 : 0 })
-  box(0.13, 0.21, 0.052, lampX, lampY, 0.035, metal)
-  box(0.093, 0.147, 0.091, lampX, lampY, 0.088, glow)
+  if (!options.editableFixtures) {
+    box(0.13, 0.21, 0.052, lampX, lampY, 0.035, metal)
+    box(0.093, 0.147, 0.091, lampX, lampY, 0.088, glow)
+  }
   const cable = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, radius: number, mat: THREE.Material, parent = world) => {
     const a = new THREE.Vector3(x1, y1, z1)
     const b = new THREE.Vector3(x2, y2, z2)
@@ -371,6 +375,9 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
     glazing(sideDoor, 0, 0.11, 0.78, 2.01, 'window')
   }
 
+  const covered = Math.min(geometry.laundryLength, leftPassageLength * 0.65)
+  const laundryZ = -leftPassageLength + covered / 2
+  if (!options.editableFixtures) {
   const acZ = -0.37
   const acY = houseHeight * 0.69
   box(0.34, 0.43, width * 0.089, left - 0.14, acY, acZ, fixture)
@@ -380,8 +387,6 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   for (const dz of [-0.24, 0.19]) box(0.31, 0.037, 0.029, left - 0.13, acY - 0.235, acZ + dz, metal)
   cable(left - 0.027, acY - 0.23, acZ - 0.2, left - 0.03, 0.53, acZ - 0.2, 0.014, metal)
 
-  const covered = Math.min(geometry.laundryLength, leftPassageLength * 0.65)
-  const laundryZ = -leftPassageLength + covered / 2
   const laundryRoofY = Math.min(Math.max(leftWallHeight + 0.16, 2.16), 2.86)
   const washX = left * 0.52
   const washZ = -leftPassageLength + 0.41
@@ -407,6 +412,7 @@ export function createWorld(scene: THREE.Scene, options: SceneOptions, photos: P
   box(register.width, 0.038, register.depth, register.x, 0.022, register.z, laundryCement)
   box(register.width - 0.08, 0.009, register.depth - 0.1, register.x, 0.045, register.z, gray, world, false)
   box(0.09, 0.01, 0.024, register.x, 0.052, register.z - 0.1, metal, world, false)
+  }
   if (night) lampLight(world, left - 0.16, 1.95, laundryZ + covered * 0.26, 7)
 
   // Siluetas vecinas discretas detrás de la barda, sin reaprovechar los renders archivados.

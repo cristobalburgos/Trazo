@@ -2,6 +2,7 @@ import { skySchema, shotSchema, type Sky, type Shot } from './views'
 import { type GardenTool, terrain, botanical, fixture, prices } from './landSchema'
 import { validateLand } from './land'
 import { editablePatio } from './patioWalls'
+import { editableFixtures } from './patioFixtures'
 import { media, finish, fileId, defaultAsset, base, type Media, type Finish } from './finishes'
 import { z } from 'zod'
 import { ceilingSpec, screenSpec } from './ceilings'
@@ -99,6 +100,7 @@ const shape = z.object({
 export type Piece = z.infer<typeof shape>
 type Patio = {
   wallVersion?: 1
+  fixtureVersion?: 1
   skippedOpenings?: number
   geometry: Geometry
   budget: BudgetState
@@ -450,12 +452,12 @@ export function patioProject(data?: unknown): Project {
         color: i.kind === 'turf' ? '#72954e' : '#e6e1d5',
       }
     })
-  return editablePatio({
+  return editableFixtures(editablePatio({
     ...blank('Patio residencial'),
     pieces,
     night: s.night,
     patio: { geometry: g, budget: s.budget, paintedPots: true, finish: 'Grafito', cloth: 'Lino crudo' },
-  })
+  }))
 }
 export const patio = patioConfig.patio
 const schema = z.object({
@@ -475,6 +477,7 @@ const schema = z.object({
   patio: z
     .object({
       wallVersion: z.literal(1).optional(),
+      fixtureVersion: z.literal(1).optional(),
       skippedOpenings: z.number().optional(),
       geometry: z.unknown(),
       budget: z.unknown(),
@@ -496,12 +499,12 @@ export function decode(value: unknown): Project {
   const result = schema.safeParse(migrateV2(value))
   if (!result.success) throw Error('Archivo incompatible. Abre un JSON de Trazo o Patio en estudio.')
   const { patio, ...rest } = result.data
-  return editablePatio(
+  return editableFixtures(editablePatio(
     normalized({
       ...rest,
       patio: patio && { ...patio, geometry: readSettings(patio).geometry, budget: parseBudgetState(patio.budget) },
     }),
-  )
+  ))
 }
 
 export function migrateV2(value: unknown) {

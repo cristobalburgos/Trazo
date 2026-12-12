@@ -20,7 +20,9 @@ it('migración 1 a 2 conserva cotas, desplazamientos, inventario y pasillos', ()
   expect(p.pieces.some((a) => a.kind === 'paver')).toBe(false)
   expect(decode(JSON.parse(JSON.stringify(p))).pieces).toEqual(p.pieces)
   expect(
-    decode(JSON.parse(JSON.stringify(patioProject()))).pieces.filter((a) => !a.patioWall && !a.host).length,
+    decode(JSON.parse(JSON.stringify(patioProject()))).pieces.filter(
+      (a) => !a.patioWall && !a.host && !a.id.startsWith('patio-'),
+    ).length,
   ).toBe(13)
 })
 it('detecta dos recintos a ejes y el suelo sigue la pared', () => {
@@ -75,7 +77,8 @@ it('el historial restaura el documento completo e invalida ramas abandonadas', (
 it('convierte vanos de las dos plantas, los vincula y recorta su muro en 3D', () => {
   const p = patioProject()
   const wall = p.pieces.find((o) => o.id === 'patio-fachada')!
-  expect(p.pieces.filter((o) => o.kind === 'wall')).toHaveLength(8)
+  // 8 muros del patio más el muro de la lavandería, que ahora es una pieza editable.
+  expect(p.pieces.filter((o) => o.kind === 'wall')).toHaveLength(9)
   expect(p.pieces.filter((o) => o.host === wall.id)).toHaveLength(4)
   const scene = architecture(p)
   scene.updateMatrixWorld(true)
@@ -130,4 +133,32 @@ it('los pisos superpuestos respetan la elevación y el último queda encima sin 
   expect(floorTop(q, q.pieces[0])).toBeCloseTo(0.459)
   expect(floorTop(q, q.pieces[1])).toBeCloseTo(0.009)
   expect(() => change(p, { ...a, sill: -1 })).toThrow(/elevación/)
+})
+it('convierte la lavandería y los equipos fijos del patio en piezas editables', () => {
+  const p = patioProject()
+  expect(p.patio?.fixtureVersion).toBe(1)
+  const labels = p.pieces.filter((o) => o.id.startsWith('patio-') && o.kind === 'asset').map((o) => o.label)
+  expect(labels).toEqual(
+    expect.arrayContaining([
+      'Losa de lavandería',
+      'Techo de lavandería',
+      'Poste de lavandería',
+      'Mueble de lavandería',
+      'Lavadero de cemento',
+      'Registro sanitario',
+      'Aire acondicionado',
+      'Aplique de fachada',
+    ]),
+  )
+  const sink = p.pieces.find((o) => o.label === 'Lavadero de cemento')!
+  expect(sink.locked).toBeFalsy()
+  // Se pueden mover y borrar como cualquier otra pieza.
+  const moved = change(p, { ...sink, x: sink.x + 0.3 })
+  expect(moved.pieces.find((o) => o.id === sink.id)!.x).toBeCloseTo(sink.x + 0.3)
+  const gone = normalized({ ...p, pieces: p.pieces.filter((o) => o.id !== sink.id) })
+  expect(gone.pieces.some((o) => o.id === sink.id)).toBe(false)
+  // Al volver a abrir el archivo no se duplican ni reaparecen las piezas borradas.
+  const again = decode(JSON.parse(JSON.stringify(gone)))
+  expect(again.pieces.filter((o) => o.label === 'Lavadero de cemento')).toHaveLength(0)
+  expect(again.pieces.filter((o) => o.label === 'Mueble de lavandería')).toHaveLength(1)
 })
