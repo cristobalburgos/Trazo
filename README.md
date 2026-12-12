@@ -114,6 +114,7 @@ node docs/verify-stairs.mjs
 node docs/verify-laundry-fans.mjs
 node docs/verify-patterns.mjs
 node docs/verify-catalog.mjs
+node docs/verify-underlay.mjs
 ```
 
 ## Publicación en GitHub Pages

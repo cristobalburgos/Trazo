@@ -1,3 +1,4 @@
+import { underlayCorners } from './underlay'
 import { outdoor, type GardenTool } from './land'
 import { defaultAsset } from './finishes'
 import {
@@ -22,6 +23,7 @@ import { ceilingDefaults, ceilingFinish, panelDefaults, panelFinish, screenDefau
 export function bounds(p: Project) {
   const pts: V[] = p.pieces.filter((o) => !p.patio || (!o.patioWall && !o.glazing)).flatMap(corners)
   if (p.patio) pts.push([-0.2, -0.84], [8.1, 5.95])
+  if (p.underlay && !p.underlay.hidden) pts.push(...underlayCorners(p.underlay))
   if (!pts.length) pts.push([0, 0], [8, 6])
   const [x, z] = [0, 1].map((i) => Math.min(...pts.map((pt) => pt[i])))
   const [right, back] = [0, 1].map((i) => Math.max(...pts.map((pt) => pt[i])))

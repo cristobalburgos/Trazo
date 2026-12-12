@@ -14,6 +14,7 @@ import { defaultAsset } from './finishes'
 import type { ObjectTools } from './Viewport'
 import { unpack } from './files'
 import { Publish, PublishedList, usePublished } from './Publish'
+import { CalibrateCard, UnderlayPanel } from './UnderlayPanel'
 import { fetchPublished, remember } from './publish'
 import { lazy, Suspense, useState, useRef, useEffect, type ReactNode } from 'react'
 import {
@@ -158,7 +159,8 @@ export function Studio() {
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)
-  const [swapping, setSwapping] = useState(false)
+  const [swapping, setSwapping] = useState(false),
+    [calibration, setCalibration] = useState<[V, V] | null>(null)
   // Proyecto publicado abierto en solo lectura (slug del enlace ?p=); no se guarda en este navegador.
   const [viewing, setViewing] = useState<string | null>(null)
   const [publicList] = usePublished(dialog === 1)
@@ -380,6 +382,7 @@ export function Studio() {
       return
     }
     setSwapping(false)
+    setCalibration(null)
     setPoints([])
     if (camera === 'walk' && t !== 'select') look('orbit')
     // Colocar algo desde la biblioteca es editar: se sale de solo navegar.
@@ -395,6 +398,11 @@ export function Studio() {
   function put(t: Tool, a: V, b: V, h?: number, d?: number) {
     if (t === 'measure') {
       warn('Distancia · ' + fmt(length(a, b), 3) + ' m')
+      return
+    }
+    if (t === 'calibrate') {
+      setCalibration([a, b])
+      setTool('select')
       return
     }
     if (draft) {
@@ -632,11 +640,15 @@ export function Studio() {
         ? 'Arrastra para desplazar'
         : tool === 'measure'
           ? 'Marca dos puntos para medir'
-          : ['wall', 'room', 'beam', 'floor', 'ceiling', 'slats', 'panel'].includes(tool)
-            ? 'Marca dos puntos o arrastra · Esc para salir'
-            : tool === 'door' || tool === 'window' || tool === 'opening'
-              ? 'Selecciona un muro dibujado'
-              : 'Pulsa en el plano para colocar'
+          : tool === 'calibrate'
+            ? 'Marca los dos extremos de una medida conocida del plano · Esc para salir'
+            : tool === 'underlay'
+              ? 'Arrastra para mover el plano de referencia · Esc para terminar'
+              : ['wall', 'room', 'beam', 'floor', 'ceiling', 'slats', 'panel'].includes(tool)
+                ? 'Marca dos puntos o arrastra · Esc para salir'
+                : tool === 'door' || tool === 'window' || tool === 'opening'
+                  ? 'Selecciona un muro dibujado'
+                  : 'Pulsa en el plano para colocar'
   if (!ready) return <div className="boot">Abriendo el estudio…</div>
   return (
     <div className="studio">
@@ -806,6 +818,11 @@ export function Studio() {
                 }}
                 id={id}
                 close={() => leftShow(false)}
+                extra={
+                  panel === 0 && !viewing ? (
+                    <UnderlayPanel p={p} save={commit} warn={warn} tool={tool} activate={activate} fit={recenter} />
+                  ) : undefined
+                }
               />
             )}
           </aside>
@@ -834,7 +851,11 @@ export function Studio() {
               finishZone={finishZone}
               dims={dims}
               mini={mini2}
+              setUnderlay={viewing ? undefined : (u) => commit({ ...p, underlay: u })}
             />
+            {calibration && !mini2 && (
+              <CalibrateCard p={p} points={calibration} save={commit} warn={warn} done={() => setCalibration(null)} />
+            )}
           </div>
           <div className={'view three ' + (mini3 ? 'mini' : '')}>
             {(!mini3 || right) && (

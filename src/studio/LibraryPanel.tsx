@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { type Tool, type Project, rooms } from './model'
 import { presets } from '../catalog'
@@ -175,8 +175,9 @@ type Props = {
   select: (s: string) => void
   id: string
   close: () => void
+  extra?: ReactNode
 }
-export function LibraryPanel({ p, panel, tool, activate, select, id, close }: Props) {
+export function LibraryPanel({ p, panel, tool, activate, select, id, close, extra }: Props) {
   const [query, search] = useState('')
   const normalize = (s: string) =>
     s
@@ -201,6 +202,7 @@ export function LibraryPanel({ p, panel, tool, activate, select, id, close }: Pr
         <input placeholder="Buscar en la biblioteca" value={query} onChange={(e) => search(e.target.value)} />
       </label>
       <div className="scroll">
+        {extra}
         {panel === 2 ? (
           [...rooms(p), ...p.pieces]
             .filter((a) => matches(a.label))

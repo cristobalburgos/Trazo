@@ -355,7 +355,7 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
     : a?.asset?.parts.map((_, i) => 'Pieza ' + (i + 1)) || []
   const f = room ? p.floors[id] : a?.finishes?.[slot] || a?.finishes?.all
   const current = f || sampleFinish('paint', a?.color || '#dfc8a8')
-  const images = Object.entries(p.resources).filter(([, el]) => el.type === 'image')
+  const images = Object.entries(p.resources).filter(([k, el]) => el.type === 'image' && k !== p.underlay?.key)
   const textureTitle = f ? base(f.key)?.name || p.resources[f.key]?.name : 'Original'
   function apply(next?: Finish, project = p) {
     if (!enabled) {
