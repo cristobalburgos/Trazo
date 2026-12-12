@@ -251,7 +251,7 @@ export async function attach(g: T.Group, a: Piece, ctx: Refresh) {
       }
     })
     g.position.y = a.sill ?? 0
-    g.scale.set(a.width / size.x, a.height / size.y, a.depth / size.z)
+    g.scale.set(((a.mirror ? -1 : 1) * a.width) / size.x, a.height / size.y, a.depth / size.z)
     g.add(clone)
     paint(g, a.finishes, ctx, slots)
     ctx.notify()

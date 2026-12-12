@@ -86,6 +86,7 @@ const shape = z.object({
     .optional(),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
+  mirror: z.boolean().optional(),
   group: id.optional(),
   finishes: z.record(z.string().regex(/^(all|front|back|top|part[0-9]+)$/), finish).optional(),
   asset: z.unknown().transform(readAsset).optional(),

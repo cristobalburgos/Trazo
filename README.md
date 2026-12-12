@@ -106,6 +106,7 @@ node docs/verify-commands.mjs
 node docs/verify-publish.mjs
 node docs/verify-browse.mjs
 node docs/verify-ceilings.mjs
+node docs/verify-gizmo.mjs
 ```
 
 ## Publicación en GitHub Pages

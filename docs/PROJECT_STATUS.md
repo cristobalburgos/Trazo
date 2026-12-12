@@ -85,3 +85,13 @@ Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpade
 - Formato: Project sigue en v3. Las piezas añaden los campos opcionales `ceiling` y `screen`; los documentos anteriores no cambian.
 - Validación: 58 pruebas (ceilings.test.ts nuevo), compilación correcta y docs/verify-ceilings.mjs más verify-studio, verify-interiors, verify-commands, verify-visual y verify-outside en Chromium, sin errores de consola. No se probó hardware móvil físico.
 - Pendiente: techos inclinados o a dos aguas, techos poligonales, ventiladores de techo y un editor de revestimiento por zonas con patrones.
+
+## Gizmo y barra flotante en 3D
+
+12 de diciembre de 2026. Primer punto de la comparación con Coohom: manipular objetos en la vista 3D sin pasar por el plano.
+
+- Al seleccionar una pieza en 3D aparece un gizmo (TransformControls de Three.js) anclado sobre la pieza: flechas X y Z para moverla en planta y flecha vertical para su Elevación cuando la pieza la admite. Con W se mueve y con E se gira con un anillo vertical en pasos de 15°. El cuerpo de la pieza se sigue pudiendo arrastrar como antes.
+- Barra flotante sobre la pieza: Mover, Girar, Girar 90°, Duplicar, Espejo y Reemplazar modelo (solo modelos), Ocultar, Bloquear, Eliminar, y medidas con la altura al suelo.
+- Reemplazar modelo abre Objetos; el siguiente modelo elegido sustituye al seleccionado conservando posición, giro y elevación. Esc cancela.
+- Espejo añade el campo opcional `mirror` a la pieza (Project sigue en v3). El gizmo no sale en las imágenes de Renderizar ni en Solo navegar, Recorrido o proyectos publicados en solo lectura.
+- Validación: 60 pruebas, compilación correcta, docs/verify-gizmo.mjs nuevo más verify-browse, verify-studio, verify-interiors, verify-walls, verify-visual y verify-ceilings en Chromium, sin errores de consola.
