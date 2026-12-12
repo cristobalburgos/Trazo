@@ -1,4 +1,4 @@
-// Mirar hacia arriba en la órbita 3D: la cámara puede bajar del centro de giro sin atravesar el suelo.
+// Mirar hacia arriba en la órbita 3D: la cámara baja del centro de giro e incluso del suelo, que se oculta desde abajo.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -51,8 +51,9 @@ try {
   await p.waitForTimeout(400)
   const s = await camera()
   console.log('cámara', { y: s.y.toFixed(2), ty: s.ty.toFixed(2) })
-  assert.ok(s.y >= 0.1, 'la cámara no atraviesa el suelo')
   assert.ok(s.ty > s.y + 0.3, 'la cámara mira hacia arriba')
+  // La cámara puede bajar del suelo; desde abajo el piso se oculta y se ve el patio.
+  assert.ok(s.y < 0, 'la cámara baja del suelo')
   await p.screenshot({ path: '/tmp/look-up.png' })
   assert.deepEqual(errors, [])
   console.log('verify-look-up OK')

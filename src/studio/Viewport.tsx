@@ -4,7 +4,6 @@ import { capture } from './capture'
 import { warm } from './landMeshes'
 import { planting, zoneMesh, lighting } from './landMeshes'
 import { ground } from './land'
-const terrain = ground
 import { library, paint, attach, disposeMesh } from './meshes'
 import { ceilingMesh, screenMesh } from './ceilingMeshes'
 import { stairMesh } from './stairMeshes'
@@ -264,19 +263,9 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     if (e.button === 1) e.preventDefault()
   })
   // Órbita libre hacia abajo para mirar techos y cielos, sin que la cámara atraviese el suelo.
-  let free = false
-  function floorGuard() {
-    if (free) return
-    const c = camera.position,
-      t = controls.target,
-      d = c.distanceTo(t)
-    if (!d) return
-    const floor = Math.max(0, terrain(read().p, [c.x, -c.z])) + 0.15
-    controls.maxPolarAngle = Math.min(
-      Math.PI * 0.97,
-      Math.max(Math.PI * 0.495, Math.acos(T.MathUtils.clamp((floor - t.y) / d, -1, 1))),
-    )
-  }
+  // La órbita puede bajar del suelo: desde abajo se ocultan pisos y terreno para ver techos y cielos.
+  let free = false,
+    grounds: T.Object3D[] = []
   let frame = 0,
     disposed = false,
     photos: PhotoMaterials | null = null,
@@ -431,8 +420,6 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
   }
   read().bridge.current = bridge
   controls.addEventListener('change', render)
-  controls.addEventListener('start', floorGuard)
-  controls.addEventListener('change', floorGuard)
   const resize = () => {
     const w = host.clientWidth,
       h = host.clientHeight
@@ -457,7 +444,7 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
     const s = p.shots?.find((a) => a.id === key)
     controls.enabled = !walking()
     free = !!s || walking()
-    controls.maxPolarAngle = free ? Math.PI * 0.999 : Math.PI * 0.495
+    controls.maxPolarAngle = free ? Math.PI * 0.999 : Math.PI * 0.97
     tour.enable(false)
     if (!mini && s) {
       camera.position.set(s.x, s.y, -s.z)
@@ -651,6 +638,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       }))
       .filter((c): c is { top: number; obj: T.Object3D } => !!c.obj)
     cutaways = () => {
+      const under = camera.position.y < 0.03 && !walking()
+      for (const o of grounds) o.visible = !under
       const interior = !p.patio && (read().camera === 'interior' || (read().mini && p.pieces.some((o) => o.model)))
       // Muros automáticos: al girar, los muros entre la cámara y el centro bajan a un zócalo para ver dentro.
       const auto = interior || (!!read().cutaway && !read().mini && !walking() && !rendering)
@@ -797,6 +786,14 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
         if (o instanceof T.DirectionalLight) o.shadow.dispose()
       })
     }
+    // Piezas planas a ras del suelo (terreno, pisos, césped, losas, cuadrícula) que se ocultan bajo el suelo.
+    scene.updateMatrixWorld(true)
+    const extent = new T.Box3()
+    grounds = []
+    scene.traverse((o) => {
+      if (o instanceof T.GridHelper) grounds.push(o)
+      else if (o instanceof T.Mesh && !o.children.length && extent.setFromObject(o).max.y <= 0.08) grounds.push(o)
+    })
     mark()
   }
   let drag:
