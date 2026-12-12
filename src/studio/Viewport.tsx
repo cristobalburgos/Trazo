@@ -26,6 +26,7 @@ type Props = EditorProps & {
   camera: string
   zoom: number
   grid: boolean
+  browse?: boolean
 }
 const legacy = (a: Piece) => ['bed', 'lamp', 'turf', 'table', 'pot', 'paver'].includes(a.kind)
 export function architecture(p: Project) {
@@ -546,6 +547,8 @@ function mount(host: HTMLDivElement, read: () => Props, fail: () => void) {
       put(tool, location, location)
       return
     }
+    // Solo navegar: el clic queda para OrbitControls, sin seleccionar ni arrastrar.
+    if (read().browse) return
     let o: T.Object3D | null =
       ray.intersectObjects(scene.children, true).find((i) => {
         if (!(i.object instanceof T.Mesh)) return false
@@ -691,7 +694,7 @@ export default function Viewport(props: Props) {
   useEffect(() => api.current?.focus(), [props.p.id, props.reset, props.camera, props.mini, shot])
   useEffect(() => api.current?.zoom(), [props.zoom, props.mini, props.p.id])
   return (
-    <div className="viewport" ref={host}>
+    <div className={'viewport' + (props.browse ? ' browse' : '')} ref={host}>
       {error && <p>3D no disponible. Activa WebGL 2 o continúa en el plano 2D.</p>}
     </div>
   )

@@ -53,6 +53,7 @@ import {
   Trash2,
   FilePlus2,
   Layers,
+  Rotate3d,
 } from 'lucide-react'
 import {
   type Tool,
@@ -108,6 +109,21 @@ export function Studio() {
     [camera, look] = useState('orbit'),
     [zoom, magnify] = useState(1),
     [reset, fit] = useState(0)
+  // Solo navegar: en 3D el ratón solo gira, desplaza y acerca; no selecciona ni arrastra piezas.
+  const [browse, setBrowse] = useState(() => {
+    try {
+      return localStorage.getItem('trazo.navegar') === '1'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('trazo.navegar', browse ? '1' : '0')
+    } catch {
+      /* sin almacenamiento local */
+    }
+  }, [browse])
   const [grid, mesh] = useState(true),
     [snap, align] = useState(true),
     [dims, cotas] = useState(true),
@@ -279,6 +295,8 @@ export function Studio() {
   function activate(t: Tool) {
     setPoints([])
     if (camera === 'walk' && t !== 'select') look('orbit')
+    // Colocar algo desde la biblioteca es editar: se sale de solo navegar.
+    if (t.startsWith('model:') || t.startsWith('new:') || /^(luz|flora):/.test(t)) setBrowse(false)
     setTool(t)
     select('')
     if (
@@ -411,7 +429,13 @@ export function Studio() {
             item.z + (key === 'arrowup' ? s : key === 'arrowdown' ? -s : 0),
           ]),
         )
-      } else if (key === 'v') activate('select')
+      } else if (key === 'v') {
+        activate('select')
+        setBrowse(false)
+      } else if (key === 'n' && !ctrl && mode !== '2D') {
+        setBrowse(!browse)
+        warn(browse ? 'Editar piezas en 3D' : 'Solo navegar · las piezas no se mueven')
+      }
       else if (key === 'm') activate('wall')
     }
     window.addEventListener('keydown', listen)
@@ -681,6 +705,7 @@ export function Studio() {
                   camera={camera}
                   grid={grid}
                   zoom={zoom}
+                  browse={browse && !mini3}
                 />
               </Suspense>
             )}
@@ -705,6 +730,16 @@ export function Studio() {
             {mode !== '2D' && (
               <>
                 <i />
+                <button
+                  type="button"
+                  className={'browse ' + (browse ? 'on' : '')}
+                  title={browse ? 'Solo navegar activo · N para editar piezas' : 'Solo navegar · N'}
+                  aria-pressed={browse}
+                  onClick={() => setBrowse(!browse)}
+                >
+                  <Rotate3d />
+                  <span>Solo navegar</span>
+                </button>
                 <select value={camera} aria-label="Cámara" onChange={(e) => go(e.target.value)}>
                   <option value="orbit">Órbita</option>
                   {!p.patio && <option value="interior">Interior</option>}
@@ -839,8 +874,10 @@ export function Studio() {
         <span className="hint">
           {camera === 'walk' && mode !== '2D'
             ? 'Arrastra para mirar · WASD o flechas · Esc para salir'
-            : mode === '3D' && tool === 'select'
-              ? 'Arrastra piezas para mover · Arrastra el fondo para girar'
+            : mode !== '2D' && browse
+              ? 'Solo navegar · Arrastra para girar · Clic derecho para desplazar · Rueda para acercar · N para editar'
+              : mode === '3D' && tool === 'select'
+                ? 'Arrastra piezas para mover · Arrastra el fondo para girar · N para solo navegar'
               : hint}
         </span>
         <div style={{ flex: 1 }} />
