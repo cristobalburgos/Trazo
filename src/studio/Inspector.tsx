@@ -217,7 +217,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
             {!a.host && field('depth', wall ? 'Espesor' : 'Fondo')}
             {!['pot', 'table'].includes(a.kind) &&
               field('height', a.kind === 'bed' || a.zone ? 'Espesor' : 'Altura')}
-            {(a.zone || a.flora || a.light || a.host || a.kind === 'beam' || a.kind === 'asset') &&
+            {(a.zone || a.flora || a.light || a.host || a.kind === 'beam' || a.kind === 'floor' || a.kind === 'asset') &&
               field('sill', 'Elevación')}
           </div>
         )}

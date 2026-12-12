@@ -67,3 +67,7 @@ Se verificaron npm ci, las 42 pruebas, npm run build y el guion verify-studio en
 - Panel Comandos en la barra lateral. Previsualizar muestra el resultado resaltado en el plano y en 3D sin guardar. Mientras hay vista previa, el plano no admite ediciones. Aplicar lo confirma como un único paso del historial. Si el lote elimina piezas, Aplicar exige marcar una casilla de confirmación. En móvil, la barra inferior se desplaza para mostrar el nuevo botón.
 - Validación: 49 pruebas en siete suites, 7 nuevas en commands.test.ts. Compilación correcta con el mismo aviso de tamaño del módulo 3D. En Chromium Linux pasaron docs/verify-commands.mjs, verify-studio y verify-visual, sin errores de consola. No se probó hardware móvil físico.
 - Pendiente en la fase 5: adaptador MCP sobre estos comandos, varias plantas con formato v4, escaleras, curvas, calibración de planos e importación y exportación IFC/DXF.
+
+## Corrección · pisos superpuestos
+
+Dos pisos sueltos a la misma altura compartían la cara superior y en 3D parpadeaban sin mostrar cuál estaba encima. Ahora cada piso tiene Elevación en el inspector (0 a 200 m) y, a igual elevación, el último dibujado queda 3 mm por encima de los anteriores con los que se solapa, igual que en el plano. El plano ordena los pisos por elevación. Sigue habiendo una sola planta: la elevación sirve para tarimas, desniveles o entrepisos sueltos, no sustituye a las plantas múltiples de la fase 5.

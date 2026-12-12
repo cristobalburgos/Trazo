@@ -364,7 +364,7 @@ export function Drawing({
     a.zone
       ? -1
       : a.kind === 'floor'
-        ? 0
+        ? Math.min(0.9, (a.sill ?? 0) / 250)
         : a.kind === 'wall' || a.kind === 'turf' || a.kind === 'bed'
           ? 1
           : a.host
