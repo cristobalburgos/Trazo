@@ -1,3 +1,4 @@
+import {playCatalog,playColors,playIds} from './play'
 import {design,parseDesign} from './series'
 import { z } from 'zod'
 
@@ -116,6 +117,8 @@ export const metals = {
 } as const
 
 export const fixtureSpec = z.object({
+  play:z.enum(playIds).optional(),
+  accent:z.enum(Object.keys(playColors) as [keyof typeof playColors,...(keyof typeof playColors)[]]).optional(),
   design:z.string().max(50).refine(id=>!!parseDesign(id)).optional(),
   type: z.enum(Object.keys(fixtureTypes) as [FixtureType, ...FixtureType[]]),
   front: z.enum(Object.keys(fronts) as [Front, ...Front[]]),
@@ -676,7 +679,8 @@ export const fixturePresets: FixturePreset[] = Array.from(grouped, ([key, set]) 
     colors: [...new Set(set.flatMap((m) => m.colors))],
   }
 })
-const visible = new Map(fixturePresets.map((m) => [m.key, m]))
+export const playPresets=playCatalog(fixtureDefaults)
+const visible = new Map([...fixturePresets,...playPresets].map((m) => [m.key, m]))
 export function fixturePreset(key: string) {
   const [keyBase, tint] = key.split('~')
   const parsed = parseDesign(keyBase)
@@ -687,6 +691,10 @@ export function fixturePreset(key: string) {
     const finish = tint.slice(1)
     if (Object.hasOwn(options, finish)) return { ...preset, spec: { ...preset.spec, [channel]: finish } }
     return preset
+  }
+  if(preset.spec.play) {
+    const accent=(Object.keys(playColors) as (keyof typeof playColors)[]).find(k=>playColors[k].name===tint)
+    if(accent)return {...preset,spec:{...preset.spec,accent}}
   }
   if (parsed) return { ...preset, spec: { ...preset.spec, ...tintFor(parsed.f, tint) } }
   const variant = grouped.get(keyBase)?.find((x) => x.colors.includes(tint))
@@ -732,6 +740,7 @@ function tintFor(f: import('./series').Series, color: string) {
 export const canTint = (f: import('./series').Series, color: string) => !!tintFor(f, color)
 
 export function quickFinish(s: FixtureSpec) {
+  if(s.play)return {channel:'accent' as const,options:playColors as Record<string,{name:string;color:string}>,value:s.accent??'azul'}
   const shape = s.design ? parseDesign(s.design) : undefined
   const use = uses(s.type)
   const channel = shape

@@ -1,3 +1,4 @@
+import { lounge, playColors } from './play'
 import { parseDesign } from './series'
 import { FinishDots, SeriesFields } from './SeriesFields'
 import type { Piece } from './model'
@@ -35,6 +36,46 @@ export function FixtureFields({ a, patch }: { a: Piece; patch: (c: Partial<Piece
   if (!a.furniture) return null
   const s = fixtureOf(a),
     use = uses(s.type)
+  if (s.play) {
+    const apply = (v: Partial<FixtureSpec>) => patch({ furniture: { ...s, ...v } })
+    return (
+      <>
+        <h4>Color de acento</h4>
+        <FinishDots
+          label="Acento"
+          options={playColors}
+          value={s.accent}
+          choose={(key) => apply({ accent: key as FixtureSpec['accent'] })}
+        />
+        {lounge(s.play) && (
+          <>
+            <h4>Cojines</h4>
+            <FinishDots
+              label="Cojines"
+              options={fabrics}
+              value={s.fabric}
+              choose={(key) => apply({ fabric: key as FixtureSpec['fabric'] })}
+            />
+          </>
+        )}
+        {['pergola', 'garden', 'triple', 'nest'].includes(s.play) && (
+          <>
+            <h4>Estructura</h4>
+            <FinishDots
+              label="Estructura"
+              options={fronts}
+              value={s.front}
+              choose={(key) => apply({ front: key as FixtureSpec['front'] })}
+            />
+          </>
+        )}
+        <p className="note">
+          Dimensiones orientativas. La huella no incluye espacio de movimiento ni distancias de seguridad. Comprueba la
+          ficha del fabricante.
+        </p>
+      </>
+    )
+  }
   const shape = s.design && parseDesign(s.design)
   if (shape) return <SeriesFields {...shape} s={s} a={a} patch={patch} />
   const set = (v: Partial<FixtureSpec>) => patch({ furniture: { ...s, ...v } })

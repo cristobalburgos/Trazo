@@ -1,3 +1,4 @@
+import {PlayPlan} from './PlayPlan'
 import {SeriesPlan} from './SeriesPlan'
 import {parseDesign} from './series'
 import type { Piece } from './model'
@@ -13,6 +14,7 @@ export function FixturePlan({ o, selected }: { o: Piece; selected: boolean }) {
     y = -d / 2
   const stroke = selected ? '#1669ff' : '#3c4450',
     sw = 0.018
+  if(s.play)return <PlayPlan o={o} id={s.play} stroke={stroke}/>
   const family=s.design&&parseDesign(s.design); if(family)return <SeriesPlan o={o} stroke={stroke} {...family}/>
   const front = fronts[s.front].color
   const top = counters[s.top].color

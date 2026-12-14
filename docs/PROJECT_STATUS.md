@@ -154,3 +154,7 @@ Pruebas de referencia en Chromium con la ruta base de Pages y sin recorrido foto
 Las 1.653 recetas anteriores se conservan por compatibilidad y se muestran como 71 fichas paramétricas por forma. Los GLB existentes mantienen sus claves. El selector rápido de la ficha cambia el acabado del artículo antes de insertarlo. Las formas nuevas se modifican en Propiedades. El catálogo pagina las opciones y carga vistas previas a demanda.
 
 La [guía de la colección](CATALOGO_2026.md) describe las 75 familias, las 15 categorías, las pruebas, las fuentes y los límites del recuento. La comprobación de geometría encontró 76.800 configuraciones con huellas distintas. La revisión visual fue por muestras. Las cifras corresponden a posibilidades del generador paramétrico. La distribución guardada de Patio La Rioja no se modificó.
+
+## Equipamiento exterior · 14 de diciembre
+
+Doce artículos nuevos en Exteriores con plano, volumen, miniatura y acabados. El acceso rápido `?catalogo=juegos` abre la biblioteca también en móvil. El patio y su presupuesto se conservan sin insertar ningún artículo. Estos 12 modelos no forman parte del conteo de 76.800 configuraciones. Ver la [galería y las limitaciones de escala](CATALOGO_2026.md#juegos-y-descanso-al-aire-libre).

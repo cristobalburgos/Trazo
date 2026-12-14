@@ -1,3 +1,4 @@
+import { playPresets } from './fixtures'
 import { series, indices, design } from './series'
 import { it, expect } from 'vitest'
 import { Box3, Vector3 } from 'three'
@@ -88,3 +89,20 @@ it('la biblioteca conserva la misma estructura al cambiar el color', () => {
   expect(fixturePreset('fx26_cala_1024')).toBeUndefined()
   expect(fixturePreset('fx26_invalid_0')).toBeUndefined()
 })
+
+it('permite colocar y recuperar cada juego con su acabado y sus dimensiones', () => {
+  expect(playPresets).toHaveLength(12)
+  for (const f of playPresets) {
+    const p = insert(blank(), `fx:${f.key}~@verde`, [1, 1], [1, 1])
+    const a = decode(JSON.parse(JSON.stringify(p))).pieces[0]
+    expect(a.furniture?.play).toBe(f.spec.play)
+    expect(a.furniture?.accent).toBe('verde')
+    const obj = architecture(p).getObjectByName('piece/' + a.id)!
+    const bounds = new Box3().setFromObject(obj)
+    const size = bounds.getSize(new Vector3())
+    expect(bounds.min.y, f.name).toBeCloseTo(0, 3)
+    expect(size.x, f.name).toBeCloseTo(f.width, 4)
+    expect(size.z, f.name).toBeCloseTo(f.depth, 4)
+    expect(size.y, f.name).toBeCloseTo(f.height, 4)
+  }
+}, 25000)

@@ -32,9 +32,9 @@ import {
 } from './finishes'
 import { type Piece, type Project, type Tool, fmt, uid, piece } from './model'
 import previews from './thumbnails.json'
-import {fixtureThumb} from './fixtureMeshes'
-import { fixturePresets, fixturePreset, canTint,quickFinish } from './fixtures'
-import {series,indices,design} from './series'
+import { fixtureThumb } from './fixtureMeshes'
+import { playPresets, fixturePresets, fixturePreset, canTint, quickFinish } from './fixtures'
+import { series, indices, design } from './series'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
 import { tools, Thumb } from './LibraryPanel'
@@ -174,8 +174,9 @@ export function Objects({
   activate: (t: Tool) => void
   tool: Tool
 }) {
-  const [q, query] = useState(''),
-    [cat, category] = useState('Todos'),
+  const patioGames = new URLSearchParams(location.search).get('catalogo') === 'juegos'
+  const [q, query] = useState(patioGames ? 'juegos de patio' : ''),
+    [cat, category] = useState(patioGames ? 'Exteriores' : 'Todos'),
     [sub, subSet] = useState(''),
     [style, styleSet] = useState('Todos'),
     [color, colorSet] = useState(''),
@@ -205,7 +206,7 @@ export function Objects({
     path: asset('/thumbs/' + key + '.webp'),
     fx: false,
   }))
-  const made = fixturePresets.map((f) => ({ ...f, path: '', realistic: true, fx: true }))
+  const made = [...playPresets, ...fixturePresets].map((f) => ({ ...f, path: '', realistic: true, fx: true }))
   const real = bundled.filter((m) => m.realistic)
   const items = [
     ...custom,
@@ -228,7 +229,9 @@ export function Objects({
   const subs =
     cat === 'Todos'
       ? []
-      : [...new Set([...series, ...items].filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
+      : q === 'juegos de patio'
+        ? [...new Set(playPresets.map((m) => m.sub))]
+        : [...new Set([...series, ...items].filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
   const matches = (text: string) =>
     normalize(q)
       .trim()
@@ -251,7 +254,7 @@ export function Objects({
           .flatMap((g) => g[1])
           .filter(([, title]) => matches(title))
       : []
-  if (!q) {
+  if (!q && cat !== 'Exteriores') {
     const first = new Set<string>()
     const rank = new Map(
       previous.map((m) => {
@@ -350,6 +353,7 @@ export function Objects({
           aria-label="Categoría"
           value={cat}
           onChange={(e) => {
+            if (q === 'juegos de patio') query('')
             category(e.target.value)
             subSet('')
           }}
@@ -417,7 +421,14 @@ export function Objects({
       {subs.length > 1 && (
         <div className="subcats">
           {['', ...subs].map((s) => (
-            <button key={s || 'todo'} className={sub === s ? 'on' : ''} onClick={() => subSet(s)}>
+            <button
+              key={s || 'todo'}
+              className={sub === s ? 'on' : ''}
+              onClick={() => {
+                if (!s && q === 'juegos de patio') query('')
+                subSet(s)
+              }}
+            >
               {s || 'Todo'}
             </button>
           ))}
@@ -524,7 +535,9 @@ export function Objects({
 export function canPaint(a?: Piece, id = '') {
   return (
     id.startsWith('r-') ||
-    (!!a && !a.furniture && ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind))
+    (!!a &&
+      !a.furniture &&
+      ['zone', 'asset', 'wall', 'floor', 'beam', 'column', 'door', 'window', 'ceiling', 'slats'].includes(a.kind))
   )
 }
 const slotNames: Record<string, string> = {

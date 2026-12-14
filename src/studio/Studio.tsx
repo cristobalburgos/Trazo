@@ -155,7 +155,7 @@ export function Studio() {
     [unit, units] = useState('m')
   const [dialog, modal] = useState(-1),
     [message, tell] = useState(''),
-    [left, leftShow] = useState(innerWidth > 980),
+    [left, leftShow] = useState(innerWidth > 980 || new URLSearchParams(location.search).get('catalogo')==='juegos'),
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)

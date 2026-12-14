@@ -1,3 +1,4 @@
+import {playMesh} from './playMesh'
 import {collectionMesh} from './collectionMesh'
 import {parseDesign} from './series'
 import * as T from 'three'
@@ -794,6 +795,7 @@ function mirror(c: Ctx, s: FixtureSpec, w: number, d: number, h: number) {
 export function fixtureMesh(g: T.Group, a: Piece) {
   const s = fixtureOf(a),
     { width: w, depth: d, height: h } = a
+  if(s.play)return playMesh(g,s.play,s,w,d,h)
   const custom = s.design && parseDesign(s.design)
   if(custom)return collectionMesh(g,s,custom.f,custom.n,w,d,h)
   const c: Ctx = { g }
@@ -896,7 +898,7 @@ async function renderThumb(piece: Piece) {
   ground.receiveShadow = true
   scene.add(g, sun, sun.target)
   if (!wall) scene.add(ground)
-  const [az, el] = wall ? [16, 4] : [32, 22]
+  const [az, el] = piece.furniture?.play==='mini'?[-21,17]:piece.furniture?.play==='spiral'?[6,18]:wall ? [16, 4] : [32, 22]
   const dir = new T.Vector3(
     Math.sin((az * Math.PI) / 180) * Math.cos((el * Math.PI) / 180),
     Math.sin((el * Math.PI) / 180),

@@ -13,12 +13,12 @@ try {
   await p.goto((process.env.BASE_URL || 'http://localhost:4215/') + 'preview-collection.html')
   const keys = await p.evaluate(async () => {
     const { series, indices, design } = await import('/src/studio/series.ts')
-    const { fixturePresets, fixturePreset } = await import('/src/studio/fixtures.ts')
-    const { fixtureThumb } = await import("/src/studio/fixtureMeshes.ts")
+    const { playPresets, fixturePresets, fixturePreset } = await import('/src/studio/fixtures.ts')
+    const { fixtureThumb } = await import('/src/studio/fixtureMeshes.ts')
     window.draw = async (key) => {
       const m = fixturePreset(key)
-      const piece={...m,furniture:m.spec}
-      return fixtureThumb(key,piece)
+      const piece = { ...m, furniture: m.spec }
+      return fixtureThumb(key, piece)
     }
     const picks = ['duna', 'siena', 'brisa', 'nube', 'puna', 'ave', 'olmo', 'bahia', 'orbita', 'cala']
     return [
@@ -32,6 +32,7 @@ try {
         ),
         ...series.map((f, i) => design(f, indices[(i % 5) * 11]).key),
         ...fixturePresets.map((f) => f.key),
+        ...playPresets.map((f) => f.key),
       ]),
     ]
   })

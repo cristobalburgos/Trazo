@@ -154,5 +154,17 @@
   "fx_shape_bathtub_1",
   "fx_shape_mirror_0",
   "fx_shape_mirror_1",
-  "fx_shape_mirror_2"
+  "fx_shape_mirror_2",
+  "play_mini",
+  "play_hoop",
+  "play_pair",
+  "play_shade",
+  "play_spiral",
+  "play_tube",
+  "play_double",
+  "play_junior",
+  "play_nest",
+  "play_triple",
+  "play_garden",
+  "play_pergola"
 ]
