@@ -1,20 +1,8 @@
-.studio .og-link {
-  margin: -4px 15px 11px;
-  padding: 7px 9px;
-  font-size: 12px;
-  font-weight: 650;
-  background: #eef4ff;
-  color: #204fc2;
-  border: 1px solid #dbe6ff;
-}
-.og-link span,
+
 .og-panel header small {
   margin-left: auto;
   font-size: 11px;
   font-weight: 500;
-}
-.studio .og-link .lucide {
-  width: 16px;
 }
 .studio .library:has(.og-panel) {
   width: min(330px, 96vw);

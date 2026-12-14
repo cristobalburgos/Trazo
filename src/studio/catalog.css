@@ -1,0 +1,345 @@
+/* Panel de Objetos: una sola rejilla de 14 px de margen, sin reglas superpuestas. */
+.studio .library:has(.catalog) {
+  width: min(304px, 92vw);
+}
+.studio .catalog {
+  --gutter: 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.studio .catalog .panel-heading {
+  margin: 15px calc(var(--gutter) - 4px) 10px var(--gutter);
+}
+
+/* Búsqueda: el anillo de foco rodea toda la caja, no el texto. */
+.studio .catalog .search {
+  margin: 0 var(--gutter) 10px;
+  height: 38px;
+  padding: 0 6px 0 11px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.studio .catalog .search:focus-within {
+  background: #fff;
+  border-color: #5b86f6;
+  box-shadow: 0 0 0 3px #5b86f626;
+}
+.studio .catalog .search input,
+.studio .catalog .search input:focus {
+  outline: none;
+  border: 0;
+  padding: 0;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  font-size: 12.5px;
+}
+.studio .catalog .search-clear {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+  color: #8792a4;
+}
+.studio .catalog .search-clear:hover {
+  background: #e9edf3;
+  color: #334155;
+}
+.studio .catalog .search-clear .lucide {
+  width: 14px;
+  height: 14px;
+}
+
+/* Categoría, estilo e importar: tres columnas fijas que no se salen del margen. */
+.studio .catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 34px;
+  gap: 6px;
+  margin: 0 var(--gutter);
+}
+.studio .catalog-controls select {
+  width: 100%;
+  height: 34px;
+  padding: 0 4px 0 9px;
+  font-size: 12px;
+  border-radius: 8px;
+  border-color: #e3e7ed;
+  cursor: pointer;
+}
+.studio .catalog-controls select:focus {
+  outline: none;
+  border-color: #5b86f6;
+  box-shadow: 0 0 0 3px #5b86f626;
+}
+.studio .catalog-controls .addfile.icon-only {
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  border-radius: 8px;
+}
+.studio .catalog-controls .lucide {
+  width: 15px;
+  height: 15px;
+}
+
+/* Colores: 13 círculos repartidos en el ancho exacto del panel. */
+.studio .catalog .swatches {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px var(--gutter) 0;
+}
+.studio .catalog .swatches button {
+  width: 100%;
+  max-width: 20px;
+  height: auto;
+  aspect-ratio: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  justify-self: center;
+  border-radius: 50%;
+  border: 1px solid #00000024;
+  box-shadow: inset 0 0 0 1.5px #ffffff80;
+  cursor: pointer;
+}
+.studio .catalog .swatches button.on {
+  outline: 2px solid #3d6ef0;
+  outline-offset: 1.5px;
+}
+
+/* Subcategorías: una sola fila desplazable, así la rejilla no salta de altura. */
+.studio .catalog .subcats {
+  display: flex;
+  gap: 5px;
+  margin: 10px var(--gutter) 0;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+.studio .catalog .subcats::-webkit-scrollbar {
+  display: none;
+}
+.studio .catalog .subcats button {
+  flex: none;
+  font-size: 11px;
+  padding: 4px 10px;
+  min-height: 0;
+  border-radius: 99px;
+  border: 1px solid #dfe4ea;
+  background: #fff;
+  color: #46546a;
+  white-space: nowrap;
+}
+.studio .catalog .subcats button.on {
+  background: #ecf2ff;
+  border-color: #5b86f6;
+  color: #2c55c7;
+  font-weight: 600;
+}
+
+/* Recuento y acceso a Originals en la misma línea. */
+.studio .catalog-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  padding: 11px var(--gutter) 9px;
+  font-size: 11.5px;
+  color: #43546c;
+}
+.studio .catalog-info strong {
+  font-weight: 560;
+}
+.studio .catalog .og-link {
+  flex: none;
+  min-height: 0;
+  height: 26px;
+  padding: 0 9px;
+  gap: 5px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 620;
+  background: #eef4ff;
+  color: #204fc2;
+  border: 1px solid #dbe6ff;
+}
+.studio .catalog .og-link .lucide {
+  width: 13px;
+  height: 13px;
+}
+.studio .catalog .og-link span {
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #fff;
+  font-weight: 560;
+  text-align: center;
+}
+
+/* Rejilla de fichas. */
+.studio .catalog-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 2px calc(var(--gutter) - 8px) 16px var(--gutter);
+  scrollbar-gutter: stable;
+}
+.studio .catalog .products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.studio .catalog .products .article-tile {
+  position: relative;
+  min-width: 0;
+}
+.studio .catalog .products button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0 9px;
+  overflow: hidden;
+  border: 1px solid #e7eaef;
+  border-radius: 12px;
+  background: #fff;
+  color: #243044;
+  text-align: center;
+  white-space: normal;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.studio .catalog .products button:hover {
+  border-color: #b8c9f5;
+  box-shadow: 0 4px 14px #1b2b4a14;
+}
+.studio .catalog .products button.on {
+  border-color: #3d6ef0;
+  box-shadow: 0 0 0 2px #3d6ef033;
+}
+/* Imagen: misma caja para modelos, paramétricos e importados. */
+.studio .catalog .products button > img,
+.studio .catalog .products button > svg,
+.studio .catalog .products .fxthumb {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 116px;
+  padding: 8px;
+  object-fit: contain;
+  background: radial-gradient(ellipse at 50% 40%, #fdfcfb, #f1f0ed);
+  border-radius: 11px 11px 0 0;
+  filter: none;
+}
+.studio .catalog .products button > svg {
+  padding: 34px;
+  color: #a3adbd;
+}
+.studio .catalog .products .fxthumb {
+  padding: 0;
+}
+.studio .catalog .products .fxthumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  object-fit: contain;
+}
+.studio .catalog .products .fxthumb small {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 10px;
+}
+.studio .catalog .products .fxload {
+  display: block;
+  margin: 47px auto 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #d5dbe3;
+  border-top-color: #6b8ff0;
+  animation: fxspin 0.9s linear infinite;
+}
+/* Nombre en dos líneas como máximo y medidas debajo: todas las fichas miden lo mismo. */
+.studio .catalog .products button > span:not(.fxthumb) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5em;
+  margin: 8px 8px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.studio .catalog .products button > small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 450;
+  color: #738094;
+  font-variant-numeric: tabular-nums;
+}
+/* Círculo de acabado: dentro de la imagen, sin tapar el nombre. */
+.studio .catalog .article-tint {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow:
+    0 1px 4px #14233a33,
+    inset 0 0 0 1px #25292c15;
+  cursor: pointer;
+}
+.studio .catalog .article-tint:focus-within {
+  outline: 2px solid #245ce0;
+  outline-offset: 1px;
+}
+.studio .catalog .article-tint select {
+  position: absolute;
+  inset: -5px;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.studio .catalog-more {
+  height: 1px;
+}
+.studio .catalog .note {
+  margin: 24px 4px;
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .studio .library:has(.catalog) {
+    width: min(330px, 91vw);
+  }
+  .studio .catalog .swatches button {
+    max-width: 22px;
+  }
+}

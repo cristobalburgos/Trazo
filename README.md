@@ -61,7 +61,7 @@ Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto �
 
 ### Catálogo 2026
 
-[Guía, recuento y referencias del catálogo](docs/CATALOGO_2026.md). Cada diseño anterior tiene una ficha por forma. El círculo de la ficha permite cambiar el acabado antes de colocar la pieza. Las 75 familias nuevas producen 5.120 configuraciones de geometría por categoría en 15 categorías. Busca **Sillón Cala 0450** para probar la edición del respaldo, la base, los brazos y el asiento.
+[Guía, recuento y referencias del catálogo](docs/CATALOGO_2026.md). Cada diseño anterior tiene una ficha por forma. El círculo de la ficha permite cambiar el acabado antes de colocar la pieza. El panel muestra una selección curada de unas 135 piezas modernas; las 76.800 combinaciones de la colección 2026 siguen disponibles por código. Busca **Sillón Cala 0450** para probar la edición del respaldo, la base, los brazos y el asiento.
 
 En Objetos, busca por nombre o filtra por estancia, estilo y color. El catálogo abre con las piezas modernas. Busca también en Clásico y vintage o en Básicos. Puedes modificar las medidas y los acabados de los muebles paramétricos desde Propiedades. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
 
