@@ -1,3 +1,6 @@
+import {playMesh} from './playMesh'
+import {collectionMesh} from './collectionMesh'
+import {parseDesign} from './series'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -792,6 +795,9 @@ function mirror(c: Ctx, s: FixtureSpec, w: number, d: number, h: number) {
 export function fixtureMesh(g: T.Group, a: Piece) {
   const s = fixtureOf(a),
     { width: w, depth: d, height: h } = a
+  if(s.play)return playMesh(g,s.play,s,w,d,h)
+  const custom = s.design && parseDesign(s.design)
+  if(custom)return collectionMesh(g,s,custom.f,custom.n,w,d,h)
   const c: Ctx = { g }
   switch (s.type) {
     case 'baseCabinet':
@@ -841,11 +847,15 @@ export function fixtureMesh(g: T.Group, a: Piece) {
 let thumbRenderer: T.WebGLRenderer | undefined, thumbEnv: T.Texture | undefined
 const thumbCache = new Map<string, Promise<string>>()
 let queue: Promise<unknown> = Promise.resolve()
-export function fixtureThumb(key: string, piece: Piece): Promise<string> {
+export function fixtureThumb(key: string, piece: Piece, active:()=>boolean=()=>true): Promise<string> {
   let p = thumbCache.get(key)
   if (!p) {
-    p = queue.then(() => renderThumb(piece))
+    p = queue.then(async () => {
+      if(!active()){thumbCache.delete(key);return ''}
+      return renderThumb(piece)
+    })
     queue = p.catch(() => {})
+    if(thumbCache.size>=96)thumbCache.delete(thumbCache.keys().next().value!)
     thumbCache.set(key, p)
   }
   return p
@@ -877,18 +887,18 @@ async function renderThumb(piece: Piece) {
   sun.position.set(center.x - 1.2 * R, center.y + 3 * R, center.z + 2.2 * R)
   sun.target.position.copy(center)
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.mapSize.set(512, 512)
   sun.shadow.radius = 8
   sun.shadow.bias = -0.0005
   Object.assign(sun.shadow.camera, { left: -2 * R, right: 2 * R, top: 2 * R, bottom: -2 * R, near: 0.01, far: 10 * R })
   const wall = piece.furniture?.type === 'mirror'
-  const ground = new T.Mesh(new T.PlaneGeometry(20 * R, 20 * R), new T.ShadowMaterial({ opacity: 0.2 }))
+  const ground = new T.Mesh(new T.PlaneGeometry(20 * R, 20 * R), new T.ShadowMaterial({ opacity: 0.13 }))
   ground.rotation.x = -Math.PI / 2
   ground.position.y = box.min.y
   ground.receiveShadow = true
   scene.add(g, sun, sun.target)
   if (!wall) scene.add(ground)
-  const [az, el] = wall ? [16, 4] : [32, 22]
+  const [az, el] = piece.furniture?.play==='mini'?[-21,17]:piece.furniture?.play==='spiral'?[6,18]:wall ? [16, 4] : [32, 22]
   const dir = new T.Vector3(
     Math.sin((az * Math.PI) / 180) * Math.cos((el * Math.PI) / 180),
     Math.sin((el * Math.PI) / 180),
@@ -909,12 +919,13 @@ async function renderThumb(piece: Piece) {
       mx = Math.max(mx, Math.abs(v.x))
       my = Math.max(my, Math.abs(v.y))
     }
-    dist *= Math.max(mx / 0.86, my / 0.84)
+    dist *= Math.max(mx / 0.92, my / 0.91)
   }
   cam.position.copy(center).addScaledVector(dir, dist)
   cam.lookAt(center)
   thumbRenderer.render(scene, cam)
   const url = thumbRenderer.domElement.toDataURL('image/webp', 0.86)
+  sun.shadow.dispose()
   disposeFixture(g)
   ground.geometry.dispose()
   ;(ground.material as T.Material).dispose()

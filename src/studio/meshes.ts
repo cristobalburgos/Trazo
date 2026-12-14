@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { original, selectionFor, palette, customSize } from './originals/catalog'
+import { tint } from './originals/tint'
 import { turfFibers } from '../scene'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -58,8 +60,7 @@ async function parse(data: ArrayBuffer, bundled = false) {
   return {
     scene,
     size,
-    slots:
-      named.length && named.every((s) => s && slots.includes(s)) && named.length === slots.length ? named : slots,
+    slots: named.length && named.every((s) => s && slots.includes(s)) && named.length === slots.length ? named : slots,
   }
 }
 export async function importModel(files: File[]) {
@@ -101,12 +102,47 @@ export async function importModel(files: File[]) {
   })
 }
 
-// Keep immutable sources per mounted project. Per-instance geometry/materials are released by Viewport.
+// Las vistas y el configurador pueden compartir el mismo GLB. Solo el dueño
+// de la fuente libera las geometrías y las texturas originales.
+const pool = new Map<string, { promise: ReturnType<typeof parse>; refs: number; timer?: number }>()
+function acquire(key: string) {
+  let entry = pool.get(key)
+  if (!entry) {
+    const promise = fetch(asset('/models/' + key + '.glb')).then(async (r) => {
+      if (!r.ok) throw Error('Modelo no disponible.')
+      return parse(await r.arrayBuffer(), true)
+    })
+    entry = { promise, refs: 0 }
+    pool.set(key, entry)
+    promise.catch(() => {
+      if (pool.get(key)?.promise === promise) pool.delete(key)
+    })
+  }
+  clearTimeout(entry.timer)
+  entry.refs++
+  return entry.promise
+}
+function drop(key: string, promise: ReturnType<typeof parse>) {
+  const entry = pool.get(key)
+  if (!entry || entry.promise !== promise || --entry.refs) return
+  entry.timer = window.setTimeout(() => {
+    if (entry.refs || pool.get(key) !== entry) return
+    pool.delete(key)
+    promise.then((v) => release(v.scene)).catch(() => {})
+  }, 15000)
+}
+
 export function library() {
   const models = new Map<string, ReturnType<typeof parse>>()
   const textures = new Map<string, Promise<T.Texture>>()
   function load(key: string) {
     if (!models.has(key)) {
+      if (original(key)) {
+        const promise = acquire(key)
+        models.set(key, promise)
+        promise.catch(() => models.delete(key))
+        return promise
+      }
       const bundled = Object.hasOwn(catalog, key)
       const raw = bundled
         ? fetch(asset('/models/' + key + '.glb')).then((r) => {
@@ -114,7 +150,10 @@ export function library() {
             return r.arrayBuffer()
           })
         : bytesOf(key)
-      models.set(key, raw.then((data) => parse(data, bundled)))
+      models.set(
+        key,
+        raw.then((data) => parse(data, bundled)),
+      )
     }
     return models.get(key)!
   }
@@ -140,7 +179,11 @@ export function library() {
       await Promise.allSettled(textures.values())
     },
     dispose() {
-      models.forEach((m) => m.then((v) => release(v.scene)).catch(() => {}))
+      models.forEach((m, key) => {
+        if (original(key)) drop(key, m)
+        else m.then((v) => release(v.scene)).catch(() => {})
+      })
+      models.clear()
       textures.forEach((t) =>
         t
           .then((tex) => {
@@ -164,7 +207,8 @@ function uv(mesh: T.Mesh) {
   const v = new T.Vector3(),
     n = new T.Vector3()
   // Veta opcional (dirección local): la textura corre a lo largo de las tablillas o listones.
-  const grain = mesh.userData.grain instanceof T.Vector3 ? mesh.userData.grain.clone().transformDirection(mesh.matrixWorld) : null
+  const grain =
+    mesh.userData.grain instanceof T.Vector3 ? mesh.userData.grain.clone().transformDirection(mesh.matrixWorld) : null
   const values: number[] = []
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld)
@@ -210,10 +254,7 @@ function coat(m: T.Material, f: Finish, ctx: Refresh) {
   const maps: [string, 'map' | 'roughnessMap' | 'normalMap'][] = []
   if (def?.path || !def) maps.push([def?.path || f.key, 'map'])
   if (def?.path?.startsWith(asset('/materiales/'))) {
-    maps.push(
-      [def.path.replace('color', 'normal'), 'normalMap'],
-      [def.path.replace('color', 'rough'), 'roughnessMap'],
-    )
+    maps.push([def.path.replace('color', 'normal'), 'normalMap'], [def.path.replace('color', 'rough'), 'roughnessMap'])
   }
   for (const [path, channel] of maps)
     ctx.cache
@@ -250,7 +291,11 @@ export function paint(group: T.Object3D, finishes: Piece['finishes'], ctx: Refre
     part++
     if (replacements.some((m, i) => m !== (box ? arr[0] : arr[i]))) uv(o)
     arr.forEach((m) => {
-      if (!replacements.includes(m)) m.dispose()
+      if (!replacements.includes(m)) {
+        const map = (m as T.MeshStandardMaterial).map
+        if (map?.userData.instance) map.dispose()
+        m.dispose()
+      }
     })
     o.material = replacements.length === 1 ? replacements[0] : replacements
   })
@@ -259,15 +304,38 @@ export async function attach(g: T.Group, a: Piece, ctx: Refresh) {
   try {
     const { scene, size, slots } = await ctx.cache.load(a.model!)
     if (!ctx.active()) return
+    const variant = selectionFor(a)
+    const color = variant && palette(variant.base)[variant.finish].color
+    const shared = !!variant && !Object.keys(a.finishes ?? {}).length
+    const tinted = new Map<string, T.Texture>()
+    function copy(m: T.Material) {
+      const next = m.clone()
+      if (
+        variant &&
+        color &&
+        next instanceof T.MeshStandardMaterial &&
+        next.map &&
+        variant.base.targets.includes(next.name)
+      ) {
+        const key = next.map.uuid + ':' + next.name
+        if (!tinted.has(key)) tinted.set(key, tint(next.map, color, /costura/i.test(next.name)))
+        next.map = tinted.get(key)!
+      }
+      return next
+    }
     const clone = scene.clone(true)
     clone.traverse((o) => {
       if (o instanceof T.Mesh) {
-        o.geometry = o.geometry.clone()
-        o.material = Array.isArray(o.material) ? o.material.map((m: T.Material) => m.clone()) : o.material.clone()
+        if (shared) o.userData.originalGeometry = true
+        else o.geometry = o.geometry.clone()
+        o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material)
       }
     })
     g.position.y = a.sill ?? 0
-    g.scale.set(((a.mirror ? -1 : 1) * a.width) / size.x, a.height / size.y, a.depth / size.z)
+    if (variant && !customSize(variant)) {
+      const [x, y, z] = variant.base.profiles[variant.profile].scale
+      g.scale.set(a.mirror ? -x : x, y, z)
+    } else g.scale.set(((a.mirror ? -1 : 1) * a.width) / size.x, a.height / size.y, a.depth / size.z)
     g.add(clone)
     paint(g, a.finishes, ctx, slots)
     ctx.notify()
@@ -277,7 +345,7 @@ export async function attach(g: T.Group, a: Piece, ctx: Refresh) {
 }
 export function disposeMesh(o: T.Mesh | T.GridHelper) {
   if (o instanceof T.InstancedMesh) o.dispose()
-  o.geometry.dispose()
+  if (!o.userData.originalGeometry) o.geometry.dispose()
   for (const m of new Set(mats(o.material))) {
     for (const t of Object.values(m)) if (t instanceof T.Texture && t.userData.instance) t.dispose()
     m.dispose()

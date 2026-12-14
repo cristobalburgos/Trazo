@@ -42,3 +42,15 @@ Node 24 y npm. Desde la raíz, ejecutar `npm ci`, `npm run dev`. Para distribuci
 El inspector LayerPanel usa layers.ts para calcular qué polígonos comparten área. Las aristas se dividen en las intersecciones y solo se conservan los tramos con interior común. Las alturas de las superficies son funciones lineales en cada zona. Sus diferencias extremas sobre el área compartida permiten distinguir contacto, separación y cruce, incluso con pendientes. Los puntos y aristas de contacto lateral se descartan.
 
 El plano usa la cota superior máxima. En 3D se mantiene floorTop para las losas existentes y se aplica la elevación al césped y a la franja del patio. Los pisos y materiales se guardan en el mismo Project v3. Colocar encima cambia únicamente la elevación de la selección y se puede deshacer. La operación no recorta las capas ni descuenta materiales.
+
+## Biblioteca paramétrica 2026
+
+`series.ts` contiene los identificadores estables de las familias. Una ficha usa `fx26_<familia>_<n>`, con cuatro índices codificados en diez bits. `fixturePreset` resuelve fichas nuevas y claves antiguas. El sufijo de acabado rápido se traduce al material al insertar, sin formar parte del identificador geométrico. El documento conserva la clave en `furniture.design` y las elecciones de material en campos separados. La ausencia de esa clave sigue utilizando el renderizador original.
+
+`structures.ts` define componentes en metros. `collectionMesh.ts` los convierte en sólidos de Three.js ajustados a las dimensiones del objeto. `SeriesPlan.tsx` proyecta símbolos simplificados y `SeriesFields.tsx` permite cambiar las elecciones sin perder acabados ni medidas. Para ampliar la biblioteca hay que conservar los identificadores e índices anteriores y verificar la geometría con `npm run audit:catalog`. El manifiesto de miniaturas se regenera con `docs/render-collection.mjs` contra un servidor de desarrollo recién iniciado.
+
+## Trazo Originals
+
+El registro de `src/studio/originals/catalog.ts` resuelve los identificadores de GLB y las configuraciones de `manifest.json` por demanda. El importador comprueba el paquete sin incluir las 5.000 entradas en el código del navegador. Para añadir una familia al paquete acumulativo, ver [preparación y verificación](ORIGINALS.md).
+
+Project v3 conserva `model` como identificador de la geometría y `originalVariant` como receta opcional validada. Las dimensiones guardadas prevalecen al personalizar el tamaño. Los controles usan la misma herramienta de inserción, historial y exportación del editor. El visor de producto carga `showroom.ts` bajo demanda y llama al mismo adaptador `attach` de Three.js. La caché compartida libera modelos sin vistas activas tras 15 segundos. `tint.ts` aplica la luminancia sRGB relativa a la mediana de la textura y el factor de costura únicamente a los materiales indicados en el paquete.

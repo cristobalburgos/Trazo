@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { original } from './originals/catalog'
 import collection from './collection.json'
 import { asset } from '../asset'
 export type CatalogItem = {
@@ -128,6 +129,10 @@ export const surfaces = [
 export const materialKinds = ['Madera', 'Porcelanato', 'Mármol', 'Cerámica', 'Piedra', 'Pintura', 'Madera PVC']
 export const base = (key?: string) => surfaces.find((s) => s.default.key === key)
 export const defaultAsset = (files: Record<string, Media>, key: string) =>
-  Object.hasOwn(catalog, key) ? catalog[key] : files[key]
+  Object.hasOwn(catalog, key) ? catalog[key] : originalMeta(key) ?? (Object.hasOwn(files,key)?files[key]:undefined)
+function originalMeta(key:string){
+  const b=original(key)
+  return b && {...b.profiles[1], name:b.name, slots:b.slots}
+}
 export const materialHint = (f?: Finish) =>
   f ? (f.color !== '#ffffff' ? f.color : base(f.key)?.color || '#ede9e2') : undefined

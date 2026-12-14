@@ -1,6 +1,6 @@
 # Trazo · Diseño arquitectónico 2D y 3D
 
-[**Abrir el editor**](https://cristobalburgos.github.io/Trazo/) · [Ver Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
+[**Trazo Originals**](https://cristobalburgos.github.io/Trazo/?catalogo=originals) · [Guía de variantes](docs/ORIGINALS.md) · [**Juegos de patio**](https://cristobalburgos.github.io/Trazo/?catalogo=juegos) · [**Abrir el editor**](https://cristobalburgos.github.io/Trazo/) · [Ver Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
 
 Trazo permite dibujar una planta a escala, amueblarla y recorrerla en 3D. Incluye un patio residencial de 7,90 × 5,71 m y una sala con comedor. El plano, la vista 3D y el cálculo de materiales usan el mismo documento. Funciona en el navegador con React, TypeScript y Three.js.
 
@@ -58,6 +58,10 @@ El lavadero, la losa, el muro y la cubierta de la lavandería, el poste, el mueb
 ## Interiores
 
 Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa. Activa Solo navegar (tecla N) para girar, desplazar y acercar la vista 3D sin seleccionar ni mover piezas (la rueda presionada o el clic derecho desplazan la vista, en 3D y en el plano); V o N vuelven a editar. Para mirar techos y cielos acerca con la rueda apuntando hacia arriba y arrastra hacia arriba: la cámara puede bajar incluso del suelo, que se oculta desde abajo. Ocultar muros (activo por defecto) baja a un zócalo los muros que quedan entre la cámara y el proyecto al girar; las imágenes de Renderizar salen siempre con los muros completos.
+
+### Catálogo 2026
+
+[Guía, recuento y referencias del catálogo](docs/CATALOGO_2026.md). Cada diseño anterior tiene una ficha por forma. El círculo de la ficha permite cambiar el acabado antes de colocar la pieza. Las 75 familias nuevas producen 5.120 configuraciones de geometría por categoría en 15 categorías. Busca **Sillón Cala 0450** para probar la edición del respaldo, la base, los brazos y el asiento.
 
 En Objetos, busca por nombre o filtra por estancia, estilo y color. El catálogo abre con las piezas modernas. Busca también en Clásico y vintage o en Básicos. Puedes modificar las medidas y los acabados de los muebles paramétricos desde Propiedades. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
 
@@ -130,6 +134,10 @@ node docs/verify-gizmo.mjs
 node docs/verify-stairs.mjs
 node docs/verify-laundry-fans.mjs
 node docs/verify-patterns.mjs
+npm run audit:catalog
+node docs/verify-series.mjs
+node docs/verify-play.mjs
+node docs/verify-originals.mjs
 node docs/verify-catalog.mjs
 node docs/verify-underlay.mjs
 node docs/verify-levels.mjs

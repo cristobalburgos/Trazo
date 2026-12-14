@@ -160,3 +160,19 @@ Pruebas de referencia en Chromium con la ruta base de Pages y sin recorrido foto
 - Habitaciones, choques entre muros y entre muebles y cotas del gizmo se calculan por planta.
 - Formato: Project sigue en v3 con los campos opcionales `levels` (2 a 12 plantas) y `level` en las piezas (src/studio/levels.ts). Sin `levels` todo sigue como antes. Los comandos tipados colocan en la planta baja.
 - Validación: 84 pruebas (levels.test.ts nuevo), compilación correcta, docs/verify-levels.mjs y los otros 23 scripts de navegador en Chromium, sin errores de consola.
+
+## Catálogo 2026 · 12 de diciembre
+
+Las 1.653 recetas anteriores se conservan por compatibilidad y se muestran como 71 fichas paramétricas por forma. Los GLB existentes mantienen sus claves. El selector rápido de la ficha cambia el acabado del artículo antes de insertarlo. Las formas nuevas se modifican en Propiedades. El catálogo pagina las opciones y carga vistas previas a demanda.
+
+La [guía de la colección](CATALOGO_2026.md) describe las 75 familias, las 15 categorías, las pruebas, las fuentes y los límites del recuento. La comprobación de geometría encontró 76.800 configuraciones con huellas distintas. La revisión visual fue por muestras. Las cifras corresponden a posibilidades del generador paramétrico. La distribución guardada de Patio La Rioja no se modificó.
+
+## Equipamiento exterior · 14 de diciembre
+
+Doce artículos nuevos en Exteriores con plano, volumen, miniatura y acabados. El acceso rápido `?catalogo=juegos` abre la biblioteca también en móvil. El patio y su presupuesto se conservan sin insertar ningún artículo. Estos 12 modelos no forman parte del conteo de 76.800 configuraciones. Ver la [galería y las limitaciones de escala](CATALOGO_2026.md#juegos-y-descanso-al-aire-libre).
+
+## Trazo Originals · 13 de diciembre de 2026
+
+Integración aditiva de las dos partes de Trazo_Catalogo_5000. [Catálogo](https://cristobalburgos.github.io/Trazo/?catalogo=originals) y [guía técnica con la hoja de revisión](ORIGINALS.md). Los 50 modelos y 50 PNG conservan los bytes de los ZIP. Las 5.000 configuraciones se resuelven mediante 5 perfiles por modelo y 20 acabados por paleta. Las miniaturas de planta se generaron en local con Three.js. Se conservan el catálogo anterior, los documentos v3 y el JSON de Patio La Rioja.
+
+Validación de la entrega en Chromium Linux con WebGL por software. Se revisó una vista de cada una de las 50 familias. Las seis muestras de referencia coincidieron en dimensiones y en los píxeles de las texturas objetivo. La prueba de navegador cubre búsqueda, filtros, favoritos, recientes, tamaño personalizado, cambio de acabado, duplicación, giro, recarga, intercambio JSON, vista 3D y una pantalla móvil simulada de 390 × 844. Se verificó que el listado no descargara GLB y que el visor y el editor compartieran la descarga. No se ensayaron las 5.000 combinaciones visualmente ni en dispositivos físicos. Los favoritos y recientes de esta colección se almacenan por navegador.
