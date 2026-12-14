@@ -1,3 +1,4 @@
+import { storey } from './levels'
 import { selectionFor, fromKey, updateOriginal, choice, mounting } from './originals/catalog'
 import { Options } from './originals/Originals'
 import { StairFields } from './StairFields'
@@ -70,8 +71,9 @@ export type Props = {
   duplicate: () => void
   put: (t: Tool, a: V, b: V, h?: number, d?: number) => void
   unit: string
+  level?: string
 }
-export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit, paint, select }: Props) {
+export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit, paint, select, level }: Props) {
   const a = p.pieces.find((i) => i.id === id),
     all = rooms(p),
     room = all.find((r) => r.id === id),
@@ -393,7 +395,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         <span>
           <Layers3 /> Planta
         </span>
-        <b>Planta baja</b>
+        <b>{storey(p, level).name}</b>
       </div>
       <div className="row">
         <span>

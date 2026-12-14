@@ -149,6 +149,18 @@ En la versión revisada de Patio La Rioja hay una alternativa de césped sintét
 
 Pruebas de referencia en Chromium con la ruta base de Pages y sin recorrido fotográfico. `docs/verify-layers.mjs` comprueba el apoyo, la selección y el historial. `docs/verify-rioja.mjs` abre la publicación local, crea una copia y comprueba la superposición en el plano y en 3D. `docs/verify-publish.mjs` usa GitHub simulado para comprobar publicación, copia y retirada sin escribir en el repositorio real.
 
+## Varias plantas
+
+12 de diciembre de 2026. Cuarto punto de la comparación con Coohom.
+
+- Selector de plantas en la barra inferior (1F, 2F…): cambiar de planta, «Nueva planta superior», nombre, altura de planta (de piso a piso) y espesor de forjado, «Copiar muros de la planta de abajo» en una planta vacía y «Eliminar esta planta» (Ctrl+Z la recupera).
+- Al crear la primera planta alta, la planta baja toma la altura de sus muros más el forjado (2,70 + 0,12 = 2,82 m). Los muros nuevos de una planta llegan hasta la losa de arriba; las escaleras nuevas suben una planta completa.
+- El plano 2D muestra solo la planta activa, con muros, columnas y escaleras de la planta de abajo en gris como guía. Lo que se dibuja o coloca va a la planta activa; las puertas y ventanas siempre están en la planta de su muro.
+- En 3D cada planta es un grupo `level/<id>` a su altura, con losa del espesor del forjado bajo sus habitaciones y hueco donde llega una escalera de la planta de abajo. Se ven las plantas hasta la activa; al cambiar de planta la cámara sube o baja con ella. Arrastrar en 3D usa el suelo de la planta de la pieza.
+- Habitaciones, choques entre muros y entre muebles y cotas del gizmo se calculan por planta.
+- Formato: Project sigue en v3 con los campos opcionales `levels` (2 a 12 plantas) y `level` en las piezas (src/studio/levels.ts). Sin `levels` todo sigue como antes. Los comandos tipados colocan en la planta baja.
+- Validación: 84 pruebas (levels.test.ts nuevo), compilación correcta, docs/verify-levels.mjs y los otros 23 scripts de navegador en Chromium, sin errores de consola.
+
 ## Catálogo 2026 · 12 de diciembre
 
 Las 1.653 recetas anteriores se conservan por compatibilidad y se muestran como 71 fichas paramétricas por forma. Los GLB existentes mantienen sus claves. El selector rápido de la ficha cambia el acabado del artículo antes de insertarlo. Las formas nuevas se modifican en Propiedades. El catálogo pagina las opciones y carga vistas previas a demanda.

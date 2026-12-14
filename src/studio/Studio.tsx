@@ -17,6 +17,8 @@ import type { ObjectTools } from './Viewport'
 import { unpack } from './files'
 import { Publish, PublishedList, usePublished } from './Publish'
 import { CalibrateCard, UnderlayPanel } from './UnderlayPanel'
+import { LevelMenu } from './LevelMenu'
+import { levelsOf, mergeLevel, multi, onLevel, storey, wallHeight } from './levels'
 import { fetchPublished, remember } from './publish'
 import { lazy, Suspense, useState, useRef, useEffect, type ReactNode } from 'react'
 import {
@@ -42,7 +44,6 @@ import {
   Moon,
   ChevronDown,
   LayoutGrid,
-  Layers3,
   Blocks,
   Armchair,
   Camera,
@@ -161,6 +162,10 @@ export function Studio() {
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)
+  // Planta activa (1F, 2F…): el plano muestra solo sus piezas y lo nuevo se coloca en ella.
+  const [floorId, setFloorId] = useState('')
+  const level = storey(p, floorId).id
+  useEffect(() => setFloorId(''), [p.id])
   const [swapping, setSwapping] = useState(false),
     [calibration, setCalibration] = useState<[V, V] | null>(null)
   // Proyecto publicado abierto en solo lectura (slug del enlace ?p=); no se guarda en este navegador.
@@ -425,7 +430,11 @@ export function Studio() {
       return
     }
     try {
-      const next = insert(p, t, a, b, h, d)
+      const active = storey(p, floorId)
+      if (multi(p) && h === undefined && (t === 'wall' || t === 'room' || t === 'ceiling')) h = wallHeight(p, active.id)
+      if (multi(p) && h === undefined && t === 'stair') h = active.height
+      const view = onLevel(p, active.id)
+      const next = mergeLevel(p, active.id, view, insert(view, t, a, b, h, d))
       commit(next)
       if(t.startsWith('model:'))used(next.pieces.at(-1)!)
       setPoints([])
@@ -612,6 +621,11 @@ export function Studio() {
   }
   const mini2 = mode === '3D',
     mini3 = mode === '2D'
+  // El plano 2D trabaja sobre la planta activa; la de abajo se dibuja tenue como guía.
+  const storeys = levelsOf(shared.p),
+    floorIndex = storeys.findIndex((l) => l.id === level)
+  const planView = onLevel(shared.p, level),
+    belowView = floorIndex > 0 ? onLevel(shared.p, storeys[floorIndex - 1].id).pieces : undefined
   const btn = (name: string, icon: ReactNode, click: () => void, on = false, disabled = false) => (
     <button
       type="button"
@@ -864,6 +878,9 @@ export function Studio() {
           <div className={'view plan2 ' + (mini2 ? 'mini' : '')}>
             <Drawing
               {...shared}
+              p={planView}
+              whole={shared.p}
+              below={belowView}
               tool={tool}
               put={put}
               zoom={mini2 ? 1 : zoom}
@@ -895,6 +912,7 @@ export function Studio() {
                   browse={browse && !mini3}
                   tools={viewing ? undefined : tools}
                   cutaway={cutaway}
+                  level={level}
                 />
               </Suspense>
             )}
@@ -1051,6 +1069,7 @@ export function Studio() {
               )}
               {selected.length <= 1 && !item?.locked && (
                 <Inspector
+                  level={level}
                   paint={() => {
                     show(6)
                     leftShow(true)
@@ -1070,10 +1089,18 @@ export function Studio() {
         )}
       </div>
       <footer className="foot">
-        <span>
-          <Layers3 />
-          Planta baja
-        </span>
+        <LevelMenu
+          p={p}
+          level={level}
+          go={(id) => {
+            setFloorId(id)
+            select('')
+            setPoints([])
+          }}
+          save={commit}
+          warn={warn}
+          readOnly={!!viewing}
+        />
         <i />
         <span className="hint">
           {camera === 'walk' && mode !== '2D'

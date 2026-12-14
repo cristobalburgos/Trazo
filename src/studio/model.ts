@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { ceilingSpec, screenSpec } from './ceilings'
 import { stairSpec } from './stairs'
 import { underlaySchema, type Underlay } from './underlay'
+import { levelSchema, levelsOf, type Level } from './levels'
 import { fixtureSpec } from './fixtures'
 import { getLayout, mainLandscape, type Item, type Geometry, patioConfig } from '../model'
 import { readSettings } from '../legacy'
@@ -102,6 +103,11 @@ const shape = z.object({
   screen: screenSpec.optional(),
   // Mueble paramétrico propio (cocina, closet, baño): ver fixtures.ts.
   furniture: fixtureSpec.optional(),
+  // Planta del edificio (levels.ts); sin campo, la planta baja.
+  level: z
+    .string()
+    .regex(/^l-[a-zA-Z0-9-]{1,40}$/)
+    .optional(),
 })
 export type Piece = z.infer<typeof shape>
 type Patio = {
@@ -129,6 +135,7 @@ export type Project = {
   prices?: z.infer<typeof prices>
   patio?: Patio
   underlay?: Underlay
+  levels?: Level[]
   updated: number
 }
 export type Tool =
@@ -165,7 +172,14 @@ export const corners = (p: Piece) => [
     .reverse()
     .map((c) => sub(c, scale([Math.sin(p.rotation), Math.cos(p.rotation)], p.depth / 2))),
 ]
+// Habitaciones detectadas por planta: los muros de plantas distintas no se cruzan.
 export function rooms(p: Project) {
+  const first = levelsOf(p)[0].id
+  return levelsOf(p).flatMap((l) =>
+    roomsOf({ ...p, pieces: p.pieces.filter((a) => (a.level ?? first) === l.id) }).map((r) => ({ ...r, level: l.id })),
+  )
+}
+function roomsOf(p: Project) {
   const pt = ([x, y]: V) => ({ x, y })
   const raw = faces(
     p.pieces.filter((a) => a.kind === 'wall').map((a) => ({ id: a.id, start: pt(at(a, 0)), end: pt(at(a, a.width)) })),
@@ -286,10 +300,15 @@ export function normalized(p: Project): Project {
     throw Error('Identificadores repetidos o más de 500 piezas.')
   if (p.pieces.filter((a) => a.kind === 'fixture' && a.light?.on).length > 10)
     throw Error('Máximo 10 luminarias activas. Apaga otra para continuar.')
+  const floorsOf = new Set(levelsOf(p).map((l) => l.id))
+  if (floorsOf.size !== levelsOf(p).length) throw Error('Plantas repetidas.')
+  const GROUND_OF = levelsOf(p)[0].id
+  for (const a of p.pieces) if (a.level && (!p.levels || !floorsOf.has(a.level))) throw Error('Planta desconocida.')
   const walls = p.pieces.filter((a) => a.kind === 'wall')
   for (const [i, a] of walls.entries()) {
     if (a.width < 0.05 || a.depth < 0.02 || a.height < 0.05) throw Error('Revisa las dimensiones del muro.')
     for (const b of walls.slice(i + 1)) {
+      if ((a.level ?? GROUND_OF) !== (b.level ?? GROUND_OF)) continue
       if (Math.abs(Math.sin(b.rotation - a.rotation)) > 0.00001) continue
       const [dx, dz] = sub(center(b), center(a))
       if (
@@ -357,7 +376,8 @@ export function normalized(p: Project): Project {
     )
       throw Error('El hueco debe caber en el muro. Revisa ancho, altura y posición.')
     if (p.pieces.some((b) => b !== a && a.host === b.host && clash(a, b))) throw Error('Hay otro hueco en ese tramo.')
-    return attached(a, w)
+    // El hueco siempre está en la planta de su muro.
+    return { ...attached(a, w), level: w.level }
   })
   return { ...p, pieces }
 }
@@ -496,6 +516,7 @@ const schema = z.object({
   shots: z.array(shotSchema).max(32).optional(),
   prices: prices.optional(),
   underlay: underlaySchema.optional(),
+  levels: z.array(levelSchema).min(2).max(12).optional(),
   patio: z
     .object({
       wallVersion: z.literal(1).optional(),

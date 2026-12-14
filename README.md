@@ -140,6 +140,7 @@ node docs/verify-play.mjs
 node docs/verify-originals.mjs
 node docs/verify-catalog.mjs
 node docs/verify-underlay.mjs
+node docs/verify-levels.mjs
 node docs/verify-fixtures.mjs
 ```
 
