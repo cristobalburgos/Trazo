@@ -1,3 +1,5 @@
+import { selectionFor, fromKey, updateOriginal, choice, mounting } from './originals/catalog'
+import { Options } from './originals/Originals'
 import { StairFields } from './StairFields'
 import { FixtureFields } from './FixtureFields'
 import { fixturePreset } from './fixtures'
@@ -116,7 +118,7 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
       <div className="props">
         <h3>
           {tool.startsWith('model:')
-            ? defaultAsset(p.resources, tool.slice(6))?.name
+            ? fromKey(tool.slice(6))?.base.name??defaultAsset(p.resources, tool.slice(6))?.name
             : tool.startsWith('fx:')
               ? fixturePreset(tool.slice(3))?.name
             : outdoorTitle(tool) || tools.flatMap((g) => g[1]).find((x) => x[0] === tool)?.[1]}
@@ -188,11 +190,14 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
       </div>
     )
   if (a) {
+    const selectedOriginal=selectionFor(a)
     const fixed = ['turf', 'lamp'].includes(a.kind),
       wall = a.kind === 'wall'
     const patch = (changes: Partial<Piece>) => {
       const next = { ...a, ...changes }
 
+      if(selectedOriginal && selectedOriginal.base.placement==='ceiling' && changes.height!==undefined && changes.sill===undefined)
+        next.sill=Math.max(0,(a.sill??0)+a.height-next.height)
       if (next.garden) next.garden = { ...next.garden, width: next.width, depth: next.depth, thickness: next.height }
       edit(next)
     }
@@ -211,12 +216,18 @@ export function Inspector({ p, save, id, tool, edit, erase, duplicate, put, unit
         {a.patioWall?.adopted && (
           <p className="note">Se conservó tu muro en el tramo coincidente, con sus medidas y acabados.</p>
         )}
-        {a.model && (
+        {selectedOriginal?<div className="og-inspector">
+          <strong>Trazo Originals · {mounting[selectedOriginal.base.placement]}</strong>
+          <Options v={selectedOriginal} change={v=>edit(updateOriginal(a,v))}/>
+          <button onClick={()=>edit(updateOriginal(a,choice(selectedOriginal.base,1,selectedOriginal.finish)))}>Tamaño original</button>
+          {a.finishes&&Object.keys(a.finishes).length>0&&<small>Hay materiales manuales aplicados.</small>}
+          {paintBtn}
+        </div>:a.model && (
           <div className="origin">
             {catalog[a.model] ? catalog[a.model].source + ' · ' + catalog[a.model].license : 'Archivo personal'}
             <button
               onClick={() => {
-                const { width, height, depth } = defaultAsset(p.resources, a.model!)
+                const { width, height, depth } = defaultAsset(p.resources, a.model!)!
                 patch({ width, height, depth })
               }}
             >

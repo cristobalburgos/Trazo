@@ -1,6 +1,7 @@
 import { FixturePlan } from './FixturePlan'
 import { peak } from './layers'
 import { localRing, ring, reshape, isSurface } from './land'
+import { original } from './originals/catalog'
 import { catalog, base, materialHint, type Media } from './finishes'
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
 import { type EditorProps, snapPoint, bounds } from './actions'
@@ -172,7 +173,7 @@ function Symbol({
     y = -d / 2
   const cut = !!o.host
   const picture = o.model
-    ? Object.hasOwn(catalog, o.model)
+    ? Object.hasOwn(catalog, o.model) || original(o.model)
       ? asset('/thumbs/' + o.model + '-plan.webp')
       : files[o.model]?.thumb
     : undefined

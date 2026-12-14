@@ -1,3 +1,4 @@
+import { original, recipe } from './originals/catalog'
 import { skySchema, shotSchema, type Sky, type Shot } from './views'
 import { type GardenTool, terrain, botanical, fixture, prices } from './landSchema'
 import { validateLand } from './land'
@@ -87,8 +88,9 @@ const shape = z.object({
   garden: z.unknown().transform(readGarden).optional(),
   model: z
     .string()
-    .regex(/^[a-zA-Z0-9_]{1,80}$/)
+    .regex(/^[a-zA-Z0-9_-]{1,80}$/)
     .optional(),
+  originalVariant: z.string().max(90).optional(),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
   mirror: z.boolean().optional(),
@@ -321,6 +323,8 @@ export function normalized(p: Project): Project {
       (a.kind !== 'asset' || a.asset || !defaultAsset(p.resources, a.model) || p.resources[a.model]?.type === 'image')
     )
       throw Error('Modelo desconocido.')
+    if (a.originalVariant !== undefined && (!a.model || recipe(a.originalVariant)?.base.id !== a.model))
+      throw Error('La configuración no corresponde al modelo.')
     if (a.kind === 'asset' && ((a.sill ?? 0) < 0 || (a.sill ?? 0) > 200))
       throw Error('La elevación debe estar entre 0 y 200 m.')
     if (a.kind !== 'asset' && (a.group || a.locked || a.hidden)) throw Error('Selección incompatible.')
@@ -375,12 +379,18 @@ export function move(p: Project, a: Piece, point: V) {
     const w = p.pieces.find((b) => b.id === a.host)!
     return attached({ ...a, offset: closestOnSegment(point, at(w, 0), at(w, w.width)).t * w.width }, w, true)
   }
-  if (a.kind === 'fixture' && a.light?.type === 'wall') {
+  const placement=original(a.model)?.placement
+  if(placement==='opening'){
+    const opening=p.pieces.find(o=>o.kind==='opening'&&!o.hidden&&dist([o.x,o.z],point)<.45)
+    if(opening)return {...a,x:opening.x,z:opening.z,rotation:opening.rotation,sill:opening.sill??0}
+  }
+  if (placement==='wall' || (a.kind === 'fixture' && a.light?.type === 'wall')) {
     let nearest = 0.45,
       result: Piece | undefined
     for (const w of p.pieces) {
       if (w.kind !== 'wall' || w.hidden || w.width < a.width) continue
-      const q = closestOnSegment(point, at(w, 0), at(w, w.width)).point
+      const edge=placement==='wall'?a.width/2:0
+      const q = closestOnSegment(point, at(w, edge), at(w, w.width-edge)).point
       const distance = dist(point, q)
       if (distance >= nearest) continue
       nearest = distance

@@ -1,3 +1,4 @@
+import { dimensions, fromKey, mountingHeight } from './originals/catalog'
 import { underlayCorners } from './underlay'
 import { outdoor, type GardenTool } from './land'
 import { defaultAsset } from './finishes'
@@ -104,10 +105,15 @@ export function insert(p: Project, t: Tool, a: V, b: V, h = 2.7, d = 0.15) {
     if (!wall || near(wall) > 0.38) throw Error('Coloca el hueco sobre un muro dibujado.')
     next = [aperture(wall, t, a)]
   } else if (t.startsWith('model:')) {
-    const model = t.slice(6),
+    const config=fromKey(t.slice(6))
+    const model = config?.base.id ?? t.slice(6),
       m = defaultAsset(p.resources, model)
     if (!m) throw Error('No se encontró el modelo.')
-    next = [
+    if(config) {
+      const o={...piece('asset',m.name,...a,m.width,m.depth,m.height),...dimensions(config),model,
+        originalVariant:config.id,sill:mountingHeight(p,config,a)}
+      next=[move(p,o,a)]
+    } else next = [
       {
         ...piece('asset', m.name, ...a, m.width, m.depth, m.height),
         model,

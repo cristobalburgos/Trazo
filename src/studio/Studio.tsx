@@ -1,3 +1,5 @@
+import { fromKey } from './originals/catalog'
+import { used } from './originals/saved'
 import { Visual, WalkPad } from './Visual'
 import { Commands } from './Commands'
 import type { Plan } from './commands'
@@ -155,7 +157,7 @@ export function Studio() {
     [unit, units] = useState('m')
   const [dialog, modal] = useState(-1),
     [message, tell] = useState(''),
-    [left, leftShow] = useState(innerWidth > 980 || new URLSearchParams(location.search).get('catalogo')==='juegos'),
+    [left, leftShow] = useState(innerWidth > 980 || ['juegos','originals'].includes(new URLSearchParams(location.search).get('catalogo')||'')),
     [right, rightShow] = useState(innerWidth > 800)
   const [points, setPoints] = useState<V[]>([])
   const [draft, setDraft] = useState<Plan | null>(null)
@@ -368,11 +370,13 @@ export function Studio() {
     // Reemplazar modelo: el siguiente modelo elegido en Objetos sustituye al seleccionado.
     if (swapping && t.startsWith('model:') && item?.model) {
       setSwapping(false)
-      const model = t.slice(6),
+      const v=fromKey(t.slice(6))
+      const model = v?.base.id??t.slice(6),
         m = defaultAsset(p.resources, model)
       if (!m) return
-      edit({
+      const next={
         ...item,
+        originalVariant: v?.id,
         model,
         label: m.name,
         width: m.width,
@@ -380,7 +384,9 @@ export function Studio() {
         height: m.height,
         finishes: undefined,
         mirror: undefined,
-      })
+      }
+      const replacement=v?{...next,width:v.width,height:v.height,depth:v.depth}:next
+      edit(replacement)
       return
     }
     setSwapping(false)
@@ -421,6 +427,7 @@ export function Studio() {
     try {
       const next = insert(p, t, a, b, h, d)
       commit(next)
+      if(t.startsWith('model:'))used(next.pieces.at(-1)!)
       setPoints([])
       setTool('select')
       pick(t === 'room' ? '' : next.pieces.at(-1)!.id)
@@ -442,7 +449,10 @@ export function Studio() {
       }
       if (prev && o.kind === 'asset' && selected.length > 1)
         commit(transform(p, selected, 0, 1, o.x - prev.x, o.z - prev.z))
-      else commit(change(p, o))
+      else {
+        commit(change(p, o))
+        if (o.originalVariant && (prev?.originalVariant !== o.originalVariant || prev.width !== o.width || prev.depth !== o.depth || prev.height !== o.height)) used(o)
+      }
     } catch (e) {
       warn((e as Error).message)
     }
@@ -583,6 +593,7 @@ export function Studio() {
   })
   useEffect(() => {
     const responsive = () => {
+      if (document.querySelector('dialog.og-detail[open]')) return
       if (innerWidth <= 980) leftShow(false)
       if (innerWidth <= 800) rightShow(false)
     }

@@ -1,6 +1,6 @@
 # Trazo · Diseño arquitectónico 2D y 3D
 
-[**Juegos de patio**](https://cristobalburgos.github.io/Trazo/?catalogo=juegos) · [**Abrir el editor**](https://cristobalburgos.github.io/Trazo/) · [Ver Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
+[**Trazo Originals**](https://cristobalburgos.github.io/Trazo/?catalogo=originals) · [Guía de variantes](docs/ORIGINALS.md) · [**Juegos de patio**](https://cristobalburgos.github.io/Trazo/?catalogo=juegos) · [**Abrir el editor**](https://cristobalburgos.github.io/Trazo/) · [Ver Patio La Rioja](https://cristobalburgos.github.io/Trazo/?p=patio-la-rioja) · [Estado y límites](docs/PROJECT_STATUS.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Próximas fases](docs/ROADMAP.md)
 
 Trazo permite dibujar una planta a escala, amueblarla y recorrerla en 3D. Incluye un patio residencial de 7,90 × 5,71 m y una sala con comedor. El plano, la vista 3D y el cálculo de materiales usan el mismo documento. Funciona en el navegador con React, TypeScript y Three.js.
 
@@ -137,6 +137,7 @@ node docs/verify-patterns.mjs
 npm run audit:catalog
 node docs/verify-series.mjs
 node docs/verify-play.mjs
+node docs/verify-originals.mjs
 node docs/verify-catalog.mjs
 node docs/verify-underlay.mjs
 node docs/verify-fixtures.mjs

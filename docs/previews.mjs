@@ -47,12 +47,15 @@ try {
       return { out, size: size.toArray().map((v) => v.toFixed(2)) }
     }
   })
-  const col = JSON.parse(fs.readFileSync('src/studio/collection.json'))
-  for (const k of Object.keys(col)) {
+  const originals = process.argv.includes('--originals')
+  const keys = originals
+    ? JSON.parse(fs.readFileSync('src/studio/originals/manifest.json')).records.map(r => r.id)
+    : Object.keys(JSON.parse(fs.readFileSync('src/studio/collection.json')))
+  for (const k of keys) {
     const { out, size } = await p.evaluate((k) => window.thumb(k), k)
     console.log(k, ...size)
     for (const [i, suffix] of ['', '-plan'].entries())
-      fs.writeFileSync('public/thumbs/' + k + suffix + '.webp', Buffer.from(out[i], 'base64'))
+      if (!originals || suffix) fs.writeFileSync('public/thumbs/' + k + suffix + '.webp', Buffer.from(out[i], 'base64'))
   }
 } finally {
   await browser.close()

@@ -1,3 +1,4 @@
+import { fromKey } from './originals/catalog'
 import { z } from 'zod'
 import { defaultAsset } from './finishes'
 import {
@@ -72,7 +73,7 @@ export const commandSchema = z.discriminatedUnion('op', [
   z
     .object({
       op: z.literal('addModel'),
-      model: z.string().regex(/^[a-zA-Z0-9_]{1,80}$/),
+      model: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
       at: point,
       rotation: z.number().min(-360).max(360).optional().describe('Giro en grados'),
       elevation: metres(0, 200).optional(),
@@ -278,6 +279,13 @@ export function plan(source: Project, input: unknown): Plan {
           break
         }
         case 'addModel': {
+          if (fromKey(c.model)) {
+            const item=insert(p, `model:${c.model}`, c.at as V,c.at as V).pieces.at(-1)!
+            const o={...item,rotation:c.rotation===undefined?item.rotation:deg(c.rotation),sill:c.elevation??item.sill}
+            p={...p,pieces:[...p.pieces,o]}
+            alias(i,c.ref,o.id)
+            break
+          }
           const m = defaultAsset(p.resources, c.model)
           if (!m) throw new CommandError(i, `no se encontró el modelo «${c.model}».`)
           const o: Piece = {

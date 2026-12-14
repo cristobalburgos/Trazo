@@ -1,3 +1,4 @@
+import { Originals, originalMatches } from './originals/Originals'
 import { useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   Upload,
@@ -174,6 +175,7 @@ export function Objects({
   activate: (t: Tool) => void
   tool: Tool
 }) {
+  const [originals,openOriginals]=useState(new URLSearchParams(location.search).get('catalogo')==='originals')
   const patioGames = new URLSearchParams(location.search).get('catalogo') === 'juegos'
   const [q, query] = useState(patioGames ? 'juegos de patio' : ''),
     [cat, category] = useState(patioGames ? 'Exteriores' : 'Todos'),
@@ -336,6 +338,11 @@ export function Objects({
       </button>
     )
   }
+  const hits=originalMatches(q)
+  if(originals)return <>
+    <Heading name="Objetos" close={close}/>
+    <Originals initial={q} back={()=>openOriginals(false)} activate={activate} tool={tool}/>
+  </>
   return (
     <>
       <Heading name="Objetos" close={close} />
@@ -348,6 +355,9 @@ export function Objects({
           onChange={(e) => query(e.target.value)}
         />
       </label>
+      {hits>0&&<button className="og-link" onClick={()=>openOriginals(true)}>
+        <Box/> Trazo Originals <span>{hits} {hits===1?'diseño':'diseños'} ›</span>
+      </button>}
       <div className="catalog-controls">
         <select
           aria-label="Categoría"
@@ -446,7 +456,7 @@ export function Objects({
             ' artículos de otras colecciones'
           }
         >
-          {count.toLocaleString('es-EC')} opciones
+          {count || !hits ? count.toLocaleString('es-EC') + ' opciones' : 'Ver coincidencias en Originals'}
         </strong>
         {pages > 1 && (
           <div className="catalog-pages">
@@ -527,7 +537,7 @@ export function Objects({
           })}
           {basicPage.map(([t, label]) => tile(t, label, <Thumb t={t} />, 'Trazo'))}
         </div>
-        {!count && <p className="note">Prueba otra categoría o palabra.</p>}
+        {!count && <p className="note">{hits?'Abre Trazo Originals para ver las coincidencias en 3D.':'Prueba otra categoría o palabra.'}</p>}
       </div>
     </>
   )
@@ -620,7 +630,7 @@ export function Materials({ p, id, save, warn, close }: { id: string } & Common)
     [name, rename] = useState('')
   const ref = useRef<HTMLInputElement>(null)
   const slots = a?.model
-    ? defaultAsset(p.resources, a.model).slots
+    ? defaultAsset(p.resources, a.model)!.slots
     : a?.asset?.parts.map((_, i) => 'Pieza ' + (i + 1)) || []
   const f = room ? p.floors[id] : a?.finishes?.[slot] || a?.finishes?.all
   const current = f || sampleFinish('paint', a?.color || '#dfc8a8')
