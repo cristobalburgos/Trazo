@@ -345,7 +345,7 @@ export function Studio() {
     const next: Project | null = back ? history.undo(p) : history.redo(p)
     if (next) {
       // Keep the inspector available when comparing finishes or floor elevations.
-      const keep = selected.length === 1 && next.pieces.some((o) => o.id === id && (panel === 6 || isSurface(o)))
+      const keep = selected.length === 1 && next.pieces.some((o) => o.id === id && (panel === 6 || isSurface(o) || !!o.furniture))
       if (!keep) select('')
       update(next)
     }

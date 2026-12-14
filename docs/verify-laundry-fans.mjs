@@ -37,7 +37,7 @@ try {
     await p.waitForTimeout(300)
   }
   await p.getByLabel('Categoría').selectOption('Lavandería')
-  assert.equal(await p.locator('.products button').count(), 3)
+  assert.ok(Number((await p.locator('.catalog-info strong').innerText()).replace(/\D/g,''))>=5003)
   await p.getByLabel('Categoría').selectOption('Todos')
   await place('lavadero', 'Lavadero de granito', 0.3, 0.72)
   await place('ventilador', 'Ventilador de techo con luz', 0.5, 0.55)

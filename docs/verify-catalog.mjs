@@ -16,7 +16,10 @@ p.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 p.on('requestfailed', (r) => !r.failure().errorText.includes('ABORTED') && errors.push('Falló ' + r.url()))
 const click = (s) => p.getByRole('button', { name: s, exact: true }).first().click()
 const val = (s) => p.getByLabel(s, { exact: true }).first()
-const count = () => p.locator('.products button').count()
+const count = async () => {
+  assert.ok(await p.locator('.products button').count()<=24)
+  return Number((await p.locator('.catalog-info strong').innerText()).replace(/\D/g,''))
+}
 try {
   await p.goto(url)
   await click('Nuevo proyecto')
@@ -30,7 +33,7 @@ try {
   await val('Categoría').selectOption('Sala y comedor')
   await p.locator('.subcats button').filter({ hasText: 'Sofás' }).click()
   const sofas = await count()
-  assert.ok(sofas >= 30 && sofas < 60, 'sofás: ' + sofas)
+  assert.ok(sofas >= 1024 && sofas < all, 'sofás: ' + sofas)
   await p.screenshot({ path: out + '/catalogo-sofas.png' })
   await p.locator('.subcats button').filter({ hasText: 'Todo' }).click()
   await val('Estilo').selectOption('Industrial')

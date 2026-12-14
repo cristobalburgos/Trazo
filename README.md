@@ -59,6 +59,10 @@ El lavadero, la losa, el muro y la cubierta de la lavandería, el poste, el mueb
 
 Para probar el catálogo sin modificar tu patio abre Trazo → Nuevo proyecto → Sala y comedor. Usa la vista Interior en 3D para despejar los muros más cercanos. Órbita devuelve la envolvente completa. Activa Solo navegar (tecla N) para girar, desplazar y acercar la vista 3D sin seleccionar ni mover piezas (la rueda presionada o el clic derecho desplazan la vista, en 3D y en el plano); V o N vuelven a editar. Para mirar techos y cielos acerca con la rueda apuntando hacia arriba y arrastra hacia arriba: la cámara puede bajar incluso del suelo, que se oculta desde abajo. Ocultar muros (activo por defecto) baja a un zócalo los muros que quedan entre la cámara y el proyecto al girar; las imágenes de Renderizar salen siempre con los muros completos.
 
+### Catálogo 2026
+
+[Guía, recuento y referencias del catálogo](docs/CATALOGO_2026.md). Cada diseño anterior tiene una ficha por forma. El círculo de la ficha permite cambiar el acabado antes de colocar la pieza. Las 75 familias nuevas producen 5.120 configuraciones de geometría por categoría en 15 categorías. Busca **Sillón Cala 0450** para probar la edición del respaldo, la base, los brazos y el asiento.
+
 En Objetos, busca por nombre o filtra por estancia, estilo y color. El catálogo abre con las piezas modernas. Busca también en Clásico y vintage o en Básicos. Puedes modificar las medidas y los acabados de los muebles paramétricos desde Propiedades. Elige el modelo y pulsa el suelo, o arrástralo al plano o a la escena 3D. El asa circular del plano gira y la diagonal escala. Mayús + clic selecciona muebles para agrupar, alinear o distribuir. Los objetos ocultos se recuperan en Elementos.
 
 En Materiales, selecciona primero una superficie. En muros dibujados, Cara A y Cara B corresponden a los dos lados según el sentido del trazo. En muebles se puede elegir una parte por material de origen. Puedes importar una textura JPG, PNG o WebP y guardar un acabado con nombre. El plano es una referencia simplificada del color. Usa 3D para comprobar el acabado.
@@ -130,6 +134,8 @@ node docs/verify-gizmo.mjs
 node docs/verify-stairs.mjs
 node docs/verify-laundry-fans.mjs
 node docs/verify-patterns.mjs
+npm run audit:catalog
+node docs/verify-series.mjs
 node docs/verify-catalog.mjs
 node docs/verify-underlay.mjs
 node docs/verify-fixtures.mjs

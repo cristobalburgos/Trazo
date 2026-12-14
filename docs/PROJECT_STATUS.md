@@ -148,3 +148,9 @@ La rama principal publica [el editor](https://cristobalburgos.github.io/Trazo/) 
 En la versión revisada de Patio La Rioja hay una alternativa de césped sintético de 5 × 1,90 m con centro X en −3,80 m, fuera del área principal. Para probarla en el centro, pulsa «Editar una copia», selecciona la zona en el plano y escribe 3,95 m en Centro X. Comprueba el solape con la tira pequeña. Esa alternativa de 9,50 m² se debe evaluar como sustitución si solo se cuenta con los 10,34 m² originales.
 
 Pruebas de referencia en Chromium con la ruta base de Pages y sin recorrido fotográfico. `docs/verify-layers.mjs` comprueba el apoyo, la selección y el historial. `docs/verify-rioja.mjs` abre la publicación local, crea una copia y comprueba la superposición en el plano y en 3D. `docs/verify-publish.mjs` usa GitHub simulado para comprobar publicación, copia y retirada sin escribir en el repositorio real.
+
+## Catálogo 2026 · 12 de diciembre
+
+Las 1.653 recetas anteriores se conservan por compatibilidad y se muestran como 71 fichas paramétricas por forma. Los GLB existentes mantienen sus claves. El selector rápido de la ficha cambia el acabado del artículo antes de insertarlo. Las formas nuevas se modifican en Propiedades. El catálogo pagina las opciones y carga vistas previas a demanda.
+
+La [guía de la colección](CATALOGO_2026.md) describe las 75 familias, las 15 categorías, las pruebas, las fuentes y los límites del recuento. La comprobación de geometría encontró 76.800 configuraciones con huellas distintas. La revisión visual fue por muestras. Las cifras corresponden a posibilidades del generador paramétrico. La distribución guardada de Patio La Rioja no se modificó.

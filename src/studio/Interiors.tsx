@@ -31,7 +31,10 @@ import {
   type Media,
 } from './finishes'
 import { type Piece, type Project, type Tool, fmt, uid, piece } from './model'
-import { fixturePresets, fixturePreset } from './fixtures'
+import previews from './thumbnails.json'
+import {fixtureThumb} from './fixtureMeshes'
+import { fixturePresets, fixturePreset, canTint,quickFinish } from './fixtures'
+import {series,indices,design} from './series'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
 import { tools, Thumb } from './LibraryPanel'
@@ -52,6 +55,23 @@ const normalize = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+// A mixture of silhouettes and materials on the first page, even before any filters.
+const highlights = [
+  'wf_glam_velvet_sofa',
+  'fx_shape_armchair_0',
+  'potted_plant_02',
+  'coffee_table_round_01',
+  'fx_shape_bed_1',
+  'ceramic_vase_01',
+  'modern_arm_chair_01',
+  'fx_shape_pendant_2',
+  'outdoor_table_chair_set_01',
+]
+const featureSeries = ['duna', 'siena', 'brisa', 'nube', 'puna', 'ave', 'olmo', 'bahia', 'orbita', 'cala']
+const priority = (list: string[], key: string) => {
+  const n = list.indexOf(key)
+  return n < 0 ? list.length : n
+}
 const VINTAGE = 'Clásico y vintage'
 export const catalogStyles = [
   'Todos',
@@ -85,25 +105,42 @@ export const catalogColors: Record<string, string> = {
   Multicolor: 'conic-gradient(#e07a3a, #c9a23f, #5b7f4a, #2f5d9a, #6d3f8f, #e07a3a)',
 }
 // Miniatura de un mueble paramétrico: se renderiza cuando el recuadro entra en pantalla.
+const rendered = new Set(previews)
 function LazyFixture({ id }: { id: string }) {
   const [src, setSrc] = useState('')
+  const [failed, setFailed] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     let alive = true
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return
-      io.disconnect()
-      const f = fixturePreset(id)
-      if (!f) return
-      void import('./fixtureMeshes')
-        .then(({ fixtureThumb }) =>
-          fixtureThumb(id, { ...piece('asset', f.name, 0, 0, f.width, f.depth, f.height), furniture: f.spec }),
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!alive || !entries.some((e) => e.isIntersecting)) return
+        io.disconnect()
+        const f = fixturePreset(id)
+        if (!f) return
+        void fixtureThumb(
+          id,
+          { ...piece('asset', f.name, 0, 0, f.width, f.depth, f.height), furniture: f.spec },
+          () => alive,
         )
-        .then((url) => alive && setSrc(url))
-        .catch(() => {})
-    })
+          .then(async (url) => {
+            if (!alive) return
+            if (!url) {
+              url = await fixtureThumb(id, {
+                ...piece('asset', f.name, 0, 0, f.width, f.depth, f.height),
+                furniture: f.spec,
+              })
+            }
+            if (alive) setSrc(url)
+          })
+          .catch(() => {
+            if (alive) setFailed(true)
+          })
+      },
+      { rootMargin: '90px 0px' },
+    )
     io.observe(el)
     return () => {
       alive = false
@@ -112,7 +149,13 @@ function LazyFixture({ id }: { id: string }) {
   }, [id])
   return (
     <span ref={ref} className="fxthumb">
-      {src ? <img draggable={false} src={src} alt="" /> : <i className="fxload" />}
+      {src ? (
+        <img draggable={false} src={src} alt="" />
+      ) : failed ? (
+        <small>Vista previa no disponible</small>
+      ) : (
+        <i className="fxload" />
+      )}
     </span>
   )
 }
@@ -172,24 +215,108 @@ export function Objects({
     ...real.filter((m) => m.category === VINTAGE),
     ...bundled.filter((m) => m.category === 'Básicos'),
   ]
-  const choices = ['Todos', ...new Set(items.map((m) => m.category).filter((c) => c !== VINTAGE && c !== 'Básicos')), VINTAGE, 'Básicos']
-  const subs = cat === 'Todos' ? [] : [...new Set(items.filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
-  const matches = (text: string) => normalize(text).includes(normalize(q))
-  const shown = items.filter(
+  const [page, setPage] = useState(0)
+  const [finishes, setFinishes] = useState<Record<string, string>>({})
+  const scroll = useRef<HTMLDivElement>(null)
+  const perPage = 24
+  const choices = [
+    'Todos',
+    ...new Set([...series, ...items].map((m) => m.category).filter((c) => c !== VINTAGE && c !== 'Básicos')),
+    VINTAGE,
+    'Básicos',
+  ]
+  const subs =
+    cat === 'Todos'
+      ? []
+      : [...new Set([...series, ...items].filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
+  const matches = (text: string) =>
+    normalize(q)
+      .trim()
+      .split(/\s+/)
+      .every((part) => normalize(text).includes(part))
+  const visible = (m: { category: string; sub: string; styles: string[] }) =>
+    (cat === 'Todos' ? q || (m.category !== VINTAGE && m.category !== 'Básicos') : cat === m.category) &&
+    (!sub || m.sub === sub) &&
+    (style === 'Todos' || m.styles.includes(style))
+  const previous = items.filter(
     (m) =>
-      (cat === 'Todos' ? q || (m.category !== VINTAGE && m.category !== 'Básicos') : cat === m.category) &&
-      (!sub || m.sub === sub) &&
-      (style === 'Todos' || m.styles.includes(style)) &&
+      visible(m) &&
       (!color || m.colors.includes(color)) &&
       matches([m.name, m.tags, m.category, m.sub, ...m.styles, ...m.colors].join(' ')),
   )
   const basics =
-    (cat === 'Básicos' || (cat === 'Todos' && q)) && !color && ['Todos', 'Básico'].includes(style)
+    (cat === 'Básicos' || (cat === 'Todos' && q)) && !sub && !color && ['Todos', 'Básico'].includes(style)
       ? tools
           .slice(4)
           .flatMap((g) => g[1])
           .filter(([, title]) => matches(title))
       : []
+  if (!q) {
+    const first = new Set<string>()
+    const rank = new Map(
+      previous.map((m) => {
+        const s = m.category + '_' + m.sub
+        const order = first.has(s) ? 1 : 0
+        first.add(s)
+        return [m.key, order]
+      }),
+    )
+    previous.sort(
+      (a, b) => priority(highlights, a.key) - priority(highlights, b.key) || rank.get(a.key)! - rank.get(b.key)!,
+    )
+  }
+  const code = q.match(/\b(\d{1,4})$/)?.[1]
+  const text =
+    q.trim() === '2026'
+      ? ''
+      : normalize(
+          code
+            ? q
+                .slice(0, -code.length)
+                .replace(/·?\s*$/, '')
+                .trim()
+            : q.trim(),
+        )
+  const rows = series.filter(
+    (m) =>
+      visible(m) &&
+      normalize([m.name, m.tags, m.category, m.sub, ...m.styles].join(' ')).includes(text) &&
+      (!color || canTint(m, color)),
+  )
+  // Alternate typologies across each page. Only materialize the visible designs.
+  if (cat === 'Todos') rows.sort((a, b) => priority(featureSeries, a.id) - priority(featureSeries, b.id))
+  const variants = code && q.trim() !== '2026' ? (+code > 0 && +code <= 1024 ? [+code - 1] : []) : indices
+  const total = rows.length * variants.length
+  const count = total + previous.length + basics.length
+  const pages = Math.max(1, Math.ceil(count / perPage))
+  const current = Math.min(pages - 1, page)
+  useEffect(() => setPage(0), [cat, sub, color, q, style])
+  useEffect(() => {
+    scroll.current?.scrollTo(0, 0)
+  }, [current, cat, sub, color, q, style])
+  const shown: (typeof items)[number][] = []
+  const paired = Math.min(previous.length, total)
+  const start = current * perPage,
+    end = Math.min(count, start + perPage)
+  for (let k = start; k < Math.min(end, total + previous.length); k++) {
+    const old = k < 2 * paired ? k % 2 === 0 : total < previous.length
+    const index = k < 2 * paired ? Math.floor(k / 2) : k - paired
+    if (old) {
+      const m = previous[index]
+      shown.push(color && m.fx ? { ...m, key: m.key + '~' + color } : m)
+    } else {
+      const row = index % rows.length
+      const f = rows[row]
+      const n = variants[(Math.floor(index / rows.length) + row * 11) % variants.length]
+      const model = design(f, n)
+      shown.push({ ...model, key: model.key + (color ? '~' + color : ''), path: '', realistic: true, fx: true })
+    }
+  }
+  const basicPage = basics.slice(
+    Math.max(0, start - total - previous.length),
+    Math.max(0, end - total - previous.length),
+  )
+
   function tile(t: Tool, label: string, img: ReactNode, info: string, real = false) {
     return (
       <button
@@ -286,6 +413,7 @@ export function Objects({
           />
         ))}
       </div>
+      <small className="catalog-hint">{color ? color + ' · ' : ''}El círculo de la ficha cambia el acabado.</small>
       {subs.length > 1 && (
         <div className="subcats">
           {['', ...subs].map((s) => (
@@ -296,33 +424,103 @@ export function Objects({
         </div>
       )}
       <div className="catalog-info">
-        {shown.length + basics.length} objetos{color ? ' · ' + color : ''} · Pulsa o arrastra a la vista
+        <strong
+          data-count={count}
+          title={
+            total.toLocaleString('es-EC') +
+            ' configuraciones 3D de ' +
+            rows.length +
+            ' familias y ' +
+            (count - total) +
+            ' artículos de otras colecciones'
+          }
+        >
+          {count.toLocaleString('es-EC')} opciones
+        </strong>
+        {pages > 1 && (
+          <div className="catalog-pages">
+            <button aria-label="Página anterior" disabled={!current} onClick={() => setPage(current - 1)}>
+              ‹
+            </button>
+            <input
+              aria-label="Página del catálogo"
+              type="number"
+              min={1}
+              max={pages}
+              key={current}
+              defaultValue={current + 1}
+              onBlur={(e) => {
+                const v = Math.max(1, Math.min(pages, Math.round(+e.target.value) || 1))
+                e.target.value = String(v)
+                setPage(v - 1)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+              }}
+            />
+            <span>/ {pages}</span>
+            <button aria-label="Página siguiente" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>
+              ›
+            </button>
+          </div>
+        )}
       </div>
-      <div className="scroll catalog-scroll">
+      <div className="scroll catalog-scroll" ref={scroll}>
         <div className="tiles products">
-          {shown.map((m) =>
-            tile(
-              m.fx ? `fx:${m.key}` : `model:${m.key}`,
-              m.name,
-              m.fx ? (
-                <LazyFixture id={m.key} />
-              ) : m.path ? (
-                <img loading="lazy" draggable={false} src={m.path} alt="" />
-              ) : (
-                <Box />
-              ),
-              fmt(m.width) + ' × ' + fmt(m.depth) + ' m',
-              m.realistic,
-            ),
-          )}
-          {basics.map(([t, label]) => tile(t, label, <Thumb t={t} />, 'Trazo'))}
+          {shown.map((m) => {
+            const size = fmt(m.width) + ' × ' + fmt(m.depth) + ' m'
+            if (!m.fx)
+              return tile(
+                ('model:' + m.key) as Tool,
+                m.name,
+                m.path ? <img loading="lazy" draggable={false} src={m.path} alt="" /> : <Box />,
+                size,
+                m.realistic,
+              )
+            const base = m.key.split('~')[0]
+            const id = finishes[m.key] || m.key
+            const { options, value } = quickFinish(fixturePreset(id)!.spec)
+            const image = rendered.has(id) ? (
+              <span className="fxthumb">
+                <img loading="lazy" draggable={false} alt="" src={asset('/preview26/' + id + '.webp')} />
+              </span>
+            ) : (
+              <LazyFixture key={id} id={id} />
+            )
+            return (
+              <div className="article-tile" key={m.key}>
+                {tile(`fx:${id}`, m.name, image, size, true)}
+                <label
+                  className="article-tint"
+                  title={options[value].name}
+                  style={{ background: options[value].color }}
+                >
+                  <select
+                    value={value}
+                    aria-label={'Acabado de ' + m.name}
+                    onChange={(e) => {
+                      const next = base + '~@' + e.target.value
+                      setFinishes((old) => ({ ...old, [m.key]: next }))
+                      if (tool === 'fx:' + id) activate(`fx:${next}`)
+                    }}
+                  >
+                    {Object.entries(options).map(([v, item]) => (
+                      <option key={v} value={v}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )
+          })}
+          {basicPage.map(([t, label]) => tile(t, label, <Thumb t={t} />, 'Trazo'))}
         </div>
-        {!shown.length && !basics.length && <p className="note">Prueba otra categoría o palabra.</p>}
+        {!count && <p className="note">Prueba otra categoría o palabra.</p>}
       </div>
     </>
   )
 }
-
 export function canPaint(a?: Piece, id = '') {
   return (
     id.startsWith('r-') ||

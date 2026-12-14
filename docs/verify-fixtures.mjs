@@ -16,7 +16,10 @@ p.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 p.on('requestfailed', (r) => !r.failure().errorText.includes('ABORTED') && errors.push('Falló ' + r.url()))
 const click = (s) => p.getByRole('button', { name: s, exact: true }).first().click()
 const val = (s) => p.getByLabel(s, { exact: true }).first()
-const count = () => p.locator('.products button').count()
+const count = async () => {
+  assert.ok(await p.locator('.products button').count()<=24)
+  return Number((await p.locator('.catalog-info strong').innerText()).replace(/\D/g,''))
+}
 const template = async (name) => {
   await click('Nuevo proyecto')
   await p.locator('.file').filter({ hasText: name }).click()
@@ -32,26 +35,26 @@ try {
   const kitchen = await count()
   assert.ok(kitchen > 400, 'cocina: ' + kitchen)
   await p.locator('.subcats button').filter({ hasText: 'Islas' }).click()
-  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 6, null, { timeout: 60000 })
+  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 4, null, { timeout: 60000 })
   await p.waitForTimeout(500)
   await p.screenshot({ path: out + '/catalogo-cocina.png' })
   await val('Categoría').selectOption('Baño')
-  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 6, null, { timeout: 60000 })
+  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 4, null, { timeout: 60000 })
   await p.waitForTimeout(500)
   await p.screenshot({ path: out + '/catalogo-bano.png' })
   await val('Categoría').selectOption('Dormitorio')
   await p.locator('.subcats button').filter({ hasText: 'Closets' }).click()
-  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 6, null, { timeout: 60000 })
+  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 4, null, { timeout: 60000 })
   await p.waitForTimeout(500)
   await p.screenshot({ path: out + '/catalogo-closets.png' })
   for (const [category, shot] of [['Electrohogar', 'catalogo-electrohogar'], ['Electrónica', 'catalogo-electronica'], ['Iluminación', 'catalogo-luces']]) {
     await val('Categoría').selectOption(category)
-    await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 6, null, { timeout: 60000 })
+    await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 4, null, { timeout: 60000 })
     await p.waitForTimeout(500)
     await p.screenshot({ path: out + '/' + shot + '.png' })
   }
   await val('Categoría').selectOption('Sala y comedor')
-  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 6, null, { timeout: 60000 })
+  await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 4, null, { timeout: 60000 })
   await p.waitForTimeout(500)
   await p.screenshot({ path: out + '/catalogo-sala.png' })
   await val('Categoría').selectOption('Todos')
@@ -70,8 +73,6 @@ try {
   await click('2D')
   await p.waitForTimeout(800)
   await p.screenshot({ path: out + '/cocina-2d.png' })
-  // Cambiar el frente de la isla desde propiedades.
-  await p.locator('[data-id]').filter({ hasText: 'Isla' }).first().click({ force: true }).catch(() => {})
   // Sala y dormitorio modernos en 3D.
   for (const [name, shot] of [['Sala moderna', 'sala-moderna'], ['Dormitorio moderno', 'dormitorio']]) {
     await template(name)

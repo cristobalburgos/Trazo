@@ -1,3 +1,4 @@
+import {design,parseDesign} from './series'
 import { z } from 'zod'
 
 // Muebles paramétricos propios de Trazo: cocina, closets y baño. La geometría se genera en
@@ -115,6 +116,7 @@ export const metals = {
 } as const
 
 export const fixtureSpec = z.object({
+  design:z.string().max(50).refine(id=>!!parseDesign(id)).optional(),
   type: z.enum(Object.keys(fixtureTypes) as [FixtureType, ...FixtureType[]]),
   front: z.enum(Object.keys(fronts) as [Front, ...Front[]]),
   panel: z.enum(['liso', 'acanalado', 'shaker', 'listones', 'vidrio']),
@@ -653,5 +655,94 @@ function modern(): FixturePreset[] {
         )
   return out
 }
-export const fixturePresets: FixturePreset[] = build()
-export const fixturePreset = (key: string) => fixturePresets.find((p) => p.key === key)
+// Keys used by older projects and room templates still resolve to the original finishes.
+const archived = new Map(build().map((m) => [m.key, m]))
+const grouped = new Map<string, FixturePreset[]>()
+for (const m of archived.values()) {
+  const key = 'fx_shape_' + m.spec.type + '_' + m.spec.variant
+  if (!grouped.has(key)) grouped.set(key, [])
+  grouped.get(key)!.push(m)
+}
+export const fixturePresets: FixturePreset[] = Array.from(grouped, ([key, set]) => {
+  const item = set[0],
+    { type, variant } = item.spec
+  const shape = variantNames[type]?.[variant]
+  const name = fixtureTypes[type] + (shape ? ' · ' + shape.toLowerCase() : '')
+  return {
+    ...item,
+    key,
+    name,
+    styles: [...new Set(set.flatMap((m) => m.styles))],
+    colors: [...new Set(set.flatMap((m) => m.colors))],
+  }
+})
+const visible = new Map(fixturePresets.map((m) => [m.key, m]))
+export function fixturePreset(key: string) {
+  const [keyBase, tint] = key.split('~')
+  const parsed = parseDesign(keyBase)
+  const preset = parsed ? design(parsed.f, parsed.n) : (visible.get(keyBase) ?? archived.get(keyBase))
+  if (!preset || !tint) return preset
+  if (tint.startsWith('@')) {
+    const { channel, options } = quickFinish(preset.spec)
+    const finish = tint.slice(1)
+    if (Object.hasOwn(options, finish)) return { ...preset, spec: { ...preset.spec, [channel]: finish } }
+    return preset
+  }
+  if (parsed) return { ...preset, spec: { ...preset.spec, ...tintFor(parsed.f, tint) } }
+  const variant = grouped.get(keyBase)?.find((x) => x.colors.includes(tint))
+  if (variant) return { ...preset, spec: variant.spec }
+  return preset
+}
+
+// The palette changes the finish passed to insertion, never the geometry id.
+function tintChannel(f: import('./series').Series) {
+  return f.form === 'lamp' && f.type === 'pendant'
+    ? 'metal'
+    : f.form === 'seat' || f.form === 'sleep'
+      ? 'fabric'
+      : f.form === 'table'
+        ? 'top'
+        : 'front'
+}
+const palette = { fabric: fabrics, top: counters, front: fronts, metal: metals }
+function tintFor(f: import('./series').Series, color: string) {
+  const channel = tintChannel(f)
+  const option = Object.entries(palette[channel]).find(
+    ([k, v]) =>
+      ('family' in v
+        ? v.family
+        : channel === 'metal'
+          ? metalColor(k as FixtureSpec['metal'])
+          : k === 'quartz' || k === 'marble-white'
+            ? 'Blanco'
+            : k === 'marble-black'
+              ? 'Negro'
+              : k === 'wood-walnut'
+                ? 'Madera oscura'
+                : k === 'wood-ash'
+                  ? 'Madera clara'
+                  : k === 'travertine'
+                    ? 'Beige'
+                    : k === 'granite-grey'
+                      ? 'Gris'
+                      : 'Multicolor') === color,
+  )
+  return option && { [channel]: option[0] }
+}
+export const canTint = (f: import('./series').Series, color: string) => !!tintFor(f, color)
+
+export function quickFinish(s: FixtureSpec) {
+  const shape = s.design ? parseDesign(s.design) : undefined
+  const use = uses(s.type)
+  const channel = shape
+    ? tintChannel(shape.f)
+    : use.fabric
+      ? 'fabric'
+      : use.top && !use.panel
+        ? 'top'
+        : use.front
+          ? 'front'
+          : 'metal'
+  const options: Record<string, { name: string; color: string }> = channel === 'metal' ? metals : palette[channel]
+  return { channel, options, value: s[channel] || 'boucle-crema' }
+}
