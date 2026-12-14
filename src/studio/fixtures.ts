@@ -670,7 +670,8 @@ export const fixturePresets: FixturePreset[] = Array.from(grouped, ([key, set]) 
   const item = set[0],
     { type, variant } = item.spec
   const shape = variantNames[type]?.[variant]
-  const name = fixtureTypes[type] + (shape ? ' · ' + shape.toLowerCase() : '')
+  // La lavadora ya nombra el aparato en su forma («Secadora», «Torre lavadora y secadora»).
+  const name = type === 'washer' && shape ? shape : fixtureTypes[type] + (shape ? ' · ' + shape.toLowerCase() : '')
   return {
     ...item,
     key,

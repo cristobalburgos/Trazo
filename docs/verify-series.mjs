@@ -35,12 +35,11 @@ try {
   )
   await snap('home')
   const all = await count()
-  assert.ok(all > 65000)
-  assert.equal(await p.locator('.products button').count(), 24)
-  const first = await p.locator('.products button').first().innerText()
-  await click('Página siguiente')
-  assert.notEqual(await p.locator('.products button').first().innerText(), first)
-  await click('Página anterior')
+  assert.ok(all > 120 && all < 400, 'selección curada: ' + all)
+  assert.equal(await p.locator('.products button').count(), 36)
+  // Al bajar por la rejilla se cargan más fichas, sin paginar.
+  await p.locator('.catalog-scroll').evaluate((e) => e.scrollTo(0, e.scrollHeight))
+  await p.waitForFunction(() => document.querySelectorAll('.products button').length > 36)
   const query = val('Buscar objetos')
   await query.fill('sillón lounge redondo')
   assert.equal(await count(), 1)
@@ -54,7 +53,7 @@ try {
   assert.equal(await val('Tapiz').inputValue(), 'terciopelo-salvia')
   await click('Tapiz Cuero coñac')
   assert.equal(await val('Tapiz').inputValue(), 'cuero-cognac')
-  console.log('Forma original única. Acabados y paginación OK')
+  console.log('Forma original única. Acabados y carga por tandas OK')
   await click('Color Verde')
   await query.fill('Sillón Cala 0450')
   assert.equal(await count(), 1)
@@ -89,7 +88,7 @@ try {
   )
   await snap('mobile')
   await val('Categoría').selectOption('Decoración')
-  assert.ok((await count()) >= 5120)
+  assert.ok((await count()) >= 6)
   await p.waitForFunction(() => document.querySelectorAll('.products .fxthumb img').length >= 2)
   await snap('decor')
   for (const category of [
@@ -106,18 +105,19 @@ try {
     'Sala y comedor',
     'Baño',
     'Clásico y vintage',
-    'Básicos',
   ]) {
     await val('Categoría').selectOption(category)
-    assert.ok((await count()) >= 5120, category)
+    const n = Math.min(4, await count())
+    assert.ok(n >= 2, category)
     await p.waitForFunction(
-      () =>
+      (n) =>
         Array.from(document.querySelectorAll('.products img'))
-          .slice(0, 4)
-          .filter((img) => img.naturalWidth).length === 4,
+          .slice(0, n)
+          .filter((img) => img.naturalWidth).length === n,
+      n,
     )
   }
-  console.log('15 categorías y previsualizaciones OK')
+  console.log('Categorías y previsualizaciones OK')
   assert.deepEqual(errors, [])
   console.log('Móvil y categoría de decoración OK')
 } catch (e) {

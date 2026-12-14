@@ -35,10 +35,10 @@ import { type Piece, type Project, type Tool, fmt, uid, piece } from './model'
 import previews from './thumbnails.json'
 import { fixtureThumb } from './fixtureMeshes'
 import { playPresets, fixturePresets, fixturePreset, canTint, quickFinish } from './fixtures'
-import { series, indices, design } from './series'
+import { series, design, countPerSeries, type Series } from './series'
+import { featured, retiredModels, cartoonSource } from './curation'
 import { collision, groupChange, transform, lineUp } from './transforms'
 import { texture } from './files'
-import { tools, Thumb } from './LibraryPanel'
 import { asset } from '../asset'
 type Common = { p: Project; save: (next: Project) => void; warn: (s: string) => void; close: () => void }
 function Heading({ name, close }: { name: string; close: () => void }) {
@@ -56,22 +56,41 @@ const normalize = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-// A mixture of silhouettes and materials on the first page, even before any filters.
+// Primera vista: siluetas y materiales variados antes de aplicar filtros.
 const highlights = [
   'wf_glam_velvet_sofa',
   'fx_shape_armchair_0',
   'potted_plant_02',
+  'fx26_brisa_89~@boucle-crema',
   'coffee_table_round_01',
   'fx_shape_bed_1',
+  'fx26_lira_1000',
   'ceramic_vase_01',
   'modern_arm_chair_01',
   'fx_shape_pendant_2',
-  'outdoor_table_chair_set_01',
+  'fx26_terra_428',
+  'fx_shape_diningTable_0',
 ]
-const featureSeries = ['duna', 'siena', 'brisa', 'nube', 'puna', 'ave', 'olmo', 'bahia', 'orbita', 'cala']
 const priority = (list: string[], key: string) => {
   const n = list.indexOf(key)
   return n < 0 ? list.length : n
+}
+const STEP = 36
+type Item = {
+  key: string
+  name: string
+  width: number
+  depth: number
+  category: string
+  sub: string
+  tags: string
+  styles: string[]
+  colors: string[]
+  path: string
+  realistic: boolean
+  fx: boolean
+  family?: Series
+  play?: boolean
 }
 const VINTAGE = 'Clásico y vintage'
 export const catalogStyles = [
@@ -175,152 +194,123 @@ export function Objects({
   activate: (t: Tool) => void
   tool: Tool
 }) {
-  const [originals,openOriginals]=useState(new URLSearchParams(location.search).get('catalogo')==='originals')
+  const [originals, openOriginals] = useState(new URLSearchParams(location.search).get('catalogo') === 'originals')
   const patioGames = new URLSearchParams(location.search).get('catalogo') === 'juegos'
   const [q, query] = useState(patioGames ? 'juegos de patio' : ''),
     [cat, category] = useState(patioGames ? 'Exteriores' : 'Todos'),
     [sub, subSet] = useState(''),
     [style, styleSet] = useState('Todos'),
     [color, colorSet] = useState(''),
-    [busy, busySet] = useState(false)
+    [busy, busySet] = useState(false),
+    [limit, setLimit] = useState(STEP),
+    [finishes, setFinishes] = useState<Record<string, string>>({})
   const ref = useRef<HTMLInputElement>(null)
-  const custom = Object.entries(p.resources)
+  const scroll = useRef<HTMLDivElement>(null)
+  const more = useRef<HTMLDivElement>(null)
+  const custom: Item[] = Object.entries(p.resources)
     .filter(([, m]) => m.type === 'model')
     .map(([key, m]) => ({
-      ...m,
       key,
+      name: m.name,
+      width: m.width,
+      depth: m.depth,
       tags: '',
-      path: m.thumb,
+      path: m.thumb || '',
       category: 'Mis modelos',
       sub: '',
-      styles: [] as string[],
-      colors: [] as string[],
+      styles: [],
+      colors: [],
       realistic: false,
       fx: false,
     }))
-  // Orden: diseños propios modernos, modelos realistas modernos, y al final lo clásico y el kit básico.
-  // «Todos» muestra lo actual; lo clásico y vintage y los básicos tienen su propia categoría.
-  const bundled = Object.entries(catalog).map(([key, m]) => ({
-    ...m,
-    key,
-    sub: m.sub || '',
-    category: m.realistic || !m.source.startsWith('Kenney') ? m.category : 'Básicos',
-    path: asset('/thumbs/' + key + '.webp'),
-    fx: false,
-  }))
-  const made = [...playPresets, ...fixturePresets].map((f) => ({ ...f, path: '', realistic: true, fx: true }))
-  const real = bundled.filter((m) => m.realistic)
-  const items = [
+  // Solo piezas actuales y creíbles. Lo retirado sigue abriendo en proyectos guardados.
+  const bundled: Item[] = Object.entries(catalog)
+    .filter(([key, m]) => !retiredModels.has(key) && !cartoonSource(m.source))
+    .map(([key, m]) => ({
+      ...m,
+      key,
+      sub: m.sub || '',
+      realistic: !!m.realistic,
+      path: asset('/thumbs/' + key + '.webp'),
+      fx: false,
+    }))
+  const items: Item[] = [
     ...custom,
-    ...made,
-    ...real.filter((m) => m.category !== VINTAGE),
-    ...bundled.filter((m) => !m.realistic && m.category !== 'Básicos'),
-    ...real.filter((m) => m.category === VINTAGE),
-    ...bundled.filter((m) => m.category === 'Básicos'),
+    ...[...fixturePresets, ...featured].map((f) => ({ ...f, path: '', realistic: true, fx: true })),
+    ...playPresets.map((f) => ({ ...f, path: '', realistic: true, fx: true, play: true })),
+    ...bundled,
   ]
-  const [page, setPage] = useState(0)
-  const [finishes, setFinishes] = useState<Record<string, string>>({})
-  const scroll = useRef<HTMLDivElement>(null)
-  const perPage = 24
   const choices = [
     'Todos',
-    ...new Set([...series, ...items].map((m) => m.category).filter((c) => c !== VINTAGE && c !== 'Básicos')),
-    VINTAGE,
-    'Básicos',
+    ...new Set(items.map((m) => m.category).filter((c) => c !== VINTAGE)),
+    ...(items.some((m) => m.category === VINTAGE) ? [VINTAGE] : []),
   ]
   const subs =
     cat === 'Todos'
       ? []
       : q === 'juegos de patio'
         ? [...new Set(playPresets.map((m) => m.sub))]
-        : [...new Set([...series, ...items].filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
-  const matches = (text: string) =>
-    normalize(q)
-      .trim()
-      .split(/\s+/)
-      .every((part) => normalize(text).includes(part))
-  const visible = (m: { category: string; sub: string; styles: string[] }) =>
-    (cat === 'Todos' ? q || (m.category !== VINTAGE && m.category !== 'Básicos') : cat === m.category) &&
-    (!sub || m.sub === sub) &&
-    (style === 'Todos' || m.styles.includes(style))
-  const previous = items.filter(
+        : [...new Set(items.filter((m) => m.category === cat && m.sub).map((m) => m.sub))]
+  const words = normalize(q).trim().split(/\s+/).filter(Boolean)
+  const matches = (text: string) => words.every((part) => normalize(text).includes(part))
+  const tinted = (m: Item) => (m.family ? canTint(m.family, color) : m.colors.includes(color))
+  const list = items.filter(
     (m) =>
-      visible(m) &&
-      (!color || m.colors.includes(color)) &&
+      // «Todos» sin búsqueda: mobiliario actual. Lo vintage y los juegos infantiles quedan en su categoría.
+      (cat === 'Todos' ? q || (m.category !== VINTAGE && !m.play) : cat === m.category) &&
+      (!sub || m.sub === sub) &&
+      (style === 'Todos' || m.styles.includes(style)) &&
+      (!color || tinted(m)) &&
       matches([m.name, m.tags, m.category, m.sub, ...m.styles, ...m.colors].join(' ')),
   )
-  const basics =
-    (cat === 'Básicos' || (cat === 'Todos' && q)) && !sub && !color && ['Todos', 'Básico'].includes(style)
-      ? tools
-          .slice(4)
-          .flatMap((g) => g[1])
-          .filter(([, title]) => matches(title))
-      : []
-  if (!q && cat !== 'Exteriores') {
+  // Código de serie («Sillón Cala 0450»): abre esa variante exacta de la colección 2026.
+  const code = q.match(/(?:^|[\s·])(\d{1,4})\s*$/)?.[1]
+  if (code && +code > 0 && +code <= countPerSeries) {
+    const text = normalize(q.slice(0, q.lastIndexOf(code)).replace(/·?\s*$/, '')).trim()
+    for (const f of series)
+      if (text && normalize(f.name).includes(text)) {
+        const d = design(f, +code - 1)
+        if (!list.some((m) => m.key === d.key)) list.unshift({ ...d, family: f, path: '', realistic: true, fx: true })
+      }
+  }
+  if (q) {
+    // Búsqueda: primero lo que coincide por nombre, luego por etiqueta o categoría.
+    const score = (m: Item) => {
+      const name = normalize(m.name)
+      return name.startsWith(words[0] ?? '') ? 0 : words.every((w) => name.includes(w)) ? 1 : 2
+    }
+    list.sort((a, b) => score(a) - score(b))
+  } else {
+    // Primera vista variada: destacados y luego una pieza de cada subcategoría antes de repetir.
     const first = new Set<string>()
     const rank = new Map(
-      previous.map((m) => {
+      list.map((m) => {
         const s = m.category + '_' + m.sub
         const order = first.has(s) ? 1 : 0
         first.add(s)
         return [m.key, order]
       }),
     )
-    previous.sort(
+    list.sort(
       (a, b) => priority(highlights, a.key) - priority(highlights, b.key) || rank.get(a.key)! - rank.get(b.key)!,
     )
   }
-  const code = q.match(/\b(\d{1,4})$/)?.[1]
-  const text =
-    q.trim() === '2026'
-      ? ''
-      : normalize(
-          code
-            ? q
-                .slice(0, -code.length)
-                .replace(/·?\s*$/, '')
-                .trim()
-            : q.trim(),
-        )
-  const rows = series.filter(
-    (m) =>
-      visible(m) &&
-      normalize([m.name, m.tags, m.category, m.sub, ...m.styles].join(' ')).includes(text) &&
-      (!color || canTint(m, color)),
-  )
-  // Alternate typologies across each page. Only materialize the visible designs.
-  if (cat === 'Todos') rows.sort((a, b) => priority(featureSeries, a.id) - priority(featureSeries, b.id))
-  const variants = code && q.trim() !== '2026' ? (+code > 0 && +code <= 1024 ? [+code - 1] : []) : indices
-  const total = rows.length * variants.length
-  const count = total + previous.length + basics.length
-  const pages = Math.max(1, Math.ceil(count / perPage))
-  const current = Math.min(pages - 1, page)
-  useEffect(() => setPage(0), [cat, sub, color, q, style])
   useEffect(() => {
+    setLimit(STEP)
     scroll.current?.scrollTo(0, 0)
-  }, [current, cat, sub, color, q, style])
-  const shown: (typeof items)[number][] = []
-  const paired = Math.min(previous.length, total)
-  const start = current * perPage,
-    end = Math.min(count, start + perPage)
-  for (let k = start; k < Math.min(end, total + previous.length); k++) {
-    const old = k < 2 * paired ? k % 2 === 0 : total < previous.length
-    const index = k < 2 * paired ? Math.floor(k / 2) : k - paired
-    if (old) {
-      const m = previous[index]
-      shown.push(color && m.fx ? { ...m, key: m.key + '~' + color } : m)
-    } else {
-      const row = index % rows.length
-      const f = rows[row]
-      const n = variants[(Math.floor(index / rows.length) + row * 11) % variants.length]
-      const model = design(f, n)
-      shown.push({ ...model, key: model.key + (color ? '~' + color : ''), path: '', realistic: true, fx: true })
-    }
-  }
-  const basicPage = basics.slice(
-    Math.max(0, start - total - previous.length),
-    Math.max(0, end - total - previous.length),
-  )
+  }, [cat, sub, color, q, style])
+  // Carga más fichas al llegar al final de la lista.
+  useEffect(() => {
+    const el = more.current
+    if (!el) return
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setLimit((n) => n + STEP), {
+      root: scroll.current,
+      rootMargin: '240px 0px',
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [limit, list.length])
+  const shown = list.slice(0, limit)
 
   function tile(t: Tool, label: string, img: ReactNode, info: string, real = false) {
     return (
@@ -338,13 +328,16 @@ export function Objects({
       </button>
     )
   }
-  const hits=originalMatches(q)
-  if(originals)return <>
-    <Heading name="Objetos" close={close}/>
-    <Originals initial={q} back={()=>openOriginals(false)} activate={activate} tool={tool}/>
-  </>
+  const hits = originalMatches(q)
+  if (originals)
+    return (
+      <>
+        <Heading name="Objetos" close={close} />
+        <Originals initial={q} back={() => openOriginals(false)} activate={activate} tool={tool} />
+      </>
+    )
   return (
-    <>
+    <div className="catalog">
       <Heading name="Objetos" close={close} />
       <label className="search">
         <Search />
@@ -354,10 +347,12 @@ export function Objects({
           value={q}
           onChange={(e) => query(e.target.value)}
         />
+        {q && (
+          <button className="search-clear" aria-label="Borrar búsqueda" onClick={() => query('')}>
+            <X />
+          </button>
+        )}
       </label>
-      {hits>0&&<button className="og-link" onClick={()=>openOriginals(true)}>
-        <Box/> Trazo Originals <span>{hits} {hits===1?'diseño':'diseños'} ›</span>
-      </button>}
       <div className="catalog-controls">
         <select
           aria-label="Categoría"
@@ -427,7 +422,6 @@ export function Objects({
           />
         ))}
       </div>
-      <small className="catalog-hint">{color ? color + ' · ' : ''}El círculo de la ficha cambia el acabado.</small>
       {subs.length > 1 && (
         <div className="subcats">
           {['', ...subs].map((s) => (
@@ -445,45 +439,14 @@ export function Objects({
         </div>
       )}
       <div className="catalog-info">
-        <strong
-          data-count={count}
-          title={
-            total.toLocaleString('es-EC') +
-            ' configuraciones 3D de ' +
-            rows.length +
-            ' familias y ' +
-            (count - total) +
-            ' artículos de otras colecciones'
-          }
-        >
-          {count || !hits ? count.toLocaleString('es-EC') + ' opciones' : 'Ver coincidencias en Originals'}
+        <strong data-count={list.length}>
+          {list.length.toLocaleString('es-EC')} {list.length === 1 ? 'objeto' : 'objetos'}
+          {color ? ' · ' + color : ''}
         </strong>
-        {pages > 1 && (
-          <div className="catalog-pages">
-            <button aria-label="Página anterior" disabled={!current} onClick={() => setPage(current - 1)}>
-              ‹
-            </button>
-            <input
-              aria-label="Página del catálogo"
-              type="number"
-              min={1}
-              max={pages}
-              key={current}
-              defaultValue={current + 1}
-              onBlur={(e) => {
-                const v = Math.max(1, Math.min(pages, Math.round(+e.target.value) || 1))
-                e.target.value = String(v)
-                setPage(v - 1)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur()
-              }}
-            />
-            <span>/ {pages}</span>
-            <button aria-label="Página siguiente" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>
-              ›
-            </button>
-          </div>
+        {hits > 0 && (
+          <button className="og-link" onClick={() => openOriginals(true)}>
+            <Box /> Originals <span>{hits}</span>
+          </button>
         )}
       </div>
       <div className="scroll catalog-scroll" ref={scroll}>
@@ -499,8 +462,11 @@ export function Objects({
                 m.realistic,
               )
             const base = m.key.split('~')[0]
-            const id = finishes[m.key] || m.key
-            const { options, value } = quickFinish(fixturePreset(id)!.spec)
+            const key = color ? base + '~' + color : m.key
+            const id = finishes[key] || key
+            const preset = fixturePreset(id)
+            if (!preset) return null
+            const { options, value } = quickFinish(preset.spec)
             const image = rendered.has(id) ? (
               <span className="fxthumb">
                 <img loading="lazy" draggable={false} alt="" src={asset('/preview26/' + id + '.webp')} />
@@ -509,19 +475,19 @@ export function Objects({
               <LazyFixture key={id} id={id} />
             )
             return (
-              <div className="article-tile" key={m.key}>
+              <div className="article-tile" key={key}>
                 {tile(`fx:${id}`, m.name, image, size, true)}
                 <label
                   className="article-tint"
-                  title={options[value].name}
-                  style={{ background: options[value].color }}
+                  title={'Acabado: ' + (options[value]?.name ?? '')}
+                  style={{ background: options[value]?.color }}
                 >
                   <select
                     value={value}
                     aria-label={'Acabado de ' + m.name}
                     onChange={(e) => {
                       const next = base + '~@' + e.target.value
-                      setFinishes((old) => ({ ...old, [m.key]: next }))
+                      setFinishes((old) => ({ ...old, [key]: next }))
                       if (tool === 'fx:' + id) activate(`fx:${next}`)
                     }}
                   >
@@ -535,11 +501,15 @@ export function Objects({
               </div>
             )
           })}
-          {basicPage.map(([t, label]) => tile(t, label, <Thumb t={t} />, 'Trazo'))}
         </div>
-        {!count && <p className="note">{hits?'Abre Trazo Originals para ver las coincidencias en 3D.':'Prueba otra categoría o palabra.'}</p>}
+        {list.length > limit && <div className="catalog-more" ref={more} aria-hidden="true" />}
+        {!list.length && (
+          <p className="note">
+            {hits ? 'Hay coincidencias en Trazo Originals.' : 'Sin resultados. Prueba otra categoría o palabra.'}
+          </p>
+        )}
       </div>
-    </>
+    </div>
   )
 }
 export function canPaint(a?: Piece, id = '') {

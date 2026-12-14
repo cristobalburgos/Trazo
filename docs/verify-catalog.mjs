@@ -17,7 +17,7 @@ p.on('requestfailed', (r) => !r.failure().errorText.includes('ABORTED') && error
 const click = (s) => p.getByRole('button', { name: s, exact: true }).first().click()
 const val = (s) => p.getByLabel(s, { exact: true }).first()
 const count = async () => {
-  assert.ok(await p.locator('.products button').count()<=24)
+  assert.ok(await p.locator('.products button').count()<=36, 'la rejilla carga por tandas de 36')
   return Number((await p.locator('.catalog-info strong').innerText()).replace(/\D/g,''))
 }
 try {
@@ -27,13 +27,15 @@ try {
   await click('Objetos')
   await p.waitForTimeout(1500)
   const all = await count()
-  assert.ok(all >= 1000, 'catálogo completo: ' + all)
+  // Selección curada: piezas reales, no miles de combinaciones con número de serie.
+  assert.ok(all >= 120 && all < 400, 'catálogo completo: ' + all)
+  assert.equal(await p.locator('.products button span').filter({ hasText: /\d{4}/ }).count(), 0)
   // Los realistas van primero.
   assert.equal(await p.locator('.products button').first().getAttribute('class'), 'real')
   await val('Categoría').selectOption('Sala y comedor')
   await p.locator('.subcats button').filter({ hasText: 'Sofás' }).click()
   const sofas = await count()
-  assert.ok(sofas >= 1024 && sofas < all, 'sofás: ' + sofas)
+  assert.ok(sofas >= 6 && sofas < all, 'sofás: ' + sofas)
   await p.screenshot({ path: out + '/catalogo-sofas.png' })
   await p.locator('.subcats button').filter({ hasText: 'Todo' }).click()
   await val('Estilo').selectOption('Industrial')

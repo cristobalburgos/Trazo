@@ -93,6 +93,7 @@ import { Budget } from '../Budget'
 import '@fontsource-variable/inter/index.css'
 import './studio.css'
 import './interiors.css'
+import './catalog.css'
 const Viewport = lazy(() => import('./Viewport'))
 type Mode = '2D' | '3D' | 'Dividida'
 const menus = [
